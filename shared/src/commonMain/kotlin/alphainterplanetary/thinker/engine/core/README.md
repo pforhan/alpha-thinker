@@ -23,50 +23,50 @@ Compaction and export share transcript rendering, cache shape, and the engine ca
 
 ```mermaid
 flowchart LR
-  subgraph C[Compaction path]
-    C0[ProjectRepository.buildContext<br/>during generation task]
-    C1[PhaseSummarization.compactionTranscripts<br/>past phases, exclude current, oldest first]
-    C2[Loop until transcript fits budget]
-    C3[Cache lookup<br/>intent = Compaction]
-    C4{Cache hit?}
-    C5[PhaseSummarization.summarize<br/>propagates failure]
-    C6[Save CachedPhaseSummary<br/>intent = Compaction]
-    C7[Build SummarizedPhase<br/>mark covered questions compacted]
-    C8[Re-measure budget; stop when fits]
-    C9[PlanningContext.trim fallback]
-    C10[Summaries injected into prompt]
+  subgraph C["Compaction path"]
+    C0["ProjectRepository.buildContext<br/>during generation task"]
+    C1["PhaseSummarization.compactionTranscripts<br/>past phases, exclude current, oldest first"]
+    C2["Loop until transcript fits budget"]
+    C3["Cache lookup<br/>intent = Compaction"]
+    C4{"Cache hit?"}
+    C5["PhaseSummarization.summarize<br/>propagates failure"]
+    C6["Save CachedPhaseSummary<br/>intent = Compaction"]
+    C7["Build SummarizedPhase<br/>mark covered questions compacted"]
+    C8["Re-measure budget; stop when fits"]
+    C9["PlanningContext.trim fallback"]
+    C10["Summaries injected into prompt"]
     C0 --> C1 --> C2 --> C3 --> C4
     C4 -->|yes| C7
     C4 -->|no| C5 --> C6 --> C7 --> C8 --> C2
-    C2 -->|done / no more phases| C9 --> C10
+    C2 -->|"done / no more phases"| C9 --> C10
   end
 
-  subgraph S[Shared engine path]
-    S1[PlanningEngine.canSummarize(intent)]
-    S2[LoggingPlanningEngine installs LogScope]
-    S3{Intent}
-    S4[LogTopic.CompactionSummary]
-    S5[LogTopic.ExportSummary]
-    S6[KoogPlanningEngine.summarize]
-    S7[Compaction prompt<br/>settled decisions/constraints<br/>plain prose <150 words]
-    S8[Export prompt<br/>themes/decisions/insights/open items<br/>human-readable <220 words]
-    S9[Model reply = summary text]
+  subgraph S["Shared engine path"]
+    S1["PlanningEngine.canSummarize(intent)"]
+    S2["LoggingPlanningEngine installs LogScope"]
+    S3{"Intent"}
+    S4["LogTopic.CompactionSummary"]
+    S5["LogTopic.ExportSummary"]
+    S6["KoogPlanningEngine.summarize"]
+    S7["Compaction prompt<br/>settled decisions/constraints<br/>plain prose &lt;150 words"]
+    S8["Export prompt<br/>themes/decisions/insights/open items<br/>human-readable &lt;220 words"]
+    S9["Model reply = summary text"]
     S1 --> S2 --> S3
     S3 -->|Compaction| S4 --> S6 --> S7 --> S9
     S3 -->|Export| S5 --> S6 --> S8 --> S9
   end
 
-  subgraph E[Export path]
-    E0[ExportRepository / ProjectExportSummarizer.summarizePhases]
-    E1[PhaseSummarization.exportTranscripts<br/>summarizable phases, include current, library order]
-    E2[For each transcript]
-    E3[Cache lookup<br/>intent = Export]
-    E4{Cache hit?}
-    E5[PhaseSummarization.summarizeOrNull<br/>best-effort; null on unsupported/failure]
-    E6[Save CachedPhaseSummary<br/>intent = Export]
-    E7[Omit phase summary]
-    E8[Map<Phase, String>]
-    E9[ProjectExportRenderer includes summary<br/>when ExportConfig.includeSummaries]
+  subgraph E["Export path"]
+    E0["ExportRepository / ProjectExportSummarizer.summarizePhases"]
+    E1["PhaseSummarization.exportTranscripts<br/>summarizable phases, include current, library order"]
+    E2["For each transcript"]
+    E3["Cache lookup<br/>intent = Export"]
+    E4{"Cache hit?"}
+    E5["PhaseSummarization.summarizeOrNull<br/>best-effort; null on unsupported/failure"]
+    E6["Save CachedPhaseSummary<br/>intent = Export"]
+    E7["Omit phase summary"]
+    E8["Map&lt;Phase, String&gt;"]
+    E9["ProjectExportRenderer includes summary<br/>when ExportConfig.includeSummaries"]
     E0 --> E1 --> E2 --> E3 --> E4
     E4 -->|yes| E8
     E4 -->|no| E5
