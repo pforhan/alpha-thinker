@@ -21,65 +21,9 @@ Small, stateless primitives for turning project Q&A into prompt context and summ
 
 Compaction and export share the cache shape, transcript model, and engine call, but they enter differently, select different transcripts, handle failures differently, and produce different outputs. The merged flow below shows the shared path once and branches only at intent-specific decisions.
 
-```mermaid
-flowchart TB
-  CE["Compaction entry<br/>ProjectRepository.buildContext<br/>inside generation task"]
-  EE["Export entry<br/>ProjectExportSummarizer.summarizePhases<br/>before render"]
-
-  CS["Select transcripts<br/>PhaseSummarization.compactionTranscripts<br/>past phases, exclude current, oldest first"]
-  ES["Select transcripts<br/>PhaseSummarization.exportTranscripts<br/>summarizable phases, include current, library order"]
-
-  CL["Loop oldest-first until transcript fits budget"]
-  EL["For each transcript, best-effort"]
-
-  LOOKUP["Intent-keyed cache lookup<br/>project revision + phase + intent + engine identity + covered content hash"]
-  HIT{"Cache hit?"}
-
-  CMISS["Miss: PhaseSummarization.summarize<br/>propagates failure"]
-  EMISS["Miss: PhaseSummarization.summarizeOrNull<br/>canSummarize(intent) gate; null on unsupported/failure"]
-
-  LOG{"Intent?"}
-  CLOG["LogTopic.CompactionSummary"]
-  ELOG["LogTopic.ExportSummary"]
-
-  ENGINE["KoogPlanningEngine.summarize"]
-  CPROMPT["Compaction prompt<br/>settled decisions/constraints/rulings<br/>plain prose &lt;150 words"]
-  EPROMPT["Export prompt<br/>themes, decisions, insights, open items<br/>human-readable &lt;220 words"]
-  REPLY["Model reply = summary text"]
-
-  SAVE["Save CachedPhaseSummary<br/>same intent key"]
-
-  CUSE["Build SummarizedPhase<br/>mark covered questions compacted<br/>re-measure; stop when budget fits"]
-  COUT["PlanningContext.trim fallback<br/>summaries injected into prompt"]
-
-  ENULL["Omit phase summary<br/>export still succeeds"]
-  EUSE["Add phase summary to map"]
-  EOUT["ProjectExportRenderer renders summary<br/>when ExportConfig.includeSummaries"]
-
-  CE --> CS --> CL --> LOOKUP
-  EE --> ES --> EL --> LOOKUP
-
-  LOOKUP --> HIT
-  HIT -->|"Compaction hit"| CUSE
-  HIT -->|"Export hit"| EUSE
-  HIT -->|"Compaction miss"| CMISS --> LOG
-  HIT -->|"Export miss"| EMISS
-  EMISS -->|"summary"| LOG
-  EMISS -->|"null"| ENULL --> EL
-
-  LOG -->|Compaction| CLOG --> ENGINE --> CPROMPT --> REPLY
-  LOG -->|Export| ELOG --> ENGINE --> EPROMPT --> REPLY
-
-  REPLY --> SAVE
-  SAVE -->|"Compaction"| CUSE --> CL
-  CL -->|"budget fits / no more phases"| COUT
-  SAVE -->|"Export"| EUSE --> EL
-  EL -->|"done"| EOUT
-```
-
 | Aspect | Compaction | Export |
 |---|---|---|
-| Entry | `ProjectRepository.buildContext` | `ProjectExportSummarizer.summarizePhases` |
+| Entry | `ProjectRepository.advanceToPhase`<br>`ProjectRepository.createProject`<br>`ProjectRepository.generateMoreQuestions` | `ProjectExportSummarizer.summarizePhases` |
 | Transcript selection | `compactionTranscripts`: past phases, excludes current, oldest first | `exportTranscripts`: summarizable phases, includes current, library order |
 | Cache intent | `PhaseSummaryIntent.Compaction` | `PhaseSummaryIntent.Export` |
 | Engine call | `PhaseSummarization.summarize` (propagates failure) | `PhaseSummarization.summarizeOrNull` (best-effort) |
