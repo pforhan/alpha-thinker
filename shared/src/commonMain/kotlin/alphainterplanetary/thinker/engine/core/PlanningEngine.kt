@@ -40,13 +40,12 @@ import kotlin.coroutines.cancellation.CancellationException
  * interaction today originates inside a task, so an untagged call is a bug
  * (it would otherwise spawn an orphan activity in the log).
  *
- * [summarizePriorAnswers] is the one optional interaction: only a
- * model-backed engine can compress a phase's answers, and
- * [PlanningEngine.canSummarize] says so before the user is offered the choice.
- * It is a separate call rather than a flag on [generateQuestions] because it is
- * a different job on a different unit — one finished phase, not the next round
- * — and because a project may need several of them, one per phase, in the same
- * task.
+ * [summarize] is the one optional interaction: only a model-backed engine can
+ * summarize a phase's answers, and [canSummarize] says so for a given
+ * [PhaseSummaryIntent] before the user is offered the choice. It is a separate
+ * call rather than a flag on [generateQuestions] because it is a different job
+ * on a different unit — one finished phase, not the next round — and because a
+ * project may need several of them, one per phase, in the same task.
  *
  * [contextWindowTokens] is the other thing an engine has to say about itself,
  * and it comes first: an engine that draws its output from a fixed library
@@ -58,7 +57,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * so no engine can be added without answering it.
  *
  * [canSummarize] is the narrower second fact, and only has meaning once there
- * is a window: nothing to condense without one.
+ * is a window: nothing to summarize without one.
  */
 interface PlanningEngine {
   /** The producer this engine reports on the activity log (e.g. [LogSource.RemoteLLM] for a Koog-backed mode, [LogSource.Offline] for the built-in fallback). */
@@ -84,14 +83,13 @@ interface PlanningEngine {
   val contextWindowTokens: Int?
 
   /**
-   * Whether this engine can write a [SummarizedPhase] for a past phase
-   * ([summarizePriorAnswers]). False by default — an engine that can't would
-   * otherwise be offered a choice it can only fail at. Only meaningful when
+   * Whether this engine can write a summary for a past phase for [intent]
+   * ([summarize]). False by default — an engine that can't would otherwise be
+   * offered a choice it can only fail at. Only meaningful when
    * [contextWindowTokens] is set: an engine with no window has nothing to
    * condense.
    */
-  val canSummarize: Boolean
-    get() = false
+  fun canSummarize(intent: PhaseSummaryIntent): Boolean = false
 
   /**
    * Releases any resource the engine holds. A no-op by default, because an
@@ -127,21 +125,22 @@ interface PlanningEngine {
 
   /**
    * [transcript] — one past phase's rendered Q&A (see [PhaseTranscript]) —
-   * condensed to the handful of decisions and findings a later round needs in
-   * order to avoid re-asking what is already settled. Returns the summary text;
-   * the caller pairs it with the phase and covered question ids as a
-   * [SummarizedPhase].
+   * condensed for [intent]. [PhaseSummaryIntent.Compaction] keeps decisions and
+   * constraints a later round needs to avoid re-asking; [PhaseSummaryIntent.Export]
+   * produces a human-readable phase summary. Returns the summary text; the
+   * caller pairs it with the phase and covered question ids as a [SummarizedPhase].
    *
    * Defaults to refusing, so an engine that hasn't taught to write summaries
    * (or can't) fails loudly if it is asked rather than silently sending back
    * something the model never said.
    */
   @Throws(AnalysisFailure::class, CancellationException::class)
-  suspend fun summarizePriorAnswers(
+  suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
   ): String = throw AnalysisFailure("This engine can't summarize earlier phases")
 

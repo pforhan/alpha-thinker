@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.engine
 
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.runtime.OfflinePlanningEngine
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.phases.BuiltInPhase
@@ -26,7 +27,8 @@ class OfflinePlanningEngineTest {
   @Test
   fun `the engine declares that it has no context window`() {
     assertNull(generator.contextWindowTokens)
-    assertFalse(generator.canSummarize)
+    assertFalse(generator.canSummarize(PhaseSummaryIntent.Compaction))
+    assertFalse(generator.canSummarize(PhaseSummaryIntent.Export))
   }
 
   // ---------- recommendTitle ----------

@@ -61,7 +61,9 @@ class MarkdownExportDocument : ExportDocument {
   override fun phaseSummary(phase: Phase, summary: String): ExportDocument = apply {
     if (summary.isBlank()) return@apply
     separate()
-    out.appendLine("**Phase summary:** ${summary.trim()}")
+    out.appendLine("**Phase summary:**")
+    out.appendLine()
+    out.appendLine(summary.trim())
     out.appendLine()
     needsSeparator = false
   }

@@ -194,7 +194,7 @@ class ExportRepositoryTest {
   @Test
   fun generateExport_succeedsWithoutSummariesWhenEngineCannotSummarize() = runTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
-    val engine = FakePlanningEngine(canSummarize = false)
+    val engine = FakePlanningEngine(summarizeSupported = false)
     val h = harness(storage = storage, engine = engine)
 
     val pending = h.repository.generateExport("p1", ExportConfig(outputName = "NoSummary", includeSummaries = true))

@@ -14,7 +14,7 @@ import alphainterplanetary.thinker.util.now
  *
  * Reuses shared programmatic phase summarization so export, prompt compaction,
  * and future background summaries can share candidate selection and the
- * [PlanningEngine.summarizePriorAnswers] interaction. Summaries are intent-aware
+ * [PlanningEngine.summarize] interaction. Summaries are intent-aware
  * and cache-backed (preferring cached entries before on-demand generation) and are
  * best-effort: phases that cannot be summarized are omitted so export can still
  * succeed without summaries.
@@ -25,7 +25,7 @@ object ProjectExportSummarizer {
    *
    * [activityId] groups the summarization interactions in the activity log when
    * the engine is wrapped for logging. Returns an empty map when [engine] cannot
-   * summarize.
+   * summarize the export intent.
    *
    * When [storage] and [engineIdentity] are provided, summaries are resolved via
    * the persisted phase-summary cache (intent [PhaseSummaryIntent.Export], keyed by
@@ -38,10 +38,10 @@ object ProjectExportSummarizer {
     storage: Storage? = null,
     engineIdentity: String? = null,
   ): Map<Phase, String> {
-    if (!engine.canSummarize) return emptyMap()
+    val intent = PhaseSummaryIntent.Export
+    if (!engine.canSummarize(intent)) return emptyMap()
 
     val projectRevisionEpochMs = project.updatedAt.toEpochMilliseconds()
-    val intent = PhaseSummaryIntent.Export
     if (storage != null && engineIdentity != null) {
       storage.deleteStalePhaseSummaryCache(project.id, projectRevisionEpochMs)
     }
@@ -67,6 +67,7 @@ object ProjectExportSummarizer {
           title = project.title,
           synopsis = project.synopsis,
           transcript = transcript,
+          intent = intent,
           activityId = activityId,
         ) ?: return@forEach
         if (storage != null && engineIdentity != null) {

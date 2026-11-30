@@ -31,8 +31,8 @@ abstract class ForwardingPlanningEngine(
   override val contextWindowTokens: Int?
     get() = delegate.contextWindowTokens
 
-  override val canSummarize: Boolean
-    get() = delegate.canSummarize
+  override fun canSummarize(intent: PhaseSummaryIntent): Boolean =
+    delegate.canSummarize(intent)
 
   override fun close() {
     delegate.close()

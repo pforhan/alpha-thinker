@@ -9,6 +9,7 @@ import ai.koog.prompt.message.Message
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogScope
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.SummarizedPhase
@@ -469,7 +470,9 @@ class KoogPlanningEngineTest {
 
   @Test
   fun `a model-backed engine can summarize`() = runTest {
-    assertTrue(engine(FakeLlmClient(provider, "hi")).canSummarize)
+    val planningEngine = engine(FakeLlmClient(provider, "hi"))
+    assertTrue(planningEngine.canSummarize(PhaseSummaryIntent.Compaction))
+    assertTrue(planningEngine.canSummarize(PhaseSummaryIntent.Export))
   }
 
   // ---------- summarizing a past phase ----------
@@ -480,15 +483,16 @@ class KoogPlanningEngineTest {
    * summary would compact a phase's answers away for nothing.
    */
   @Test
-  fun `summarizePriorAnswers returns the summary as written`() = runTest {
+  fun `summarize returns the compaction summary as written`() = runTest {
     val client = FakeLlmClient(provider, "A menu planner for home cooks, on a shoestring budget.")
     val engine = engine(client)
 
-    val summary = engine.summarizePriorAnswers(
+    val summary = engine.summarize(
       title = "Menu Planner",
       synopsis = "Plan meals from phone screenshots",
       phase = BuiltInPhase.ScopeGoals,
       transcript = "Q: Who is this for? / A: home cooks",
+      intent = PhaseSummaryIntent.Compaction,
       activityId = "t1",
     )
 
@@ -496,23 +500,45 @@ class KoogPlanningEngineTest {
     val request = client.lastPrompt.messages.joinToString("\n") { it.textContent() }
     assertTrue(request.contains("Who is this for? / A: home cooks"), "the phase transcript is sent")
     assertTrue(request.contains("Scope & Goals"), "the phase it belongs to is named")
+    assertTrue(request.contains("so a later round does not ask again"), "compaction goal is sent")
   }
 
   @Test
-  fun `summarizePriorAnswers fails when the model returns an empty summary`() = runTest {
+  fun `summarize uses the export prompt for export intent`() = runTest {
+    val client = FakeLlmClient(provider, "Themes: home cooking. Decision: keep it simple.")
+    val engine = engine(client)
+
+    val summary = engine.summarize(
+      title = "Menu Planner",
+      synopsis = "Plan meals from phone screenshots",
+      phase = BuiltInPhase.ScopeGoals,
+      transcript = "Q: Who is this for? / A: home cooks",
+      intent = PhaseSummaryIntent.Export,
+      activityId = "t1",
+    )
+
+    assertEquals("Themes: home cooking. Decision: keep it simple.", summary)
+    val request = client.lastPrompt.messages.joinToString("\n") { it.textContent() }
+    assertTrue(request.contains("human-readable summary"), "export goal is sent")
+    assertTrue(request.contains("project export"), "export framing is sent")
+  }
+
+  @Test
+  fun `summarize fails when the model returns an empty summary`() = runTest {
     val engine = engine(FakeLlmClient(provider, "  "))
 
     try {
-      engine.summarizePriorAnswers(
+      engine.summarize(
         title = "T",
         synopsis = "S",
         phase = BuiltInPhase.ScopeGoals,
         transcript = "Q: Who is this for? / A: home cooks",
+        intent = PhaseSummaryIntent.Compaction,
         activityId = "t1",
       )
       fail("expected the empty summary to fail")
     } catch (e: PlanningEngine.AnalysisFailure) {
-      assertTrue(e.message.orEmpty().contains("empty summary"))
+      assertTrue(e.message.orEmpty().contains("empty compaction summary"))
     }
   }
 
@@ -523,12 +549,13 @@ class KoogPlanningEngineTest {
     val log = RecordingActivityLogger()
     val engine = engine(client)
 
-    withContext(LogScope { log.context("t1", LogTopic.PriorSummary, LogSource.RemoteLLM) }) {
-      engine.summarizePriorAnswers(
+    withContext(LogScope { log.context("t1", LogTopic.CompactionSummary, LogSource.RemoteLLM) }) {
+      engine.summarize(
         title = "T",
         synopsis = "S",
         phase = BuiltInPhase.ScopeGoals,
         transcript = "Q: Who is this for? / A: home cooks",
+        intent = PhaseSummaryIntent.Compaction,
         activityId = "t1",
       )
     }
@@ -538,7 +565,7 @@ class KoogPlanningEngineTest {
     assertTrue(log.entries.first().log.startsWith("prompt: SYSTEM"))
     assertEquals("response: the project is a menu planner for home cooks", log.entries.last().log)
     assertEquals("the project is a menu planner for home cooks", log.entries.last().raw)
-    assertEquals(LogTopic.PriorSummary, log.entries.last().topic)
+    assertEquals(LogTopic.CompactionSummary, log.entries.last().topic)
   }
 
   /**

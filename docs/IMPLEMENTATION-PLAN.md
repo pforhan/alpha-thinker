@@ -7,7 +7,7 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 ## Phase 4: Advanced Features & Export
 
 ### 4C. Planning quality
-- [ ] **Evaluate and expand summarize support:** Revisit summarization intent, prompts, and API shape (current single engine-backed method `PlanningEngine.summarizePriorAnswers` / `KoogPlanningEngine` prompt is compaction-oriented: “condense… so a later round does not ask again”; tests in `engine/KoogPlanningEngineTest.kt` focus on question generation and this compaction behavior). Plan for **multiple summary kinds/intents over time** (not just one method/prompt): prompt/context compaction vs export/document summaries vs cached/user-facing phase summaries may need different methods or an explicit intent/mode, prompts, and output expectations/length/structure (e.g. compaction favors settled decisions/constraints; export may favor themes, ideas, and insights). Update `PlanningEngine`/`PhaseSummarization`/`ProjectExportSummarizer` APIs, implementations, and tests accordingly, and ensure compaction, export, the 4A.4 snapshot+pipeline, and the persisted phase-summary cache can request, resolve, and store the appropriate kind per intent without conflating them.
+- [x] **Evaluate and expand summarize support:** `PlanningEngine.summarizePriorAnswers` is now `summarize(..., intent: PhaseSummaryIntent, ...)` with no default intent, and `canSummarize` is `canSummarize(intent)`. `PhaseSummarization`/callers pass explicit intents, Koog uses compaction vs export prompts, logging splits into `CompactionSummary`/`ExportSummary`, and the intent-keyed phase-summary cache remains non-conflating.
 - [ ] **Background phase summary generation (design/optional):** Build on the persisted phase-summary cache (4A.4) to optionally generate and store summaries when leaving a phase; if the phase is revisited, clear and regenerate on exit (or mark stale) per cache invalidation rules. Define when generation runs, user visibility/progress, and prompt/context usage, letting export and compaction prefer cached summaries before on-demand generation. Align generated summary intent with “Evaluate and expand summarize support” (compaction vs themes/insights) so reuse is correct.
 
 ### 4D. Capabilities, settings, and tooling
@@ -98,7 +98,7 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 
 ### 5G. Long-Running Tasks & Responsiveness
 - [ ] **NEEDS-CLARIFICATION: Mobile background task handling:** Evaluate task frameworks/approaches for mobile going to sleep and background execution constraints. Define target platforms, user expectations, and whether tasks should pause, resume, or be marked interrupted.
-- [ ] **Consistent long-running task UX:** Assume tasks may take 30 seconds or more and keep the UI consistent throughout. For example, while initial question generation is underway, avoid presenting a phase-complete empty state. Build this into a comprehensive audit/fix pass for long-running task states.
+- [ ] **Consistent long-running task UX:** Assume tasks may take 30 seconds or more and keep the UI consistent throughout. For example, while initial question generation is underway, avoid presenting a phase-complete empty state. Build this into a comprehensive audit/fix pass for long-running task states.  See tasks in 5C.
 
 ### 5H. Theming & Visual Polish
 - [ ] **Phase theme preview alignment:** In `PhaseThemeOptions` (`ThemePreviewRow`), "Light" and "Dark" have different widths, causing preview circles to be subtly offset; align them.

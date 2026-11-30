@@ -7,6 +7,7 @@ import ai.koog.prompt.message.Message
 import alphainterplanetary.thinker.activitylog.LogRequest
 import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.logRequest
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
@@ -57,9 +58,8 @@ class KoogPlanningEngine(
   override val contextWindowTokens: Int?
     get() = backend.model.contextLength?.toInt()
 
-  /** A model can condense a phase's answers, so the summarize choice is offered. */
-  override val canSummarize: Boolean
-    get() = true
+  /** A model-backed engine can summarize for any supported intent. */
+  override fun canSummarize(intent: PhaseSummaryIntent): Boolean = true
 
   /** The backend owns the client, so releasing the engine releases the backend. */
   override fun close() {
@@ -82,21 +82,22 @@ class KoogPlanningEngine(
     return text
   }
 
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
   ): String {
     val built = prompt(PromptSummarizeAnswers) {
-      system(SummarizeSystemPrompt)
-      user(summarizeUserPrompt(title, synopsis, phase, transcript))
+      system(intent.summarizeSystemPrompt())
+      user(intent.summarizeUserPrompt(title, synopsis, phase, transcript))
     }
     val request = logRequest(built.asLogText())
     val text = send(built, request)
     if (text.isEmpty()) {
-      val message = "The model returned an empty summary for ${phase.label}"
+      val message = "The model returned an empty ${intent.storageKey} summary for ${phase.label}"
       request?.failed(message, text)
       throw PlanningEngine.AnalysisFailure(message)
     }
@@ -212,22 +213,35 @@ class KoogPlanningEngine(
   private fun titleUserPrompt(synopsis: String): String =
     "Project synopsis:\n$synopsis\n\nReturn the project title."
 
+  private fun PhaseSummaryIntent.summarizeSystemPrompt(): String = when (this) {
+    PhaseSummaryIntent.Compaction -> CompactionSummarizeSystemPrompt
+    PhaseSummaryIntent.Export -> ExportSummarizeSystemPrompt
+  }
+
   /**
    * One past phase's answers, as the model saw them — the same
    * [PlanningContext.line]s the question prompt renders, so a summary is
-   * written against exactly the transcript it is meant to replace.
+   * written against exactly the transcript it is meant to replace. The
+   * receiver intent controls what the summary is for.
    */
-  private fun summarizeUserPrompt(
+  private fun PhaseSummaryIntent.summarizeUserPrompt(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
-  ): String =
-    "Planning a project titled \"$title\".\n" +
+  ): String {
+    val goal = when (this) {
+      PhaseSummaryIntent.Compaction ->
+        "Summarize what this phase settled, so a later round does not ask again."
+      PhaseSummaryIntent.Export ->
+        "Write a human-readable summary of this phase for a project export."
+    }
+    return "Planning a project titled \"$title\".\n" +
       "Project synopsis:\n$synopsis\n\n" +
       "This planning phase (${phase.label}) is finished:\n" +
       "$transcript\n\n" +
-      "Summarize what this phase settled, so a later round does not ask again."
+      goal
+  }
 
   /**
    * One prompt for every question round. The interview-so-far block is the
@@ -274,18 +288,31 @@ class KoogPlanningEngine(
       "Reply with ONLY a valid JSON array of strings, e.g. [\"Question 1?\", \"Question 2?\"]"
 
     /**
-     * Answers as prose, because a summary that has to survive being read by
-     * both the question prompt and the user in the log is worth more when it
-     * is the model's own phrasing. The length cap is what makes it a summary:
-     * the whole reason for the call is that the verbatim phase no longer fits.
+     * Compaction summary: short prose a later planning round can rely on. The
+     * length cap matters because the whole reason for the call is that the
+     * verbatim phase no longer fits in context.
      */
-    const val SummarizeSystemPrompt = "You are a project-planning assistant. Condense a " +
-      "finished planning phase of a project interview into a short summary that a later " +
-      "planning round can rely on. Keep the decisions the user made, the facts and " +
-      "constraints they committed to, and anything they explicitly ruled out — those are " +
-      "what must not be re-asked. Drop the reasoning, the restatement, and the questions " +
-      "with nothing behind them. Write plain prose under 150 words, no headings, no bullets, " +
-      "no preamble."
+    const val CompactionSummarizeSystemPrompt =
+      "You are a project-planning assistant. Condense a " +
+        "finished planning phase of a project interview into a short summary that a later " +
+        "planning round can rely on. Keep the decisions the user made, the facts and " +
+        "constraints they committed to, and anything they explicitly ruled out — those are " +
+        "what must not be re-asked. Drop the reasoning, the restatement, and the questions " +
+        "with nothing behind them. Write plain prose under 150 words, no headings, no bullets, " +
+        "no preamble."
+
+    /**
+     * Export summary: a human-readable phase summary for a project document.
+     * Emphasizes themes, decisions, insights, and open items over prompt-budget
+     * compression.
+     */
+    const val ExportSummarizeSystemPrompt =
+      "You are a project-planning assistant. Write a clear, human-readable summary of a " +
+        "finished planning phase for a project export. Highlight the main themes, key " +
+        "decisions and insights, and any notable risks, constraints, or open items. Be " +
+        "faithful to what the user said; do not invent details. Write concise plain text " +
+        "under 220 words. You may use short paragraphs or a few short bullets if helpful, " +
+        "but no headings and no preamble."
 
     /**
      * Strict on purpose. The default is already strict, but stating it pins the

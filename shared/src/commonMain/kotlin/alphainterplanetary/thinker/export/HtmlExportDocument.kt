@@ -154,9 +154,8 @@ class HtmlExportDocument : ExportDocument {
   override fun phaseSummary(phase: Phase, summary: String): ExportDocument = apply {
     if (summary.isBlank()) return@apply
     out.appendLine("""      <section class="phase-summary">""")
-    out.append("""        <p><strong>Phase summary:</strong> """)
-      .append(escapeHtml(summary.trim()))
-      .appendLine("</p>")
+    out.appendLine("""        <p><strong>Phase summary:</strong></p>""")
+    appendParagraphs(summary.trim(), indent = "        ")
     out.appendLine("      </section>")
   }
 

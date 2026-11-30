@@ -488,7 +488,7 @@ class ProjectRepository @Inject constructor(
         ),
         droppableAnswers = PlanningContext.trim(project, budgetTokens).droppedAnswers,
         summarizablePhases = summarizablePhases,
-        canSummarize = engine.canSummarize && summarizablePhases.isNotEmpty(),
+        canSummarize = engine.canSummarize(PhaseSummaryIntent.Compaction) && summarizablePhases.isNotEmpty(),
       )
     }
     // Filed as its own standalone step: taken before any task is enqueued, so
@@ -575,6 +575,7 @@ class ProjectRepository @Inject constructor(
             title = project.title,
             synopsis = project.synopsis,
             transcript = transcript,
+            intent = PhaseSummaryIntent.Compaction,
             activityId = taskId,
           ).also { generated ->
             storage.saveCachedPhaseSummary(

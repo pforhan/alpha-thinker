@@ -344,7 +344,7 @@ class ProjectDetailViewModelTest {
    */
   @Test
   fun `an over-long project parks the request until the user answers`() = runTest {
-    val generator = budgetedGenerator().apply { canSummarize = true }
+    val generator = budgetedGenerator().apply { summarizeSupported = true }
     val storage = FakeStorage(mutableMapOf("p1" to overlongProject()))
     withViewModel(storage, generator) { context ->
       val vm = context.vm

@@ -33,7 +33,7 @@ enum class ContextCompaction {
 
   /**
    * Ask the engine to condense each past phase, oldest first, until the
-   * transcript fits — one [alphainterplanetary.thinker.engine.core.PlanningEngine.summarizePriorAnswers]
+   * transcript fits — one [alphainterplanetary.thinker.engine.core.PlanningEngine.summarize]
    * request per phase, and each phase's Q&A replaced by the model's own summary.
    * Keeps the substance of the earliest phases at the cost of one model call
    * each, and needs an engine that can write summaries

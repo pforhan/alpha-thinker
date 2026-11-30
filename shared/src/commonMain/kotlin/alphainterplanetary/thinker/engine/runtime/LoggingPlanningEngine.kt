@@ -4,9 +4,10 @@ import alphainterplanetary.thinker.activitylog.ActivityLogger
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogScope
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
-import alphainterplanetary.thinker.engine.core.SummarizedPhase
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
+import alphainterplanetary.thinker.engine.core.SummarizedPhase
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.phases.Phase
 import kotlin.coroutines.cancellation.CancellationException
@@ -33,11 +34,11 @@ import kotlinx.coroutines.withContext
  * delegation (as [SlowDownPlanningEngine] does) carries the scope through.
  *
  * A generation that had to compact its context is several interactions in a row
- * and files one pair per request like any other: a `PriorSummary` pair per
- * phase that was summarized, then the `QuestionGeneration` pair last — which is
- * the pair the activity's headline is read from (see `ActivityRecord`), so the
- * summarization work stays visible in the expanded log without taking over the
- * activity's own story.
+ * and files one pair per request like any other: a compaction/export summary
+ * pair per phase that was summarized, then the `QuestionGeneration` pair last —
+ * which is the pair the activity's headline is read from (see `ActivityRecord`),
+ * so the summarization work stays visible in the expanded log without taking
+ * over the activity's own story.
  */
 class LoggingPlanningEngine(
   delegate: PlanningEngine,
@@ -52,18 +53,23 @@ class LoggingPlanningEngine(
       delegate.recommendTitle(synopsis, activityId)
     }
 
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
   ): String =
     logged(
-      activityId = activityId, topic = LogTopic.PriorSummary,
+      activityId = activityId,
+      topic = when (intent) {
+        PhaseSummaryIntent.Compaction -> LogTopic.CompactionSummary
+        PhaseSummaryIntent.Export -> LogTopic.ExportSummary
+      },
       summary = { summary -> summary },
     ) {
-      delegate.summarizePriorAnswers(title, synopsis, phase, transcript, activityId)
+      delegate.summarize(title, synopsis, phase, transcript, intent, activityId)
     }
 
   override suspend fun generateQuestions(

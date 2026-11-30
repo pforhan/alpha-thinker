@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.engine
 
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PhaseSummarization
 import alphainterplanetary.thinker.engine.core.PhaseTranscript
 import alphainterplanetary.thinker.engine.core.PlanningContext
@@ -76,7 +77,7 @@ class PhaseSummarizationTest {
 
   @Test
   fun `summarize delegates to the engine and returns its result`() = runTest {
-    val engine = FakePlanningEngine(canSummarize = true).apply {
+    val engine = FakePlanningEngine(summarizeSupported = true).apply {
       summaries[BuiltInPhase.ScopeGoals] = "A short summary"
     }
     val candidate = candidate(BuiltInPhase.ScopeGoals, answered("q1", "MVP?", "menu planner"))
@@ -86,18 +87,21 @@ class PhaseSummarizationTest {
       title = "Title",
       synopsis = "Synopsis",
       transcript = candidate,
+      intent = PhaseSummaryIntent.Compaction,
       activityId = "a1",
     )
 
     assertEquals("A short summary", summary)
     assertEquals(1, engine.summarizeCalls.size)
-    assertEquals(BuiltInPhase.ScopeGoals, engine.summarizeCalls.single().phase)
-    assertEquals(candidate.transcript, engine.summarizeCalls.single().transcript)
+    val call = engine.summarizeCalls.single()
+    assertEquals(BuiltInPhase.ScopeGoals, call.phase)
+    assertEquals(candidate.transcript, call.transcript)
+    assertEquals(PhaseSummaryIntent.Compaction, call.intent)
   }
 
   @Test
   fun `summarizeOrNull returns null when the engine cannot summarize`() = runTest {
-    val engine = FakePlanningEngine(canSummarize = false)
+    val engine = FakePlanningEngine(summarizeSupported = false)
     val candidate = candidate(BuiltInPhase.ScopeGoals, answered("q1", "MVP?", "menu planner"))
 
     val summary = PhaseSummarization.summarizeOrNull(
@@ -105,6 +109,7 @@ class PhaseSummarizationTest {
       title = "Title",
       synopsis = "Synopsis",
       transcript = candidate,
+      intent = PhaseSummaryIntent.Export,
       activityId = "a1",
     )
 
@@ -114,20 +119,24 @@ class PhaseSummarizationTest {
 
   @Test
   fun `summarizeOrNull trims summaries and returns null for blank results`() = runTest {
-    val engine = FakePlanningEngine(canSummarize = true).apply {
+    val engine = FakePlanningEngine(summarizeSupported = true).apply {
       summaries[BuiltInPhase.ScopeGoals] = "  trimmed  "
     }
-    val blankEngine = FakePlanningEngine(canSummarize = true).apply {
+    val blankEngine = FakePlanningEngine(summarizeSupported = true).apply {
       summaries[BuiltInPhase.ScopeGoals] = "   "
     }
     val candidate = candidate(BuiltInPhase.ScopeGoals, answered("q1", "MVP?", "menu planner"))
 
     assertEquals(
       "trimmed",
-      PhaseSummarization.summarizeOrNull(engine, "Title", "Synopsis", candidate, "a1"),
+      PhaseSummarization.summarizeOrNull(
+        engine, "Title", "Synopsis", candidate, PhaseSummaryIntent.Export, "a1"
+      ),
     )
     assertNull(
-      PhaseSummarization.summarizeOrNull(blankEngine, "Title", "Synopsis", candidate, "a2"),
+      PhaseSummarization.summarizeOrNull(
+        blankEngine, "Title", "Synopsis", candidate, PhaseSummaryIntent.Export, "a2"
+      ),
     )
   }
 
@@ -137,7 +146,9 @@ class PhaseSummarizationTest {
     val candidate = candidate(BuiltInPhase.ScopeGoals, answered("q1", "MVP?", "menu planner"))
 
     assertNull(
-      PhaseSummarization.summarizeOrNull(engine, "Title", "Synopsis", candidate, "a1"),
+      PhaseSummarization.summarizeOrNull(
+        engine, "Title", "Synopsis", candidate, PhaseSummaryIntent.Compaction, "a1"
+      ),
     )
   }
 
@@ -147,7 +158,9 @@ class PhaseSummarizationTest {
     val candidate = candidate(BuiltInPhase.ScopeGoals, answered("q1", "MVP?", "menu planner"))
 
     assertFailsWith<CancellationException> {
-      PhaseSummarization.summarizeOrNull(engine, "Title", "Synopsis", candidate, "a1")
+      PhaseSummarization.summarizeOrNull(
+        engine, "Title", "Synopsis", candidate, PhaseSummaryIntent.Compaction, "a1"
+      )
     }
   }
 
@@ -160,12 +173,13 @@ class PhaseSummarizationTest {
     )
 
   private fun throwingEngine(failure: Throwable): PlanningEngine =
-    object : FakePlanningEngine(canSummarize = true) {
-      override suspend fun summarizePriorAnswers(
+    object : FakePlanningEngine(summarizeSupported = true) {
+      override suspend fun summarize(
         title: String,
         synopsis: String,
         phase: Phase,
         transcript: String,
+        intent: PhaseSummaryIntent,
         activityId: String,
       ): String = throw failure
     }

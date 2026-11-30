@@ -277,15 +277,15 @@ class ActivityRecordTest {
           LogTopic.TaskRun,
           LogSource.TaskRunner
         ),
-        entry(2, "task-1", "prompt: SYSTEM\nSummarize", LogTopic.PriorSummary),
-        entry(3, "task-1", "response: a summary", LogTopic.PriorSummary),
+        entry(2, "task-1", "prompt: SYSTEM\nSummarize", LogTopic.CompactionSummary),
+        entry(3, "task-1", "response: a summary", LogTopic.CompactionSummary),
         entry(4, "task-1", "prompt: SYSTEM\nQuestions", LogTopic.QuestionGeneration),
         entry(5, "task-1", "response: 4 questions, done=false", LogTopic.QuestionGeneration),
         entry(6, "task-1", "succeeded", LogTopic.TaskRun, LogSource.TaskRunner),
       )
     ).single()
 
-    assertEquals("Prior-phase summary • Question generation", activity.topic)
+    assertEquals("Compaction summary • Question generation", activity.topic)
   }
 
   @Test

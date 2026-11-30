@@ -4,6 +4,7 @@ import alphainterplanetary.thinker.activitylog.ActivityRecord
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.logRequest
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
@@ -244,18 +245,19 @@ class LoggingPlanningEngineTest {
     val log = RecordingActivityLogger()
     val engine = LoggingPlanningEngine(delegate = delegate, log = log)
 
-    val summary = engine.summarizePriorAnswers(
+    val summary = engine.summarize(
       title = "T",
       synopsis = "S",
       phase = BuiltInPhase.ScopeGoals,
       transcript = "Q: MVP? / A: a menu planner",
+      intent = PhaseSummaryIntent.Compaction,
       activityId = "task-9",
     )
 
     assertEquals("A menu planner for home cooks.", summary)
     val terminal = log.entries.single()
     assertEquals("task-9", terminal.activityId)
-    assertEquals(LogTopic.PriorSummary, terminal.topic)
+    assertEquals(LogTopic.CompactionSummary, terminal.topic)
     assertEquals("response: A menu planner for home cooks.", terminal.log)
   }
 
@@ -307,17 +309,17 @@ class LoggingPlanningEngineTest {
       log,
     )
     assertNull(offline.contextWindowTokens)
-    assertFalse(offline.canSummarize)
+    assertFalse(offline.canSummarize(PhaseSummaryIntent.Compaction))
 
     val llm = LoggingPlanningEngine(
       FakePlanningEngine().apply {
         contextWindowTokens = 32_000
-        canSummarize = true
+        summarizeSupported = true
       },
       log,
     )
     assertEquals(32_000, llm.contextWindowTokens)
-    assertTrue(llm.canSummarize)
+    assertTrue(llm.canSummarize(PhaseSummaryIntent.Compaction))
   }
 
   /**
@@ -331,11 +333,12 @@ class LoggingPlanningEngineTest {
     val engine = LoggingPlanningEngine(delegate = OfflinePlanningEngine(), log = log)
 
     try {
-      engine.summarizePriorAnswers(
+      engine.summarize(
         title = "T",
         synopsis = "S",
         phase = BuiltInPhase.ScopeGoals,
         transcript = "Q: MVP? / A: a menu planner",
+        intent = PhaseSummaryIntent.Compaction,
         activityId = "task-11",
       )
       fail("expected the engine to refuse")
@@ -344,7 +347,7 @@ class LoggingPlanningEngineTest {
     }
 
     val terminal = log.entries.single()
-    assertEquals(LogTopic.PriorSummary, terminal.topic)
+    assertEquals(LogTopic.CompactionSummary, terminal.topic)
     assertTrue(terminal.log.startsWith("failed: "))
   }
 
@@ -356,12 +359,13 @@ class LoggingPlanningEngineTest {
    * per phase, oldest first, then the question batch they were making room for.
    */
   private class SummarizingTwiceThenGenerating :
-    FakePlanningEngine(source = LogSource.RemoteLLM, canSummarize = true) {
-    override suspend fun summarizePriorAnswers(
+    FakePlanningEngine(source = LogSource.RemoteLLM, summarizeSupported = true) {
+    override suspend fun summarize(
       title: String,
       synopsis: String,
       phase: Phase,
       transcript: String,
+      intent: PhaseSummaryIntent,
       activityId: String,
     ): String {
       val request = logRequest("SYSTEM\nSummarize ${phase.label}")
@@ -381,8 +385,12 @@ class LoggingPlanningEngineTest {
     ): QuestionBatch {
       // The repository summarizes before it asks; modelled here as the calls
       // that happen on the way in, so the pairs land in the order they would.
-      summarizePriorAnswers(title, synopsis, BuiltInPhase.ScopeGoals, "", activityId)
-      summarizePriorAnswers(title, synopsis, BuiltInPhase.Research, "", activityId)
+      summarize(
+        title, synopsis, BuiltInPhase.ScopeGoals, "", PhaseSummaryIntent.Compaction, activityId
+      )
+      summarize(
+        title, synopsis, BuiltInPhase.Research, "", PhaseSummaryIntent.Compaction, activityId
+      )
       val request = logRequest("SYSTEM\nQuestions")
       val batch = QuestionBatch(
         listOf(

@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.engine.runtime.dev
 
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
 import alphainterplanetary.thinker.engine.core.SummarizedPhase
@@ -46,15 +47,16 @@ class SlowDownPlanningEngine(
    * under the same interaction: it is the same model call the user is waiting
    * on, and a separate setting would only be a second dial for one dial's job.
    */
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
   ): String {
     maybeDelay(EngineInteraction.QuestionGeneration)
-    return delegate.summarizePriorAnswers(title, synopsis, phase, transcript, activityId)
+    return delegate.summarize(title, synopsis, phase, transcript, intent, activityId)
   }
 
   private suspend fun maybeDelay(interaction: EngineInteraction) {

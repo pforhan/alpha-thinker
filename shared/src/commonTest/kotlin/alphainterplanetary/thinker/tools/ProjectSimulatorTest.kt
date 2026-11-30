@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.tools
 
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
@@ -182,7 +183,7 @@ class ProjectSimulatorTest {
   @Test
   fun `choosing summarize compaction reaches the summarize path`() = runTest {
     val generator = engine().apply {
-      canSummarize = true
+      summarizeSupported = true
       // A window small enough that the transcript overruns it, so the choice has
       // something to act on rather than being a no-op.
       contextWindowTokens = 400
@@ -203,7 +204,7 @@ class ProjectSimulatorTest {
   @Test
   fun `choosing keep-everything never asks for a summary`() = runTest {
     val generator = engine().apply {
-      canSummarize = true
+      summarizeSupported = true
       contextWindowTokens = 400
     }
     val harness = harness(generator = generator)
@@ -486,13 +487,14 @@ private class ScriptedPlanningEngine(
   override suspend fun recommendTitle(synopsis: String, activityId: String): String =
     delegate.recommendTitle(synopsis, activityId)
 
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
-  ): String = delegate.summarizePriorAnswers(title, synopsis, phase, transcript, activityId)
+  ): String = delegate.summarize(title, synopsis, phase, transcript, intent, activityId)
 
   override suspend fun generateQuestions(
     title: String,
@@ -534,13 +536,14 @@ private class FailFirstPlanningEngine(
   override suspend fun recommendTitle(synopsis: String, activityId: String): String =
     delegate.recommendTitle(synopsis, activityId)
 
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
-  ): String = delegate.summarizePriorAnswers(title, synopsis, phase, transcript, activityId)
+  ): String = delegate.summarize(title, synopsis, phase, transcript, intent, activityId)
 
   override suspend fun generateQuestions(
     title: String,

@@ -19,8 +19,11 @@ enum class LogTopic(val label: String) {
   /** A tool / web-search / fetch call. */
   Lookup("Lookup"),
 
-  /** A past phase's answers condensed into a summary the question prompt uses. */
-  PriorSummary("Prior-phase summary"),
+  /** A past phase condensed for prompt/context compaction. */
+  CompactionSummary("Compaction summary"),
+
+  /** A past phase summarized for human-readable export. */
+  ExportSummary("Export summary"),
 
   /** Rendering and saving a project export artifact. */
   Export("Export"),

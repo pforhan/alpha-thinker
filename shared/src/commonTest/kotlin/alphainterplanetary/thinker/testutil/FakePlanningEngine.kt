@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.testutil
 
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
 import alphainterplanetary.thinker.engine.core.SummarizedPhase
@@ -9,10 +10,10 @@ import alphainterplanetary.thinker.phases.Phase
 
 /**
  * The general-purpose [PlanningEngine] double, and the base every hand-rolled
- * double in the suite extends: it owns the three self-describing properties the
+ * double in the suite extends: it owns the self-describing properties the
  * engine contract forces everyone to declare — [source],
- * [contextWindowTokens], and [canSummarize] — as constructor parameters, so a
- * subclass states only the interaction it actually scripts.
+ * [contextWindowTokens], and [canSummarize] — as constructor parameters/overrides,
+ * so a subclass states only the interaction it actually scripts.
  *
  * A test scripts behavior through the vars below: [recommendedTitle], [done],
  * [questions], [batchFor], [summaries], and [generationFailure]; it reads back
@@ -22,8 +23,8 @@ open class FakePlanningEngine(
   override var source: LogSource = LogSource.Offline,
   /** The window a budget is a share of; null means the engine composes no prompt. */
   override var contextWindowTokens: Int? = 8192,
-  /** What the engine reports it can do; drives whether the summarize choice is offered. */
-  override var canSummarize: Boolean = false,
+  /** Whether this engine reports summarize support for any intent. */
+  var summarizeSupported: Boolean = false,
 ) : PlanningEngine {
   var recommendedTitle: String = "Recommended"
   var done: Boolean = false
@@ -49,24 +50,30 @@ open class FakePlanningEngine(
    */
   var batchFor: ((callIndex: Int, roundId: String) -> List<Question>)? = null
 
-  /** The summary returned for [summarizePriorAnswers], keyed by phase. */
+  /** The summary returned for [summarize], keyed by phase. */
   val summaries: MutableMap<Phase, String> = mutableMapOf()
+
+  /** Optional intent-specific summaries; takes precedence over [summaries]. */
+  val summariesByIntent: MutableMap<Pair<Phase, PhaseSummaryIntent>, String> = mutableMapOf()
   val summarizeCalls: MutableList<SummarizeCall> = mutableListOf()
+
+  override fun canSummarize(intent: PhaseSummaryIntent): Boolean = summarizeSupported
 
   override suspend fun recommendTitle(synopsis: String, activityId: String): String {
     titleCalls += 1
     return recommendedTitle
   }
 
-  override suspend fun summarizePriorAnswers(
+  override suspend fun summarize(
     title: String,
     synopsis: String,
     phase: Phase,
     transcript: String,
+    intent: PhaseSummaryIntent,
     activityId: String,
   ): String {
-    summarizeCalls += SummarizeCall(title, synopsis, phase, transcript, activityId)
-    return summaries[phase] ?: "Summary of ${phase.label}"
+    summarizeCalls += SummarizeCall(title, synopsis, phase, transcript, intent, activityId)
+    return summariesByIntent[phase to intent] ?: summaries[phase] ?: "Summary of ${phase.label}"
   }
 
   override suspend fun generateQuestions(
@@ -101,6 +108,7 @@ open class FakePlanningEngine(
     val synopsis: String,
     val phase: Phase,
     val transcript: String,
+    val intent: PhaseSummaryIntent,
     val activityId: String,
   )
 }

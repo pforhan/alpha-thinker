@@ -994,7 +994,7 @@ class ProjectRepositoryTest {
     assertFalse(offline.canSummarize)
 
     val llm = repo(storage = storage, generator = FakePlanningEngine().apply {
-      canSummarize = true
+      summarizeSupported = true
     }).checkContext("p1")
     assertNotNull(llm)
     assertTrue(llm.canSummarize)
@@ -1064,7 +1064,7 @@ class ProjectRepositoryTest {
   @Test
   fun `the summarize choice condenses the oldest phase and stops once it fits`() = runTest {
     val generator = FakePlanningEngine().apply {
-      canSummarize = true
+      summarizeSupported = true
       summaries[BuiltInPhase.ScopeGoals] = "A menu planner for home cooks."
     }
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
@@ -1099,7 +1099,7 @@ class ProjectRepositoryTest {
    */
   @Test
   fun `a summarized phase's answers are compacted away for the prompt`() = runTest {
-    val generator = FakePlanningEngine().apply { canSummarize = true }
+    val generator = FakePlanningEngine().apply { summarizeSupported = true }
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
     budgetedFor(generator, 2000)
     val repository = repo(storage = storage, generator = generator)
@@ -1126,7 +1126,7 @@ class ProjectRepositoryTest {
   /** A project far over budget keeps going: one phase per request, oldest first. */
   @Test
   fun `the summarize choice keeps going until the transcript fits`() = runTest {
-    val generator = FakePlanningEngine().apply { canSummarize = true }
+    val generator = FakePlanningEngine().apply { summarizeSupported = true }
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
     budgetedFor(generator, 500)
     val repository = repo(storage = storage, generator = generator)
@@ -1148,7 +1148,7 @@ class ProjectRepositoryTest {
    */
   @Test
   fun `the summarize choice never reaches the phase in progress`() = runTest {
-    val generator = FakePlanningEngine().apply { canSummarize = true }
+    val generator = FakePlanningEngine().apply { summarizeSupported = true }
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
     budgetedFor(generator, 500)
     val repository = repo(storage = storage, generator = generator)
@@ -1174,7 +1174,7 @@ class ProjectRepositoryTest {
    */
   @Test
   fun `each summarized phase is recorded on the task's activity`() = runTest {
-    val generator = FakePlanningEngine().apply { canSummarize = true }
+    val generator = FakePlanningEngine().apply { summarizeSupported = true }
     val log = RecordingActivityLogger()
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
     budgetedFor(generator, 500)
@@ -1224,7 +1224,7 @@ class ProjectRepositoryTest {
    */
   @Test
   fun `the summarize choice follows a phase advance`() = runTest {
-    val generator = FakePlanningEngine().apply { canSummarize = true }
+    val generator = FakePlanningEngine().apply { summarizeSupported = true }
     val storage = FakeStorage(mutableMapOf("p1" to phasedProject()))
     budgetedFor(generator, 500)
     val repository = repo(storage = storage, generator = generator)
