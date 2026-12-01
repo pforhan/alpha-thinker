@@ -10,6 +10,7 @@ import alphainterplanetary.thinker.testutil.defaultTestInstant
 import alphainterplanetary.thinker.testutil.question
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration
@@ -28,6 +29,8 @@ class PhaseTranscriptTest {
       PhaseTranscript.from(
         PhaseQuestions(BuiltInPhase.ScopeGoals, questions, emptyList(), Duration.ZERO),
         PlanningContext::render,
+        projectTitle = "Title",
+        projectSynopsis = "Synopsis",
       )
     )
   }
@@ -50,6 +53,8 @@ class PhaseTranscriptTest {
     val transcript = PhaseTranscript.from(
       PhaseQuestions(BuiltInPhase.ScopeGoals, questions, emptyList(), Duration.ZERO),
       PlanningContext::render,
+      projectTitle = "Title",
+      projectSynopsis = "Synopsis",
     )
 
     assertNotNull(transcript)
@@ -64,6 +69,21 @@ class PhaseTranscriptTest {
       TokenEstimator.estimateTokens(transcript.transcript),
       transcript.estimatedTokens,
     )
+    assertEquals(
+      PhaseTranscript.inputFingerprint("Title", "Synopsis", transcript.transcript),
+      transcript.inputFingerprint,
+    )
+  }
+
+  @Test
+  fun `inputFingerprint changes when project context changes`() {
+    val transcript = "Q: Goal?\nA: yes"
+    val base = PhaseTranscript.inputFingerprint("Title", "Synopsis", transcript)
+
+    assertEquals(base, PhaseTranscript.inputFingerprint("Title", "Synopsis", transcript))
+    assertNotEquals(base, PhaseTranscript.inputFingerprint("Other title", "Synopsis", transcript))
+    assertNotEquals(base, PhaseTranscript.inputFingerprint("Title", "Other synopsis", transcript))
+    assertNotEquals(base, PhaseTranscript.inputFingerprint("Title", "Synopsis", "$transcript\nQ: More?\nA: no"))
   }
 
   private fun answered(

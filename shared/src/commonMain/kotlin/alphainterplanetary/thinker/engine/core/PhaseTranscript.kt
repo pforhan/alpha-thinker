@@ -19,17 +19,12 @@ data class PhaseTranscript(
   val questions: List<Question>,
   val transcript: String,
   val estimatedTokens: Int,
+  /** 16-char FNV-1a hex fingerprint of the length-prefixed summary input, not the raw input. */
+  val inputFingerprint: String,
 ) {
   /** The questions a summary of this phase would cover. */
   val coveredQuestionIds: Set<String>
     get() = questions.mapTo(mutableSetOf()) { it.id }
-
-  /**
-   * Stable fingerprint of this transcript's covered content, used as a cache-key
-   * component so a cached summary is reused only when the summarized content is unchanged.
-   */
-  val coveredContentHash: String
-    get() = hashCoveredContent(transcript)
 
   /** Builds a [SummarizedPhase] for [summary] covering this transcript. */
   fun toSummarizedPhase(summary: String): SummarizedPhase =
@@ -47,6 +42,8 @@ data class PhaseTranscript(
     fun from(
       content: PhaseQuestions,
       render: (List<Question>) -> String,
+      projectTitle: String,
+      projectSynopsis: String,
     ): PhaseTranscript? {
       val questions = content.summarizableQuestions
       if (questions.isEmpty()) return null
@@ -57,11 +54,35 @@ data class PhaseTranscript(
         questions = questions,
         transcript = transcript,
         estimatedTokens = TokenEstimator.estimateTokens(transcript),
+        inputFingerprint = inputFingerprint(
+          projectTitle = projectTitle,
+          projectSynopsis = projectSynopsis,
+          transcript = transcript,
+        ),
       )
     }
 
-    /** Stable FNV-1a 64-bit fingerprint of rendered phase transcript content. */
-    fun hashCoveredContent(text: String): String {
+    /** Stable FNV-1a 64-bit fingerprint of the full summary input. */
+    fun inputFingerprint(
+      projectTitle: String,
+      projectSynopsis: String,
+      transcript: String,
+    ): String = hashInput(
+      buildString {
+        appendLengthPrefixed(projectTitle)
+        appendLengthPrefixed(projectSynopsis)
+        appendLengthPrefixed(transcript)
+      }
+    )
+
+    private fun StringBuilder.appendLengthPrefixed(value: String) {
+      append(value.length)
+      append('\u0000')
+      append(value)
+    }
+
+    /** Stable FNV-1a 64-bit hash of [text]. */
+    private fun hashInput(text: String): String {
       var hash = -0x340d631b7bdddcdbL // 14695981039346656037UL offset basis
       for (ch in text) {
         hash = hash xor ch.code.toLong()
@@ -86,6 +107,13 @@ fun Project.phaseTranscripts(
     .sortedBy { it.phase.order }
     .asSequence()
     .filter { includeCurrentPhase || it.phase != current }
-    .mapNotNull { PhaseTranscript.from(it, render) }
+    .mapNotNull {
+      PhaseTranscript.from(
+        content = it,
+        render = render,
+        projectTitle = title,
+        projectSynopsis = synopsis,
+      )
+    }
     .toList()
 }

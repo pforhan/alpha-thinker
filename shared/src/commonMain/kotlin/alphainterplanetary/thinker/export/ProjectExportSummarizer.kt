@@ -29,7 +29,7 @@ object ProjectExportSummarizer {
    *
    * When [storage] and [engineIdentity] are provided, summaries are resolved via
    * the persisted phase-summary cache (intent [PhaseSummaryIntent.Export], keyed by
-   * project revision and covered content) before on-demand generation.
+   * summary input fingerprint) before on-demand generation.
    */
   suspend fun summarizePhases(
     project: Project,
@@ -41,22 +41,16 @@ object ProjectExportSummarizer {
     val intent = PhaseSummaryIntent.Export
     if (!engine.canSummarize(intent)) return emptyMap()
 
-    val projectRevisionEpochMs = project.updatedAt.toEpochMilliseconds()
-    if (storage != null && engineIdentity != null) {
-      storage.deleteStalePhaseSummaryCache(project.id, projectRevisionEpochMs)
-    }
-
     val summaries = linkedMapOf<Phase, String>()
     PhaseSummarization.exportTranscripts(project).forEach { transcript ->
-      val coveredContentHash = transcript.coveredContentHash
+      val inputFingerprint = transcript.inputFingerprint
       val cached = if (storage != null && engineIdentity != null) {
         storage.getCachedPhaseSummary(
           projectId = project.id,
-          projectRevisionEpochMs = projectRevisionEpochMs,
           phaseKey = transcript.phase.key,
           intent = intent,
           engineIdentity = engineIdentity,
-          coveredContentHash = coveredContentHash,
+          inputFingerprint = inputFingerprint,
         )
       } else {
         null
@@ -74,11 +68,10 @@ object ProjectExportSummarizer {
           storage.saveCachedPhaseSummary(
             CachedPhaseSummary(
               projectId = project.id,
-              projectRevisionEpochMs = projectRevisionEpochMs,
               phaseKey = transcript.phase.key,
               intent = intent,
               engineIdentity = engineIdentity,
-              coveredContentHash = coveredContentHash,
+              inputFingerprint = inputFingerprint,
               coveredQuestionIds = transcript.coveredQuestionIds,
               summaryText = generated,
               createdAtEpochMs = now().toEpochMilliseconds(),

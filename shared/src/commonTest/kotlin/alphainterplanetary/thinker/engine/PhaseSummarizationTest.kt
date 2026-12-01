@@ -169,6 +169,8 @@ class PhaseSummarizationTest {
       PhaseTranscript.from(
         PhaseQuestions(phase, listOf(question), emptyList(), Duration.ZERO),
         PlanningContext::render,
+        projectTitle = "Title",
+        projectSynopsis = "Synopsis",
       )
     )
 

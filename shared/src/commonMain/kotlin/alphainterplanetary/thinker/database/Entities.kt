@@ -163,13 +163,14 @@ data class ProjectWithQuestions(
 )
 
 /**
- * Cached per-phase summary, keyed by project revision, phase, summary intent/kind,
- * and engine/model identity so expensive summarization can be reused across
- * export, compaction, and future background generation.
+ * Cached per-phase summary, keyed by phase, summary intent/kind, engine/model
+ * identity, and summary input fingerprint so expensive summarization can be
+ * reused across export, compaction, and future background generation.
  *
- * [coveredContentHash] fingerprints the covered transcript/content; a cache hit
- * is valid only when it matches the current covered content. [coveredQuestionIdsJson]
- * records the question ids the summary stands in for (provenance / [SummarizedPhase]).
+ * [inputFingerprint] fingerprints the full summary input (project title/synopsis
+ * plus covered phase transcript); a cache hit is valid only when it matches the
+ * current input. [coveredQuestionIdsJson] records the question ids the summary
+ * stands in for (provenance / [SummarizedPhase]).
  */
 @Entity(
   tableName = "phase_summary_cache",
@@ -184,10 +185,10 @@ data class ProjectWithQuestions(
     Index(
       value = [
         "projectId",
-        "projectRevisionEpochMs",
         "phaseKey",
         "intent",
         "engineIdentity",
+        "inputFingerprint",
       ],
     ),
   ],
@@ -195,11 +196,10 @@ data class ProjectWithQuestions(
 data class PhaseSummaryCacheEntity(
   @PrimaryKey val id: String,
   val projectId: String,
-  val projectRevisionEpochMs: Long,
   val phaseKey: String,
   val intent: String,
   val engineIdentity: String,
-  val coveredContentHash: String,
+  val inputFingerprint: String,
   val coveredQuestionIdsJson: String,
   val summaryText: String,
   val createdAtEpochMs: Long,

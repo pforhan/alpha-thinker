@@ -72,32 +72,20 @@ interface Storage {
   suspend fun getExportArtifacts(projectId: String): List<ExportArtifact>
   suspend fun deleteExportArtifact(id: String)
 
-  /** Persists a cached phase summary (intent-aware, revision/content-keyed). */
+  /** Persists a cached phase summary (intent-aware, input-fingerprint-keyed). */
   suspend fun saveCachedPhaseSummary(entry: CachedPhaseSummary)
 
   /**
-   * Returns a cached summary matching the exact revision, phase, intent, engine
-   * identity, and covered content hash, or null when no valid cache entry exists.
+   * Returns a cached summary matching the phase, intent, engine identity, and
+   * summary input fingerprint, or null when no valid cache entry exists.
    */
   suspend fun getCachedPhaseSummary(
     projectId: String,
-    projectRevisionEpochMs: Long,
     phaseKey: String,
     intent: PhaseSummaryIntent,
     engineIdentity: String,
-    coveredContentHash: String,
+    inputFingerprint: String,
   ): CachedPhaseSummary?
-
-  /** Returns all cached summaries for [projectId] at [projectRevisionEpochMs] for [intent]/[engineIdentity]. */
-  suspend fun getCachedPhaseSummariesForRevision(
-    projectId: String,
-    projectRevisionEpochMs: Long,
-    intent: PhaseSummaryIntent,
-    engineIdentity: String,
-  ): List<CachedPhaseSummary>
-
-  /** Deletes cached summaries for [projectId] whose revision differs from [currentRevisionEpochMs]. */
-  suspend fun deleteStalePhaseSummaryCache(projectId: String, currentRevisionEpochMs: Long)
 
   /** Deletes all cached summaries for [projectId]. */
   suspend fun deletePhaseSummaryCacheForProject(projectId: String)

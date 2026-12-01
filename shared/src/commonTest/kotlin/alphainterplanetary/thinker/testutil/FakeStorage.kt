@@ -118,65 +118,52 @@ class FakeStorage(
 
   private fun phaseSummaryCacheKey(entry: CachedPhaseSummary): String = phaseSummaryCacheKey(
     entry.projectId,
-    entry.projectRevisionEpochMs,
     entry.phaseKey,
     entry.intent,
     entry.engineIdentity,
-    entry.coveredContentHash,
+    entry.inputFingerprint,
   )
 
   private fun phaseSummaryCacheKey(
     projectId: String,
-    projectRevisionEpochMs: Long,
     phaseKey: String,
     intent: PhaseSummaryIntent,
     engineIdentity: String,
-    coveredContentHash: String,
+    inputFingerprint: String,
   ): String = listOf(
     projectId,
-    projectRevisionEpochMs.toString(),
     phaseKey,
     intent.storageKey,
     engineIdentity,
-    coveredContentHash,
+    inputFingerprint,
   ).joinToString("|")
 
   override suspend fun saveCachedPhaseSummary(entry: CachedPhaseSummary) {
+    val stale = phaseSummaryCache.values.filter {
+      it.projectId == entry.projectId &&
+        it.phaseKey == entry.phaseKey &&
+        it.intent == entry.intent &&
+        it.engineIdentity == entry.engineIdentity
+    }.map { phaseSummaryCacheKey(it) }
+    stale.forEach { phaseSummaryCache.remove(it) }
     phaseSummaryCache[phaseSummaryCacheKey(entry)] = entry
   }
 
   override suspend fun getCachedPhaseSummary(
     projectId: String,
-    projectRevisionEpochMs: Long,
     phaseKey: String,
     intent: PhaseSummaryIntent,
     engineIdentity: String,
-    coveredContentHash: String,
+    inputFingerprint: String,
   ): CachedPhaseSummary? =
-    phaseSummaryCache[phaseSummaryCacheKey(projectId, projectRevisionEpochMs, phaseKey, intent, engineIdentity, coveredContentHash)]
-
-  override suspend fun getCachedPhaseSummariesForRevision(
-    projectId: String,
-    projectRevisionEpochMs: Long,
-    intent: PhaseSummaryIntent,
-    engineIdentity: String,
-  ): List<CachedPhaseSummary> =
-    phaseSummaryCache.values.filter {
-      it.projectId == projectId &&
-        it.projectRevisionEpochMs == projectRevisionEpochMs &&
-        it.intent == intent &&
-        it.engineIdentity == engineIdentity
-    }
-
-  override suspend fun deleteStalePhaseSummaryCache(projectId: String, currentRevisionEpochMs: Long) {
-    val stale = phaseSummaryCache.values.filter {
-      it.projectId == projectId && it.projectRevisionEpochMs != currentRevisionEpochMs
-    }.map { phaseSummaryCacheKey(it) }
-    stale.forEach { phaseSummaryCache.remove(it) }
-  }
+    phaseSummaryCache[
+      phaseSummaryCacheKey(projectId, phaseKey, intent, engineIdentity, inputFingerprint)
+    ]
 
   override suspend fun deletePhaseSummaryCacheForProject(projectId: String) {
-    val keys = phaseSummaryCache.values.filter { it.projectId == projectId }.map { phaseSummaryCacheKey(it) }
+    val keys = phaseSummaryCache.values
+      .filter { it.projectId == projectId }
+      .map { phaseSummaryCacheKey(it) }
     keys.forEach { phaseSummaryCache.remove(it) }
   }
 }

@@ -551,23 +551,20 @@ class ProjectRepository @Inject constructor(
     else -> {
       val summaries = mutableListOf<SummarizedPhase>()
       var questions = project.questions
-      val projectRevisionEpochMs = project.updatedAt.toEpochMilliseconds()
       val engineIdentity = engineRepository.selectedConfiguredIdentity
-      storage.deleteStalePhaseSummaryCache(project.id, projectRevisionEpochMs)
       for (transcript in PhaseSummarization.compactionTranscripts(project)) {
         if (summaries.isNotEmpty() &&
           PlanningContext.estimateTokens(questions, summaries) <= budgetTokens
         ) {
           break
         }
-        val coveredContentHash = transcript.coveredContentHash
+        val inputFingerprint = transcript.inputFingerprint
         val cached = storage.getCachedPhaseSummary(
           projectId = project.id,
-          projectRevisionEpochMs = projectRevisionEpochMs,
           phaseKey = transcript.phase.key,
           intent = PhaseSummaryIntent.Compaction,
           engineIdentity = engineIdentity,
-          coveredContentHash = coveredContentHash,
+          inputFingerprint = inputFingerprint,
         )
         val summary = cached?.summaryText
           ?: PhaseSummarization.summarize(
@@ -581,11 +578,10 @@ class ProjectRepository @Inject constructor(
             storage.saveCachedPhaseSummary(
               CachedPhaseSummary(
                 projectId = project.id,
-                projectRevisionEpochMs = projectRevisionEpochMs,
                 phaseKey = transcript.phase.key,
                 intent = PhaseSummaryIntent.Compaction,
                 engineIdentity = engineIdentity,
-                coveredContentHash = coveredContentHash,
+                inputFingerprint = inputFingerprint,
                 coveredQuestionIds = transcript.coveredQuestionIds,
                 summaryText = generated,
                 createdAtEpochMs = now().toEpochMilliseconds(),

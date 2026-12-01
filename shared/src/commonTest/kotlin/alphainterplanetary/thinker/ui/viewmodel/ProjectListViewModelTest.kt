@@ -208,21 +208,11 @@ class ProjectListViewModelTest {
 
     override suspend fun getCachedPhaseSummary(
       projectId: String,
-      projectRevisionEpochMs: Long,
       phaseKey: String,
       intent: alphainterplanetary.thinker.engine.core.PhaseSummaryIntent,
       engineIdentity: String,
-      coveredContentHash: String,
+      inputFingerprint: String,
     ): alphainterplanetary.thinker.engine.core.CachedPhaseSummary? = null
-
-    override suspend fun getCachedPhaseSummariesForRevision(
-      projectId: String,
-      projectRevisionEpochMs: Long,
-      intent: alphainterplanetary.thinker.engine.core.PhaseSummaryIntent,
-      engineIdentity: String,
-    ): List<alphainterplanetary.thinker.engine.core.CachedPhaseSummary> = emptyList()
-
-    override suspend fun deleteStalePhaseSummaryCache(projectId: String, currentRevisionEpochMs: Long) {}
 
     override suspend fun deletePhaseSummaryCacheForProject(projectId: String) {}
   }

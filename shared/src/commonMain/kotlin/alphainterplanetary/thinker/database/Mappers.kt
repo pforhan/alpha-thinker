@@ -228,11 +228,10 @@ fun CachedPhaseSummary.toEntity(id: String = randomUUID()): PhaseSummaryCacheEnt
   PhaseSummaryCacheEntity(
     id = id,
     projectId = projectId,
-    projectRevisionEpochMs = projectRevisionEpochMs,
     phaseKey = phaseKey,
     intent = intent.storageKey,
     engineIdentity = engineIdentity,
-    coveredContentHash = coveredContentHash,
+    inputFingerprint = inputFingerprint,
     coveredQuestionIdsJson = cacheJson.encodeToString(stringSetSerializer, coveredQuestionIds.toList()),
     summaryText = summaryText,
     createdAtEpochMs = createdAtEpochMs,
@@ -245,11 +244,10 @@ fun PhaseSummaryCacheEntity.toModel(): CachedPhaseSummary? {
   }.getOrElse { emptySet() }
   return CachedPhaseSummary(
     projectId = projectId,
-    projectRevisionEpochMs = projectRevisionEpochMs,
     phaseKey = phaseKey,
     intent = intent,
     engineIdentity = engineIdentity,
-    coveredContentHash = coveredContentHash,
+    inputFingerprint = inputFingerprint,
     coveredQuestionIds = coveredIds,
     summaryText = summaryText,
     createdAtEpochMs = createdAtEpochMs,
