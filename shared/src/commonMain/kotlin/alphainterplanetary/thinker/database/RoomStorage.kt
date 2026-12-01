@@ -171,13 +171,15 @@ class RoomStorage @Inject constructor(private val database: AppDatabase) : Stora
     // Keep at most one row per logical slot (project, phase, intent, engine).
     // The input fingerprint is the validity key, so a new fingerprint replaces
     // any stale row for the same slot.
-    database.phaseSummaryCacheDao().deleteForSlot(
-      projectId = entry.projectId,
-      phaseKey = entry.phaseKey,
-      intent = entry.intent.storageKey,
-      engineIdentity = entry.engineIdentity,
-    )
-    database.phaseSummaryCacheDao().upsert(entry.toEntity())
+    database.withWriteTransaction {
+      database.phaseSummaryCacheDao().deleteForSlot(
+        projectId = entry.projectId,
+        phaseKey = entry.phaseKey,
+        intent = entry.intent.storageKey,
+        engineIdentity = entry.engineIdentity,
+      )
+      database.phaseSummaryCacheDao().upsert(entry.toEntity())
+    }
   }
 
   override suspend fun getCachedPhaseSummary(
