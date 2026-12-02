@@ -11,6 +11,8 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
 
 ### Uncategorized / New
+- [ ] app wide -- native window close no longer does anything
+- [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart
 - [ ] project list -- if you return to project list after creating a project but before its title generates the title won't update on that screen.  going into project details shows the new title.  It should the correct progress indicator while underway, just no updates after completion.
 
 ### 5A. Navigation, Menus & Settings IA

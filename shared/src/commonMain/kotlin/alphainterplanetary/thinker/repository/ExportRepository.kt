@@ -252,7 +252,8 @@ class ExportRepository @Inject constructor(
       if (current.status == ExportStatus.Completed) return
       storage.saveExportArtifact(current.copy(status = ExportStatus.Generating, error = null))
       taskRunner.setProgress(taskId, 0.05f)
-      log.append("Generating export: ${current.filename}")
+      val maybeSummarized = if (current.config.includeSummaries) " (summarized)" else ""
+      log.append("Generating export: ${current.filename}$maybeSummarized")
 
       val project = storage.getProject(projectId)
         ?: throw IllegalStateException("Project $projectId no longer exists")
