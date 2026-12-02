@@ -32,8 +32,13 @@ actual fun OnAppInactive(onInactive: () -> Unit) {
   }
 
   LaunchedEffect(Unit) {
-    DesktopCloseCoordinator.closeRequested
-      .drop(1)
-      .collectLatest { currentOnInactive() }
+    DesktopCloseCoordinator.registerCloseListener()
+    try {
+      DesktopCloseCoordinator.closeRequested
+        .drop(1)
+        .collectLatest { currentOnInactive() }
+    } finally {
+      DesktopCloseCoordinator.unregisterCloseListener()
+    }
   }
 }

@@ -8,15 +8,42 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.Desktop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
-fun main() = application {
-  DisposableEffect(Unit) {
-    DesktopCloseCoordinator.exitApplication = ::exitApplication
-    onDispose { DesktopCloseCoordinator.exitApplication = null }
-  }
+fun main() {
+  System.setProperty("apple.awt.application.name", "Alpha Thinker")
+  application {
+    DisposableEffect(Unit) {
+      DesktopCloseCoordinator.exitApplication = ::exitApplication
+      val quitHandlerInstalled = runCatching {
+        if (Desktop.isDesktopSupported() &&
+          Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)
+        ) {
+          Desktop.getDesktop().setQuitHandler { _, response ->
+            if (DesktopCloseCoordinator.isCloseRequested()) {
+              response.performQuit()
+            } else {
+              response.cancelQuit()
+              DesktopCloseCoordinator.requestClose()
+            }
+          }
+          true
+        } else {
+          false
+        }
+      }.getOrDefault(false)
+      onDispose {
+        DesktopCloseCoordinator.exitApplication = null
+        if (quitHandlerInstalled) {
+          runCatching {
+            Desktop.getDesktop().setQuitHandler { _, response -> response.performQuit() }
+          }
+        }
+      }
+    }
   Window(
     onCloseRequest = { DesktopCloseCoordinator.requestClose() },
     title = "Alpha Thinker",
@@ -26,10 +53,13 @@ fun main() = application {
       DesktopCloseCoordinator.closeRequested
         .drop(1)
         .collectLatest {
-          delay(350)
+          if (DesktopCloseCoordinator.hasActiveCloseListeners()) {
+            delay(350)
+          }
           DesktopCloseCoordinator.exitApplication?.invoke()
         }
     }
     App(DesktopPlatformContext())
+  }
   }
 }

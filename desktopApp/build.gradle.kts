@@ -25,5 +25,12 @@ kotlin {
 compose.desktop {
   application {
     mainClass = "alphainterplanetary.thinker.MainKt"
+    if (System.getProperty("os.name").contains("Mac")) {
+      jvmArgs += listOf("-Xdock:name=Alpha Thinker")
+    }
+
+    nativeDistributions {
+      packageName = "Alpha Thinker"
+    }
   }
 }
