@@ -22,6 +22,9 @@ interface ExportDocument {
   /** Sets the document title and opening synopsis/overview text. */
   fun documentHeader(title: String, synopsis: String): ExportDocument
 
+  /** Renders optional free-form project notes. Implementations ignore blank input. */
+  fun projectNotes(notes: String): ExportDocument = this
+
   /** Renders the opening phase-trail summary. */
   fun phaseTrail(entries: List<PhaseTrailEntry>): ExportDocument
 

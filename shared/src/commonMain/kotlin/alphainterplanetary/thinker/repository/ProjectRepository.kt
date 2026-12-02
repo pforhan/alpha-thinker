@@ -324,6 +324,15 @@ class ProjectRepository @Inject constructor(
     return updatedProject
   }
 
+  suspend fun updateProjectNotes(id: String, notes: String?): Project? {
+    val project = storage.getProject(id) ?: return null
+    val normalized = notes?.trim()?.takeIf { it.isNotBlank() }
+    if (project.notes == normalized) return project
+    val updatedProject = project.copy(notes = normalized, updatedAt = now())
+    storage.saveProject(updatedProject)
+    return updatedProject
+  }
+
   /**
    * Persists the answer state for a question. This is the only way a question's
    * committed/draft state changes.

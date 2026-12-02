@@ -478,6 +478,7 @@ object ProjectInterchangeImport {
       rounds = allRounds,
       createdAt = createdAt,
       updatedAt = updatedAt,
+      notes = snapshot.notes,
     )
   }
 

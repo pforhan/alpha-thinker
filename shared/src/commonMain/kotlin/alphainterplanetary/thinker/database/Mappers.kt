@@ -36,7 +36,8 @@ fun Project.toEntity() = ProjectEntity(
   title = title,
   createdAt = createdAt.toEpochMilliseconds(),
   updatedAt = updatedAt.toEpochMilliseconds(),
-  status = status
+  status = status,
+  notes = notes,
 )
 
 fun Question.toEntity(projectId: String, index: Int) = QuestionEntity(
@@ -96,7 +97,8 @@ fun ProjectWithQuestions.toModel(
         .map { question -> question.toModel(answersByQuestionId[question.id].orEmpty()) },
       rounds = rounds.map { it.toModel() },
       createdAt = Instant.fromEpochMilliseconds(project.createdAt),
-      updatedAt = Instant.fromEpochMilliseconds(project.updatedAt)
+      updatedAt = Instant.fromEpochMilliseconds(project.updatedAt),
+      notes = project.notes,
     )
   }
 

@@ -6,23 +6,6 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 
 ## Phase 4: Advanced Features & Export
 
-## Phase 4.1: Research query synthesis (follows 4B answer work)
-
-Improves the Research handoff by synthesizing project-aware search terms while preserving the question-generation JSON-array contract.
-
-- [ ] **Query-synthesis engine API:** Add a `PlanningEngine` method to suggest **multiple ranked/labelled alternative query sets** for a question from project context (title, synopsis, phase, question, relevant prior answers/drafts). Engines that cannot synthesize (no capable model/window, Offline, etc.) must degrade gracefully to a cheap heuristic or title/question-derived terms—never fail the handoff.
-- [ ] **Research dialog UX:** Present suggested query options as clickable actions (launch in browser and/or populate the question’s reference URL) alongside a free-form search-terms field. The user can always edit terms and launch immediately without waiting for suggestions.
-- [ ] **On-demand synthesis + responsive UI:** When the answer dialog opens, kick off query generation if nothing is cached. Prefill immediately (question text/cached suggestion) and attach to a background task as needed; show a lightweight generating state, allow launching with current/free-form terms while synthesis runs, support cancel/timeout/error handling, add a “Regenerate” action, and never block the browser handoff on a slow model.
-- [ ] **Precompute and cache suggestions:** Optionally run a bulk background task after each question-generation round to synthesize/cache queries for that round’s questions. Persist cached suggestions on `Question` (or an associated record) with clear invalidation/refresh semantics (explicit refresh; avoid surprising auto-regeneration) and reuse cached values when opening Research.
-- [ ] **Gating, fallback, and logging:** Add a lightweight “worth searching?” heuristic before spending synthesis work on obviously non-searchable prompts (with a user override). Research must always work when synthesis is unavailable/slow/fails. Record synthesis/handoff activity as `Lookup`/`Tool` (or appropriate) log entries with query/terms, timing, and errors.
-- [ ] **Decision-model gate evaluation (optional spike):** Evaluate whether a fast/cheap classifier is worthwhile beyond the heuristic (criteria, metrics, candidate models/runtimes and per-target availability, latency/quality/failure behavior vs baseline). If beneficial, design integration (routing/lifecycle, prompt/contract and confidence/override, caching, attribution, fallback) so it never becomes a blocking dependency; if not, document the decision and keep the heuristic-only path. *(Combines the two decision-model bullets into one gated item.)*
-
-## Phase 4.2: Notes for a project
-- [ ] Core Data model: provide free form notes field in project.  This field won't be used in any calculations / generation actions but will be placed on exports if desired.
-- [ ] add notes to export config, export data model, and exporter.  Exclude from output if null or blank.  Add support in extract_planning_data.py
-- [ ] add config option for notes to export UI (default selected)
-- [ ] add notes display / edit to Project Details.  Probably read only on detail screen, with a popup.  Probably don't share with title / synopsis, make a new popup.  Since we already take up a lot of space, maybe just "+ Add notes" if null or blank, ":document-icon: Edit Notes" if present. Save/cancel buttons, with a warning about unapplied changes if cancel.  Supports cancel on tap outside.
-
 ## Phase 5: Refinement & UX
 
 Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
@@ -139,6 +122,17 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 
 ## Phase 7: Add Execution
 - [ ] Plan and design how to have the app help accomplish a project by breaking down steps, set up todos, dates, etc.
+
+## deferred: Research query synthesis (follows 4B answer work)
+
+Improves the Research handoff by synthesizing project-aware search terms while preserving the question-generation JSON-array contract.
+
+- [ ] **Query-synthesis engine API:** Add a `PlanningEngine` method to suggest **multiple ranked/labelled alternative query sets** for a question from project context (title, synopsis, phase, question, relevant prior answers/drafts). Engines that cannot synthesize (no capable model/window, Offline, etc.) must degrade gracefully to a cheap heuristic or title/question-derived terms—never fail the handoff.
+- [ ] **Research dialog UX:** Present suggested query options as clickable actions (launch in browser and/or populate the question’s reference URL) alongside a free-form search-terms field. The user can always edit terms and launch immediately without waiting for suggestions.
+- [ ] **On-demand synthesis + responsive UI:** When the answer dialog opens, kick off query generation if nothing is cached. Prefill immediately (question text/cached suggestion) and attach to a background task as needed; show a lightweight generating state, allow launching with current/free-form terms while synthesis runs, support cancel/timeout/error handling, add a “Regenerate” action, and never block the browser handoff on a slow model.
+- [ ] **Precompute and cache suggestions:** Optionally run a bulk background task after each question-generation round to synthesize/cache queries for that round’s questions. Persist cached suggestions on `Question` (or an associated record) with clear invalidation/refresh semantics (explicit refresh; avoid surprising auto-regeneration) and reuse cached values when opening Research.
+- [ ] **Gating, fallback, and logging:** Add a lightweight “worth searching?” heuristic before spending synthesis work on obviously non-searchable prompts (with a user override). Research must always work when synthesis is unavailable/slow/fails. Record synthesis/handoff activity as `Lookup`/`Tool` (or appropriate) log entries with query/terms, timing, and errors.
+- [ ] **Decision-model gate evaluation (optional spike):** Evaluate whether a fast/cheap classifier is worthwhile beyond the heuristic (criteria, metrics, candidate models/runtimes and per-target availability, latency/quality/failure behavior vs baseline). If beneficial, design integration (routing/lifecycle, prompt/contract and confidence/override, caching, attribution, fallback) so it never becomes a blocking dependency; if not, document the decision and keep the heuristic-only path. *(Combines the two decision-model bullets into one gated item.)*
 
 ### Deferred: ahead-of-time calculation 
 

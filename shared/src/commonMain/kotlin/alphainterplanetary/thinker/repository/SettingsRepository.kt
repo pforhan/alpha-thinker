@@ -43,6 +43,10 @@ class SettingsRepository @Inject constructor(
   private val _announcedFailureActivityId = MutableStateFlow<String?>(null)
   val announcedFailureActivityId: StateFlow<String?> = _announcedFailureActivityId.asStateFlow()
 
+  /** One-time hint in the project notes editor; true once the user has dismissed it. */
+  private val _projectNotesHintDismissed = MutableStateFlow(false)
+  val projectNotesHintDismissed: StateFlow<Boolean> = _projectNotesHintDismissed.asStateFlow()
+
   init {
     scope.launch {
       val loaded = storage.getSetting(SettingsKey.PhaseTheme, PhaseTheme.Default.key)
@@ -83,6 +87,10 @@ class SettingsRepository @Inject constructor(
       if (id.isNotEmpty()) {
         _announcedFailureActivityId.value = id
       }
+    }
+    scope.launch {
+      val dismissed = storage.getSetting(SettingsKey.ProjectNotesHintDismissed, "false").toBoolean()
+      if (dismissed) _projectNotesHintDismissed.value = true
     }
   }
 
@@ -127,6 +135,15 @@ class SettingsRepository @Inject constructor(
     _announcedFailureActivityId.value = activityId
     scope.launch {
       storage.saveSetting(SettingsKey.AnnouncedFailureActivityId, activityId)
+    }
+  }
+
+  /** Dismisses the one-time notes hint so it does not appear again. */
+  fun dismissProjectNotesHint() {
+    if (_projectNotesHintDismissed.value) return
+    _projectNotesHintDismissed.value = true
+    scope.launch {
+      storage.saveSetting(SettingsKey.ProjectNotesHintDismissed, "true")
     }
   }
 

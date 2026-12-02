@@ -13,6 +13,7 @@ import alphainterplanetary.thinker.ui.components.AnswerDialog
 import alphainterplanetary.thinker.ui.components.AnswerDialogResult
 import alphainterplanetary.thinker.ui.components.ContextCompactionDialog
 import alphainterplanetary.thinker.ui.components.EditProjectDialog
+import alphainterplanetary.thinker.ui.components.ProjectNotesDialog
 import alphainterplanetary.thinker.ui.components.EmptyState
 import alphainterplanetary.thinker.ui.components.ExportConfigDialog
 import alphainterplanetary.thinker.ui.components.ExportLibraryDialog
@@ -157,7 +158,9 @@ fun ProjectDetailScreen(
   var showPhaseAdvanceDialog by remember { mutableStateOf(false) }
   var showExportDialog by remember { mutableStateOf(false) }
   var showExportLibrary by remember { mutableStateOf(false) }
+  var showNotesDialog by remember { mutableStateOf(false) }
   var selectedQuestion by remember { mutableStateOf<Question?>(null) }
+  val notesHintDismissed by chrome.settings.projectNotesHintDismissed.collectAsState()
   val scope = rememberCoroutineScope()
   val exports by appComponent.exportRepository.observeExports(projectId).collectAsState(emptyList())
   val saveExport = rememberExportSaveAction(appComponent.exportRepository) { message ->
@@ -254,6 +257,7 @@ fun ProjectDetailScreen(
           onDeleteAnswer = { viewModel.saveAnswer(projectId, it.id, "", completed = false) },
           onGenerateMore = { viewModel.requestMoreQuestions(projectId) },
           onBeginWrapUp = { showPhaseAdvanceDialog = true },
+          onEditNotes = { showNotesDialog = true },
           modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
@@ -286,6 +290,22 @@ fun ProjectDetailScreen(
             selectedView = QuestionViewMode.Unanswered
           }
         }
+      )
+    }
+  }
+
+  if (showNotesDialog) {
+    val project = (uiState as? ProjectDetailUiState.Success)?.project
+    if (project != null) {
+      ProjectNotesDialog(
+        notes = project.notes,
+        hintDismissed = notesHintDismissed,
+        onDismissHint = { chrome.settings.dismissProjectNotesHint() },
+        onDismiss = { showNotesDialog = false },
+        onSave = { notes ->
+          viewModel.updateProjectNotes(projectId, notes)
+          showNotesDialog = false
+        },
       )
     }
   }
@@ -456,6 +476,7 @@ private fun ProjectDetailContent(
   onDeleteAnswer: (Question) -> Unit,
   onGenerateMore: () -> Unit,
   onBeginWrapUp: () -> Unit,
+  onEditNotes: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var showPhaseOverview by remember { mutableStateOf(false) }
@@ -518,6 +539,13 @@ private fun ProjectDetailContent(
     }
 
     ProjectSynopsis(synopsis = project.synopsis)
+
+    TextButton(
+      onClick = onEditNotes,
+      modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
+    ) {
+      Text(if (project.notes.isNullOrBlank()) "+ Add notes" else "Edit notes")
+    }
 
     HorizontalDivider()
 

@@ -450,6 +450,21 @@ class ProjectDetailViewModel(
     }
   }
 
+  fun updateProjectNotes(id: String, notes: String?) {
+    vmScope.launch {
+      try {
+        val project = repository.updateProjectNotes(id, notes)
+        if (project != null) {
+          _uiState.value = successFor(project)
+        }
+      } catch (e: Exception) {
+        _uiState.value = ProjectDetailUiState.Error(
+          "Failed to update notes: ${e.message ?: "Unknown error"}"
+        )
+      }
+    }
+  }
+
   private fun beginUndoable(snapshot: Project, message: String) {
     undoToken += 1
     _pendingUndo.value = PendingUndo(undoToken, snapshot, message)

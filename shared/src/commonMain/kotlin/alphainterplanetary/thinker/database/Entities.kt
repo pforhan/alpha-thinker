@@ -16,6 +16,7 @@ data class ProjectEntity(
   val createdAt: Long,
   val updatedAt: Long,
   val status: String,
+  val notes: String? = null,
 )
 
 /**

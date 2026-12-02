@@ -54,6 +54,7 @@ fun ExportConfigDialog(
   var includeDrafts by remember(base) { mutableStateOf(base.includeDrafts) }
   var includeRevisions by remember(base) { mutableStateOf(base.includeAnswerRevisionHistory) }
   var includeSummaries by remember(base) { mutableStateOf(base.includeSummaries) }
+  var includeNotes by remember(base) { mutableStateOf(base.includeNotes) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -120,6 +121,11 @@ fun ExportConfigDialog(
             onCheckedChange = { includeSummaries = it },
             label = "Include summaries when available",
           )
+          ExportOptionRow(
+            checked = includeNotes,
+            onCheckedChange = { includeNotes = it },
+            label = "Include project notes",
+          )
         } else {
           Text(
             text = "Portable exports include full project data (questions, answers, drafts, rounds, and history) for transfer between Thinker instances.",
@@ -146,6 +152,7 @@ fun ExportConfigDialog(
               includeDrafts = includeDrafts,
               includeAnswerRevisionHistory = includeRevisions,
               includeSummaries = includeSummaries,
+              includeNotes = includeNotes,
               format = format,
             )
           )

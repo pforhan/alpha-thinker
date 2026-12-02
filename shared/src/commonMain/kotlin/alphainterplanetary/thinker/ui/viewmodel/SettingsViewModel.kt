@@ -32,4 +32,11 @@ class SettingsViewModel(
   fun markFailureAnnounced(activityId: String) {
     settingsRepository.markFailureAnnounced(activityId)
   }
+
+  /** Whether the one-time project notes hint has been dismissed. */
+  val projectNotesHintDismissed: StateFlow<Boolean> = settingsRepository.projectNotesHintDismissed
+
+  fun dismissProjectNotesHint() {
+    settingsRepository.dismissProjectNotesHint()
+  }
 }

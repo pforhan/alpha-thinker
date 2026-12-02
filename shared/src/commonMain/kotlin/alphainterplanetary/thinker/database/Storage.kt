@@ -30,6 +30,9 @@ enum class SettingsKey(val storageKey: String) {
    * the project — the same reasoning as [AnnouncedFailureActivityId].
    */
   SimulatedProjectId("simulated-project-id"),
+
+  /** One-time hint shown in the project notes editor. */
+  ProjectNotesHintDismissed("project-notes-hint-dismissed"),
 }
 
 interface Storage {

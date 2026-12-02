@@ -517,3 +517,9 @@ Builds on the versioned canonical snapshot (4A.4) for machine-readable project t
 - [x] **Revise engine capabilities model:** Removed `EngineCapability` and `EngineKind` capability sets; `PlanningEngine` implementations now report `usesNetwork`/`usesLlm` directly.
 - [x] **Revise capabilities/status UI:** Simplified engine status to a single readiness indicator and endpoint/model details, reflecting that LLM implies network access.
 - [x] **Manual LLM chat (testing tool):** Add a basic chat interface for typing prompts, viewing responses, and copy/paste, and record interactions in `ActivityLog`. Added a Manual LLM chat screen with in-memory history, copy/clear actions, model info, exit-copy prompt, and LoggingPlanningEngine/engine `chat` support.
+
+## Phase 4.2: Notes for a project
+- [x] Core Data model: provide free form notes field in project.  This field won't be used in any calculations / generation actions but will be placed on exports if desired.
+- [x] add notes to export config, export data model, and exporter.  Exclude from output if null or blank.  Add support in extract_planning_data.py
+- [x] add config option for notes to export UI (default selected)
+- [x] add notes display / edit to Project Details.  Probably read only on detail screen, with a popup.  Probably don't share with title / synopsis, make a new popup.  Since we already take up a lot of space, maybe just "+ Add notes" if null or blank, ":document-icon: Edit Notes" if present. Save/cancel buttons, with a warning about unapplied changes if cancel.  Supports cancel on tap outside.  Should provide a one-time dismissable card/etc that says this is unstructured and not processed etc.

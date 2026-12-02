@@ -18,6 +18,7 @@ data class ExportConfig(
   val includeDrafts: Boolean = true,
   val includeAnswerRevisionHistory: Boolean = false,
   val includeSummaries: Boolean = true,
+  val includeNotes: Boolean = true,
   val format: ExportFormat = ExportFormat.Markdown,
 )
 

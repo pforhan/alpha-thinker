@@ -15,6 +15,8 @@ data class Project(
   val rounds: List<Round> = emptyList(),
   val createdAt: Instant,
   val updatedAt: Instant,
+  /** Free-form project notes. Not used in generation, but can be included in exports. */
+  val notes: String? = null,
 ) {
   companion object {
     /** How many next-phase options the empty state surfaces at most. */

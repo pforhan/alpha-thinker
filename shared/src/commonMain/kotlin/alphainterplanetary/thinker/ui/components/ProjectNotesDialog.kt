@@ -1,0 +1,121 @@
+package alphainterplanetary.thinker.ui.components
+
+import alphainterplanetary.thinker.ui.theme.Dimens
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+
+@Composable
+fun ProjectNotesDialog(
+  notes: String?,
+  hintDismissed: Boolean,
+  onDismissHint: () -> Unit,
+  onDismiss: () -> Unit,
+  onSave: (String) -> Unit,
+) {
+  val initial = notes.orEmpty()
+  var text by remember(notes) { mutableStateOf(initial) }
+  var showDiscardConfirm by remember { mutableStateOf(false) }
+  val dirty = text != initial
+
+  fun requestDismiss() {
+    if (dirty) showDiscardConfirm = true else onDismiss()
+  }
+
+  if (showDiscardConfirm) {
+    AlertDialog(
+      onDismissRequest = { showDiscardConfirm = false },
+      title = { Text("Discard changes?") },
+      text = { Text("You have unsaved notes changes.") },
+      confirmButton = {
+        TextButton(onClick = {
+          showDiscardConfirm = false
+          onDismiss()
+        }) {
+          Text("Discard")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showDiscardConfirm = false }) {
+          Text("Keep editing")
+        }
+      },
+    )
+  }
+
+  AlertDialog(
+    onDismissRequest = ::requestDismiss,
+    title = { Text("Project notes") },
+    text = {
+      Column(
+        verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+      ) {
+        if (!hintDismissed) {
+          Card(
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            ),
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Dimens.CardPadding, top = Dimens.TightGap, bottom = Dimens.TightGap),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "Notes are free-form and not processed by the engine or included in summaries. You can choose to include them in exports.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
+              )
+              IconButton(onClick = onDismissHint) {
+                Icon(
+                  Icons.Default.Close,
+                  contentDescription = "Dismiss note",
+                )
+              }
+            }
+          }
+        }
+        OutlinedTextField(
+          value = text,
+          onValueChange = { text = it },
+          label = { Text("Notes") },
+          modifier = Modifier.fillMaxWidth(),
+          minLines = 6,
+          maxLines = 16,
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = { onSave(text) }) {
+        Text("Save")
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = ::requestDismiss) {
+        Text("Cancel")
+      }
+    },
+  )
+}

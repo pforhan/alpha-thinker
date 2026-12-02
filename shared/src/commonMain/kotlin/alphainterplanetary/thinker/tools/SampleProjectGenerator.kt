@@ -56,6 +56,7 @@ class SampleProjectGenerator @Inject constructor(
       synopsis = "A no-fuss method for making cold brew coffee concentrate at home.",
       title = "Cold brew",
       status = "Draft",
+      notes = "Try a batch this weekend; compare 18h vs 24h steep. Remember to buy a nut milk bag.",
       questions = listOf(
         sampleQuestion(
           id = "scope-q1",
@@ -178,6 +179,7 @@ class SampleProjectGenerator @Inject constructor(
         "a short list of reliable, fast recipes before committing to it as a habit.",
       title = "Plant-based dinners",
       status = "Draft",
+      notes = "Kids vetoed mushrooms; keep tofu optional. Check grocery prices at Aldi before scaling recipes.",
       questions = listOf(
         answeredQuestion(
           id = "research-r1-q1",
@@ -292,6 +294,7 @@ class SampleProjectGenerator @Inject constructor(
         "a leaderboard.",
       title = "Trip Portuguese app",
       status = "Draft",
+      notes = "Record own audio if TTS sounds off. Keep lessons under 5 minutes so it stays a bedtime habit.",
       questions = listOf(
         answeredQuestion(
           id = "design-r1-q1",
@@ -431,6 +434,7 @@ class SampleProjectGenerator @Inject constructor(
         "the first handful of paid clients.",
       title = "Home energy audits",
       status = "Draft",
+      notes = "Ask neighbor for practice-audit feedback form. Check local insurance requirements before posting ads.",
       questions = listOf(
         answeredQuestion(
           id = "exec-r1-q1",
@@ -623,6 +627,7 @@ class SampleProjectGenerator @Inject constructor(
         "keep showing up past July.",
       title = "Block community garden",
       status = "Draft",
+      notes = "City lease draft still pending signature. Bring waiver copies to the first work day.",
       questions = listOf(
         answeredQuestion(
           id = "val-r1-q1",
@@ -838,6 +843,7 @@ class SampleProjectGenerator @Inject constructor(
         "acceptance criteria, docs, and a release path.",
       title = "Zine-maker CLI",
       status = "Draft",
+      notes = "Test with the 8-page zine first; confirm whether print shops want PDF/X-4.",
       questions = listOf(
         answeredQuestion(
           id = "dod-r1-q1",
@@ -1059,6 +1065,7 @@ class SampleProjectGenerator @Inject constructor(
         "staying honest about scope: keeping the game tiny while still making it feel complete.",
       title = "Ship my tiny puzzle game",
       status = "Draft",
+      notes = "Beta tester reported a save crash on level 42 - fixed in v0.9.1. Consider a small launch discount week one.",
       questions = listOf(
         answeredQuestion(
           id = "done-r1-q1",
@@ -1286,6 +1293,7 @@ class SampleProjectGenerator @Inject constructor(
       synopsis = lipsum(5),
       title = lipsum(1),
       status = "Draft",
+      notes = lipsum(3),
       questions = listOf(
         sampleQuestion(
           id = "stress-q1",

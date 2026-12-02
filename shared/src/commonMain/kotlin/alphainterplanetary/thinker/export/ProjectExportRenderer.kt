@@ -36,6 +36,9 @@ class ProjectExportRenderer(
     val title = snapshot.title.ifBlank { snapshot.synopsis }
     document.beginDocument(snapshot)
     document.documentHeader(title = title, synopsis = snapshot.synopsis)
+    if (config.includeNotes) {
+      snapshot.notes?.takeIf { it.isNotBlank() }?.let { document.projectNotes(it) }
+    }
 
     val phases = snapshot.phases.mapNotNull { phaseSnapshot ->
       val phase = Phase.fromKey(phaseSnapshot.phaseKey) ?: return@mapNotNull null

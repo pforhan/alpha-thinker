@@ -22,6 +22,16 @@ class MarkdownExportDocument : ExportDocument {
     needsSeparator = false
   }
 
+  override fun projectNotes(notes: String): ExportDocument = apply {
+    if (notes.isBlank()) return@apply
+    separate()
+    out.appendLine("## Notes")
+    out.appendLine()
+    out.appendLine(notes.trim())
+    out.appendLine()
+    needsSeparator = false
+  }
+
   override fun phaseTrail(entries: List<PhaseTrailEntry>): ExportDocument = apply {
     out.appendLine("## Phase Trail")
     out.appendLine()

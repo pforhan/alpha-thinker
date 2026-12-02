@@ -52,7 +52,7 @@ DEFAULT_DB_NAME = "alphathinker.db"
 TABLES = ["projects", "rounds", "questions", "answers"]
 
 PROJECT_INTERCHANGE_SCHEMA_VERSION = 1
-EXPORT_SNAPSHOT_SCHEMA_VERSION = 2
+EXPORT_SNAPSHOT_SCHEMA_VERSION = 4
 
 # Built-in phase metadata, mirrored from Phase.kt for stable interchange output.
 # Unknown/custom phase keys are preserved with fallback label/order.
@@ -332,6 +332,8 @@ def build_export_snapshot(
       "outcomeDetail": r.get("outcomeDetail") if r.get("outcomeDetail") is not None else None,
     })
 
+  notes = project.get("notes")
+  notes = notes if isinstance(notes, str) and notes.strip() else None
   return {
     "schemaVersion": EXPORT_SNAPSHOT_SCHEMA_VERSION,
     "projectId": project_id,
@@ -342,6 +344,7 @@ def build_export_snapshot(
     "revisionUpdatedAtEpochMs": _as_int(project.get("updatedAt"), 0),
     "phases": phases_snapshot,
     "rounds": rounds_snapshot,
+    "notes": notes,
   }
 
 

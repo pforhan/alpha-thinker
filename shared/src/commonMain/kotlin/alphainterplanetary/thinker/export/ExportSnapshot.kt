@@ -17,8 +17,9 @@ import kotlinx.serialization.Serializable
  * - 3 (2026-11-23, _______): Added question answerState; draft/committed snapshots
  *   unified in answers (active Draft/Answered is latest by createdAt). Deprecated
  *   draftText/draftUpdatedAtEpochMs kept as read-compat only (not populated on write).
+ * - 4 (2026-12-02, _______): Added optional project notes.
  */
-const val EXPORT_SNAPSHOT_SCHEMA_VERSION: Int = 3
+const val EXPORT_SNAPSHOT_SCHEMA_VERSION: Int = 4
 
 /**
  * Canonical, versioned snapshot of a project's export-relevant state at a known
@@ -59,6 +60,8 @@ data class ExportSnapshot(
   val phases: List<ExportPhaseSnapshot>,
   /** Rounds in project order, included for portable interchange fidelity. */
   val rounds: List<ExportRoundSnapshot> = emptyList(),
+  /** Free-form project notes; excluded from rendered output when null or blank. */
+  val notes: String? = null,
 ) {
   companion object {
     /** Builds a canonical snapshot of [project]'s current export-relevant state. */
@@ -102,6 +105,7 @@ data class ExportSnapshot(
           )
         },
         rounds = project.rounds.map { it.toSnapshotRecord() },
+        notes = project.notes,
       )
     }
   }

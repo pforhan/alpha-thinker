@@ -109,6 +109,14 @@ class HtmlExportDocument : ExportDocument {
     out.appendLine("    </header>")
   }
 
+  override fun projectNotes(notes: String): ExportDocument = apply {
+    if (notes.isBlank()) return@apply
+    out.appendLine("""    <section class="notes" aria-labelledby="notes-heading">""")
+    out.appendLine("""      <h2 id="notes-heading">Notes</h2>""")
+    appendParagraphs(notes.trim(), indent = "      ")
+    out.appendLine("    </section>")
+  }
+
   override fun phaseTrail(entries: List<PhaseTrailEntry>): ExportDocument = apply {
     out.appendLine("""    <section class="phase-trail" aria-labelledby="phase-trail-heading">""")
     out.appendLine("""      <h2 id="phase-trail-heading">Phase Trail</h2>""")
