@@ -84,6 +84,8 @@ internal fun ChromeSheetHost(
 
         ChromeSheet.Testing -> TestingSheetContent(chrome = chrome)
 
+        ChromeSheet.Tools -> ToolsSheetContent(chrome = chrome)
+
         ChromeSheet.ExportProjects -> ExportProjectsSheetContent(chrome = chrome)
 
         ChromeSheet.ImportProjects -> ImportProjectsSheetContent(chrome = chrome)
@@ -144,6 +146,7 @@ internal val ChromeSheet.title: String
     ChromeSheet.PhaseColors -> "Phase colors"
     ChromeSheet.Intelligence -> "Engine"
     ChromeSheet.Testing -> "Testing"
+    ChromeSheet.Tools -> "Tools"
     ChromeSheet.ExportProjects -> "Export projects"
     ChromeSheet.ImportProjects -> "Import projects"
   }

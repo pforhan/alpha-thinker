@@ -57,6 +57,9 @@ enum class ChromeSheet {
   /** The Task-Manager testing controls (artificial engine delay). */
   Testing,
 
+  /** The tools index: activity log, task manager, export, and import. */
+  Tools,
+
   /** Multi-project portable interchange export (selection and generate/save). */
   ExportProjects,
 

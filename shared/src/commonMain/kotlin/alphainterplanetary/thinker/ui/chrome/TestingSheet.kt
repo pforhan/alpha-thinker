@@ -3,17 +3,20 @@ package alphainterplanetary.thinker.ui.chrome
 import alphainterplanetary.thinker.tools.SimulationState
 import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
+import alphainterplanetary.thinker.ui.tools.ToolsUiState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,8 +30,8 @@ import androidx.compose.ui.Modifier
 
 /**
  * The testing controls: the artificial planning-engine delay, so Task Manager
- * tasks stay visible long enough to watch, and the way into the project
- * simulator.
+ * tasks stay visible long enough to watch, the project simulator, and sample
+ * project generation.
  *
  * The planning-context budget used to live here too, which was the wrong drawer
  * for it — it shapes what a real generation is sent, not how the app behaves
@@ -44,9 +47,11 @@ import androidx.compose.ui.Modifier
 internal fun TestingSheetContent(chrome: AppChromeState) {
   val engineDelay by chrome.tools.engineDelay.collectAsState()
   val simulation by chrome.tools.simulation.collectAsState()
+  val uiState by chrome.tools.uiState.collectAsState()
   val scrollState = rememberScrollState()
   var expandedHeight by remember { mutableIntStateOf(0) }
   var previousEnabled by remember { mutableStateOf(engineDelay.enabled) }
+  var confirmingSampleProjects by remember { mutableStateOf(false) }
 
   LaunchedEffect(engineDelay.enabled) {
     if (engineDelay.enabled && !previousEnabled) {
@@ -77,6 +82,43 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
     SimulatorLauncherItem(
       state = simulation,
       onOpen = { chrome.navigate(AppRoute.Simulator) },
+    )
+
+    HorizontalDivider()
+
+    SampleProjectsItem(
+      generating = uiState is ToolsUiState.Generating,
+      onGenerate = { confirmingSampleProjects = true },
+    )
+  }
+
+  if (confirmingSampleProjects) {
+    AlertDialog(
+      onDismissRequest = { confirmingSampleProjects = false },
+      title = { Text("Generate sample projects?") },
+      text = {
+        Text(
+          "Replaces the sample projects with eight fresh ones that walk the whole " +
+            "planning lifecycle, from a project just getting started to a finished " +
+            "one, plus a project full of very long text to stress-test the layout. " +
+            "Projects you created yourself are kept.",
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmingSampleProjects = false
+            chrome.tools.generateSampleProjects()
+          },
+        ) {
+          Text("Generate")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmingSampleProjects = false }) {
+          Text("Cancel")
+        }
+      },
     )
   }
 }
@@ -120,6 +162,41 @@ private fun SimulatorLauncherItem(
       )
       Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Text("Open the simulator")
+      }
+    }
+  }
+}
+
+/**
+ * Regenerates the built-in sample projects. Destructive to the samples it owns,
+ * so the action lives behind a confirmation dialog in [TestingSheetContent].
+ */
+@Composable
+private fun SampleProjectsItem(
+  generating: Boolean,
+  onGenerate: () -> Unit,
+) {
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(Dimens.CardPadding),
+      verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+    ) {
+      Text(
+        text = "Sample projects",
+        style = MaterialTheme.typography.titleSmall,
+      )
+      Text(
+        text = "Replaces the built-in sample projects with a fresh set that walks " +
+          "through the planning lifecycle. Projects you created yourself are kept.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Button(
+        onClick = onGenerate,
+        enabled = !generating,
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(if (generating) "Generating..." else "Generate sample projects")
       }
     }
   }

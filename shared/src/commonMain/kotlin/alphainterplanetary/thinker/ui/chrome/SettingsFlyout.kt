@@ -1,7 +1,6 @@
 package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.ui.components.ChevronRow
-import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.tools.ToolsUiState
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -20,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,11 +51,10 @@ internal fun SettingsFlyoutButton(
   val phaseTheme by chrome.settings.phaseTheme.collectAsState()
   val engineDelay by chrome.tools.engineDelay.collectAsState()
   val uiState by chrome.tools.uiState.collectAsState()
-  var confirmingSampleProjects by remember { mutableStateOf(false) }
 
-  // The generator reports through the tools ViewModel's one-shot result, so the
-  // result is turned into a snackbar here — in the header, which is composed on
-  // every screen — rather than inside the row that started it.
+  // The tools ViewModel reports its one-shot result here — in the header, which
+  // is composed on every screen — so a result is visible even after the user
+  // navigated away from the surface that started it.
   LaunchedEffect(uiState) {
     when (val state = uiState) {
       is ToolsUiState.Success -> {
@@ -115,71 +111,13 @@ internal fun SettingsFlyoutButton(
 
       HorizontalDivider()
       FlyoutRow(
-        title = "Activity Log",
+        title = "Tools",
         onClick = {
           expanded = false
-          chrome.navigate(AppRoute.ActivityLog)
-        },
-      )
-      FlyoutRow(
-        title = "Task Manager",
-        onClick = {
-          expanded = false
-          chrome.navigate(AppRoute.TaskManager)
-        },
-      )
-      FlyoutRow(
-        title = "Export projects",
-        onClick = {
-          expanded = false
-          chrome.openSheet(ChromeSheet.ExportProjects)
-        },
-      )
-      FlyoutRow(
-        title = "Import projects",
-        onClick = {
-          expanded = false
-          chrome.openSheet(ChromeSheet.ImportProjects)
-        },
-      )
-      FlyoutRow(
-        title = "Generate sample projects",
-        onClick = {
-          expanded = false
-          confirmingSampleProjects = true
+          chrome.openSheet(ChromeSheet.Tools)
         },
       )
     }
-  }
-
-  if (confirmingSampleProjects) {
-    AlertDialog(
-      onDismissRequest = { confirmingSampleProjects = false },
-      title = { Text("Generate sample projects?") },
-      text = {
-        Text(
-          "Replaces the sample projects with eight fresh ones that walk the whole " +
-            "planning lifecycle, from a project just getting started to a finished " +
-            "one, plus a project full of very long text to stress-test the layout. " +
-            "Projects you created yourself are kept.",
-        )
-      },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            confirmingSampleProjects = false
-            chrome.tools.generateSampleProjects()
-          },
-        ) {
-          Text("Generate")
-        }
-      },
-      dismissButton = {
-        TextButton(onClick = { confirmingSampleProjects = false }) {
-          Text("Cancel")
-        }
-      },
-    )
   }
 }
 
@@ -238,3 +176,5 @@ private fun FlyoutRow(
     onClick = onClick,
   )
 }
+
+

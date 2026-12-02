@@ -215,6 +215,9 @@ class NavStackTest {
       NavEntry.Sheet(ChromeSheet.PhaseColors),
       NavEntry.Sheet(ChromeSheet.Intelligence),
       NavEntry.Sheet(ChromeSheet.Testing),
+      NavEntry.Sheet(ChromeSheet.Tools),
+      NavEntry.Sheet(ChromeSheet.ExportProjects),
+      NavEntry.Sheet(ChromeSheet.ImportProjects),
     )
 
     entries.forEach { entry ->

@@ -32,10 +32,13 @@ Improves the Research handoff by synthesizing project-aware search terms while p
 
 Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
 
+### Uncategorized / New
+- [ ] project list -- if you return to project list after creating a project but before its title generates the title won't update on that screen.  going into project details shows the new title.  It should the correct progress indicator while underway, just no updates after completion.
+
 ### 5A. Navigation, Menus & Settings IA
-- [ ] **Menu: move sample-project generation:** Move "Generate sample projects" into the Testing sheet.
-- [ ] **Menu: Tools submenu:** Add a Tools submenu containing Activity Log, Task Manager, and Export/Import.
-- [ ] **Tools submenu: delete all projects:** Add a "Delete all projects" action in the Tools submenu. `NEEDS-CLARIFICATION:` confirm the confirmation/undo expectations and whether this belongs in Tools or a destructive-settings area.
+- [x] **Menu: move sample-project generation:** Move "Generate sample projects" into the Testing sheet. Moved the confirm-and-generate action into the Testing sheet; the header still reports the result.
+- [x] **Menu: Tools submenu:** Add a Tools submenu containing Activity Log, Task Manager, and Export/Import. The flyout opens a Tools bottom sheet containing those four entries.
+- [ ] **Tools submenu: delete all projects:** Add a "Delete all projects" action in a Dangerous section of the Tools submenu. This has no undo, but there should be a confirmation and a link over to export in case folks want to preserve data.
 - [ ] **Status sheet discoverability:** Give "Choose how Alpha Thinker works" help text a dismiss button and keep it visible until dismissed (no longer first-time only). Add an `(i)` button on the Engine title to bring it back up.
 - [ ] **Combine status and engine picker sheets:** After first run, combine the status sheet and engine picker sheet into one coherent flow. `NEEDS-CLARIFICATION:` define the post-first-run default state and what information stays visible vs. behind a secondary action.
 - [ ] **Intelligence sheet close affordance:** The Intelligence sheet (Change Engine) has an awkwardly placed back button; replace it with an `X` close button.
