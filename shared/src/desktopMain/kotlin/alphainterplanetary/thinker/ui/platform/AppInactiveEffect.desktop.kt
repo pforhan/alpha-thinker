@@ -9,7 +9,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalWindowInfo
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -35,10 +34,6 @@ actual fun OnAppInactive(onInactive: () -> Unit) {
   LaunchedEffect(Unit) {
     DesktopCloseCoordinator.closeRequested
       .drop(1)
-      .collectLatest {
-        currentOnInactive()
-        delay(350)
-        DesktopCloseCoordinator.exitApplication?.invoke()
-      }
+      .collectLatest { currentOnInactive() }
   }
 }
