@@ -1,6 +1,5 @@
 package alphainterplanetary.thinker.ui.chrome
 
-import alphainterplanetary.thinker.engine.config.EngineCapability
 import alphainterplanetary.thinker.engine.config.EngineInstance
 import alphainterplanetary.thinker.engine.config.EngineKind
 import alphainterplanetary.thinker.engine.config.EngineRef
@@ -10,16 +9,12 @@ import alphainterplanetary.thinker.testutil.FakeStorage
 import app.cash.turbine.test
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-/**
- * The chrome's one status derivation ([engineStatusFlow]) re-derives on every
- * change of the selection or the instance list, so the header, flyout, and
- * Status sheet can never show a status from before the change (a stale cache of
- * a previous backend is exactly what the Stage 2 requirement forbids).
- */
 class AppChromeStateTest {
 
   private fun TestScope.engineRepository(storage: FakeStorage = FakeStorage()): EngineRepository =
@@ -27,7 +22,6 @@ class AppChromeStateTest {
       testScheduler.advanceUntilIdle()
     }
 
-  /** A complete Remote connection: provider, endpoint, key-free, model, window. */
   private fun remoteInstance(
     id: String = "conn-1",
     model: String = "llama3.2:latest",
@@ -48,10 +42,9 @@ class AppChromeStateTest {
     engineStatusFlow(repository).test {
       val status = awaitItem()
       assertEquals(EngineKind.Offline, status.kind)
-      assertEquals(
-        listOf(CapabilityReadiness.Unused, CapabilityReadiness.Unused),
-        status.slots.map { it.readiness },
-      )
+      assertFalse(status.kind.usesNetwork)
+      assertFalse(status.kind.usesLlm)
+      assertFalse(status.needsAttention)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -69,9 +62,11 @@ class AppChromeStateTest {
 
       val status = awaitItem()
       assertEquals(EngineKind.Remote, status.kind)
-      assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Network).readiness)
-      assertEquals("http://localhost:11434", status.slot(EngineCapability.Network).detail)
-      assertEquals("llama3.2:latest", status.slot(EngineCapability.Llm).detail)
+      assertTrue(status.kind.usesNetwork)
+      assertTrue(status.kind.usesLlm)
+      assertEquals("http://localhost:11434", status.endpoint)
+      assertEquals("llama3.2:latest", status.model)
+      assertFalse(status.needsAttention)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -85,15 +80,13 @@ class AppChromeStateTest {
 
     engineStatusFlow(repository).test {
       val before = awaitItem()
-      assertEquals(CapabilityReadiness.Active, before.slot(EngineCapability.Llm).readiness)
+      assertFalse(before.needsAttention)
 
-      // Blank the model: the LLM slot must go Incomplete on the very next
-      // emission rather than reusing the status built before the edit.
       repository.addOrUpdate(remoteInstance(model = ""))
 
       val after = awaitItem()
-      assertEquals(CapabilityReadiness.Incomplete, after.slot(EngineCapability.Llm).readiness)
-      assertEquals(true, after.needsAttention)
+      assertTrue(after.needsAttention)
+      assertEquals(EngineReadiness.NeedsSetup, after.readiness)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -108,8 +101,6 @@ class AppChromeStateTest {
     engineStatusFlow(repository).test {
       assertEquals("Ollama", awaitItem().label)
 
-      // The chrome words the engine by the instance's own name, so a rename
-      // has to reach the status rather than leave the old name on screen.
       repository.addOrUpdate(remoteInstance().copy(label = "Work Ollama"))
 
       assertEquals("Work Ollama", awaitItem().label)
@@ -130,20 +121,15 @@ class AppChromeStateTest {
 
       repository.delete("conn-2")
 
-      // The combine is keyed on the instance list, so it re-fires — but the
-      // derivation for the still-selected conn-1 must be equivalent, not stale
-      // and not confused by the removal.
       val status = awaitItem()
       assertEquals(EngineKind.Remote, status.kind)
-      assertEquals("llama3.2:latest", status.slot(EngineCapability.Llm).detail)
+      assertEquals("llama3.2:latest", status.model)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
   fun `the free builtin derives its supported slots as active`() = runTest {
-    // The Free tier's built-in is the fixed Alpha Interplanetary backend, so it
-    // is catalogued Available and reports its endpoint and model.
     val repository = engineRepository()
 
     engineStatusFlow(repository).test {
@@ -153,13 +139,11 @@ class AppChromeStateTest {
 
       val status = awaitItem()
       assertEquals(EngineKind.Remote, status.kind)
-      assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Llm).readiness)
-      assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Network).readiness)
-      assertEquals("llama3.2:latest", status.slot(EngineCapability.Llm).detail)
-      assertEquals(
-        "https://alpha.tail2dd774.ts.net/",
-        status.slot(EngineCapability.Network).detail,
-      )
+      assertTrue(status.kind.usesNetwork)
+      assertTrue(status.kind.usesLlm)
+      assertEquals("llama3.2:latest", status.model)
+      assertEquals("https://alpha.tail2dd774.ts.net/", status.endpoint)
+      assertFalse(status.needsAttention)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -173,14 +157,11 @@ class AppChromeStateTest {
     engineStatusFlow(repository).test {
       assertEquals(EngineKind.Offline, awaitItem().kind)
 
-      // The ref is selected before its row exists — the catalog lookup misses,
-      // so availability degrades to Unavailable instead of crashing.
       repository.select(EngineRef.Instance("ghost"))
 
       val status = awaitItem()
       assertEquals(EngineKind.Remote, status.kind)
-      assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Network).readiness)
-      assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Llm).readiness)
+      assertTrue(status.needsAttention)
       cancelAndIgnoreRemainingEvents()
     }
   }

@@ -2,7 +2,6 @@ package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Available
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Unavailable
-import alphainterplanetary.thinker.engine.config.EngineCapability
 import alphainterplanetary.thinker.engine.config.EngineInstance
 import alphainterplanetary.thinker.engine.config.EngineKind
 import alphainterplanetary.thinker.engine.config.EngineRef
@@ -30,71 +29,70 @@ class EngineStatusTest {
   )
 
   @Test
-  fun builtinOfflineReportsEverySlotUnused() {
+  fun builtinOfflineIsLocalWithNoAttention() {
     val status = engineStatus(EngineRef.Builtin(EngineKind.Offline), availability = Available)
 
-    assertEquals(EngineCapability.entries, status.slots.map { it.capability })
-    assertTrue(status.slots.all { it.readiness == CapabilityReadiness.Unused })
+    assertFalse(status.kind.usesNetwork)
+    assertFalse(status.kind.usesLlm)
     assertFalse(status.needsAttention)
+    assertEquals(EngineReadiness.Local, status.readiness)
   }
 
   @Test
-  fun offlineStaysUnusedEvenWhenAnInstanceIsSupplied() {
-    // A leftover connection from a previous choice must not light up a slot on
-    // an engine that never egresses.
+  fun offlineStaysLocalEvenWhenAnInstanceIsSupplied() {
     val status = engineStatus(
       ref = EngineRef.Builtin(EngineKind.Offline),
       instance = remoteInstance(),
       availability = Available,
     )
 
-    assertTrue(status.slots.all { it.readiness == CapabilityReadiness.Unused })
+    assertFalse(status.kind.usesNetwork)
+    assertFalse(status.kind.usesLlm)
     assertFalse(status.needsAttention)
   }
 
   @Test
-  fun completeRemoteInstanceIsActiveWithDetailsFromItsFields() {
+  fun completeRemoteInstanceIsReadyWithDetailsFromItsFields() {
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(baseUrl = "  http://localhost:11434  ", model = "  llama3  "),
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Network).readiness)
-    assertEquals("http://localhost:11434", status.slot(EngineCapability.Network).detail)
-    assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Llm).readiness)
-    assertEquals("llama3", status.slot(EngineCapability.Llm).detail)
+    assertTrue(status.kind.usesNetwork)
+    assertTrue(status.kind.usesLlm)
+    assertEquals("http://localhost:11434", status.endpoint)
+    assertEquals("llama3", status.model)
+    assertEquals(EngineReadiness.Ready, status.readiness)
     assertFalse(status.needsAttention)
   }
 
   @Test
-  fun remoteWithoutAnEndpointIsIncompleteNotActive() {
+  fun remoteWithoutAnEndpointNeedsAttention() {
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(baseUrl = ""),
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Network).readiness)
-    assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Llm).readiness)
     assertTrue(status.needsAttention)
+    assertEquals(EngineReadiness.NeedsSetup, status.readiness)
   }
 
   @Test
-  fun remoteWithBlankFieldsIsIncompleteInBothSlots() {
+  fun remoteWithBlankFieldsNeedsAttention() {
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(baseUrl = "   ", model = "\n"),
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Network).readiness)
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Llm).readiness)
     assertTrue(status.needsAttention)
+    assertEquals(EngineReadiness.NeedsSetup, status.readiness)
   }
 
   @Test
-  fun keyedProviderWithoutAKeyIsIncompleteEvenAtItsFixedOrigin() {
+  fun keyedProviderWithoutAKeyNeedsAttentionEvenAtItsFixedOrigin() {
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(
@@ -106,8 +104,8 @@ class EngineStatusTest {
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Network).readiness)
     assertTrue(status.needsAttention)
+    assertEquals(EngineReadiness.NeedsSetup, status.readiness)
   }
 
   @Test
@@ -116,7 +114,6 @@ class EngineStatusTest {
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(
         provider = RemoteProvider.Anthropic,
-        // Stale from a previous provider: a fixed origin ignores the stored field.
         baseUrl = "http://localhost:11434",
         apiKey = "sk-ant",
         model = "claude-sonnet-4-5",
@@ -124,8 +121,8 @@ class EngineStatusTest {
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Network).readiness)
-    assertEquals("https://api.anthropic.com", status.slot(EngineCapability.Network).detail)
+    assertEquals("https://api.anthropic.com", status.endpoint)
+    assertEquals(EngineReadiness.Ready, status.readiness)
     assertFalse(status.needsAttention)
   }
 
@@ -141,45 +138,34 @@ class EngineStatusTest {
       availability = Available,
     )
 
-    assertEquals(CapabilityReadiness.Active, status.slot(EngineCapability.Network).readiness)
     assertFalse(status.needsAttention)
+    assertEquals(EngineReadiness.Ready, status.readiness)
   }
 
   @Test
-  fun unavailableRuntimeMakesSupportedSlotsIncomplete() {
+  fun unavailableRuntimeNeedsAttention() {
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance(),
       availability = Unavailable("runtime not implemented"),
     )
 
-    assertEquals(
-      CapabilityReadiness.Incomplete,
-      status.slot(EngineCapability.Network).readiness,
-    )
-    assertEquals(
-      CapabilityReadiness.Incomplete,
-      status.slot(EngineCapability.Llm).readiness,
-    )
     assertTrue(status.needsAttention)
+    assertEquals(EngineReadiness.NeedsSetup, status.readiness)
   }
 
   @Test
   fun instanceRefWithoutAnInstanceFallsBackToRemote() {
-    // The selected instance can be deleted while its ref is still selected; the
-    // status must read as an unconfigured Remote, not crash on the missing row.
     val status = engineStatus(EngineRef.Instance("gone"), instance = null, availability = Available)
 
     assertEquals(EngineKind.Remote, status.kind)
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Network).readiness)
-    assertEquals(CapabilityReadiness.Incomplete, status.slot(EngineCapability.Llm).readiness)
+    assertTrue(status.kind.usesNetwork)
+    assertTrue(status.kind.usesLlm)
     assertTrue(status.needsAttention)
   }
 
   @Test
   fun anInstanceIsNamedByItsOwnLabel() {
-    // The chrome words the engine by what the user called it, not by its kind:
-    // a connection called "Work Claude" is not a "Remote" in the status sheet.
     val status = engineStatus(
       ref = EngineRef.Instance("conn-1"),
       instance = remoteInstance().copy(label = "Work Claude"),
@@ -191,8 +177,6 @@ class EngineStatusTest {
 
   @Test
   fun aBuiltinIsNamedByItsCatalogEntry() {
-    // The Free tier's built-in Remote is the official cloud engine, so it is
-    // named the way the picker's card names it rather than by its kind.
     val status = engineStatus(
       ref = EngineRef.Builtin(EngineKind.Remote),
       availability = Available,
@@ -204,8 +188,6 @@ class EngineStatusTest {
 
   @Test
   fun anInstanceWithNoRowFallsBackToTheKindsOwnWords() {
-    // The selected instance can be deleted while its ref is still selected, so
-    // the status still has to say something.
     val status = engineStatus(EngineRef.Instance("gone"), instance = null, availability = Available)
 
     assertEquals(EngineKind.Remote.label, status.label)

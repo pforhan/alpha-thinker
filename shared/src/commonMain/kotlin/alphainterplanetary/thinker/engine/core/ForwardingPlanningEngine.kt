@@ -3,14 +3,15 @@ package alphainterplanetary.thinker.engine.core
 import alphainterplanetary.thinker.activitylog.LogSource
 
 /**
- * The shared base for [PlanningEngine] decorators: it forwards the three
- * self-describing facts — [source], [contextWindowTokens], and [canSummarize] —
- * to the wrapped [delegate], which is the only answer any of them can have. A
- * decorator observes or throttles an engine; it never changes which producer
- * will run, how large that producer's window is, or what it can do, so it must
- * never spell those out itself. [source] in particular drives the activity
- * log's attribution, and a decorator answering it on its own would file its
- * rows under the wrong producer.
+ * The shared base for [PlanningEngine] decorators: it forwards the engine's
+ * self-describing facts — [source], [usesNetwork], [usesLlm],
+ * [contextWindowTokens], and [canSummarize] — to the wrapped [delegate], which
+ * is the only answer any of them can have. A decorator observes or throttles an
+ * engine; it never changes which producer will run, whether it uses a network or
+ * model, how large its window is, or what it can do, so it must never spell
+ * those out itself. [source] in particular drives the activity log's
+ * attribution, and a decorator answering it on its own would file its rows under
+ * the wrong producer.
  *
  * [close] is forwarded for the same reason: a decorator wraps the delegate's
  * resource rather than owning one, so releasing the decorator has to release

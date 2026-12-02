@@ -2,94 +2,63 @@ package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.engine.config.EngineAvailability
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Unavailable
-import alphainterplanetary.thinker.engine.config.EngineCapability
 import alphainterplanetary.thinker.engine.config.EngineCatalog
 import alphainterplanetary.thinker.engine.config.EngineInstance
 import alphainterplanetary.thinker.engine.config.EngineKind
 import alphainterplanetary.thinker.engine.config.EngineRef
 import alphainterplanetary.thinker.engine.config.RemoteProvider
 
-/** How a header slot is rendering, from the active mode's capabilities alone. */
-enum class CapabilityReadiness {
-  /** The mode has this capability and the app has what it needs to use it. */
-  Active,
-
-  /**
-   * The mode has this capability but the app is missing what it needs — a
-   * Remote mode with no endpoint or no model. Generation will fail when it is
-   * used, so the chrome says so instead of claiming the capability works.
-   */
-  Incomplete,
-
-  /** The mode does not have this capability; the slot renders muted. */
-  Unused,
+/** The headline readiness of the selected engine. */
+enum class EngineReadiness {
+  /** The engine runs locally with no setup needed. */
+  Local,
+  /** The engine is configured and ready to use. */
+  Ready,
+  /** The engine needs configuration before it can run. */
+  NeedsSetup,
 }
 
 /**
- * One stable header slot's displayed state. [detail] carries the slot's current
- * value (the endpoint, the model) for the Status sheet and the flyout rows, and
- * is empty when the mode's own description already explains the slot (an unused
- * capability, an offline mode) — the presentation supplies that text, so the
- * derivation carries no user-facing copy beyond the values themselves.
- */
-data class CapabilityStatus(
-  val capability: EngineCapability,
-  val readiness: CapabilityReadiness,
-  val detail: String,
-)
-
-/**
- * The app-wide engine status: what the selected [EngineKind] *will do*, derived
- * from the ref and the remote connection settings — never from a probe of the
- * device, and never from a toggle, so it cannot disagree with
+ * The app-wide engine status: what the selected engine *will do*, derived from
+ * the ref and the remote connection settings — never from a probe of the device,
+ * and never from a toggle, so it cannot disagree with
  * [alphainterplanetary.thinker.engine.config.EngineRegistry].
  *
- * The header cluster, the flyout's rows, and the Status sheet all read this one
- * derivation instead of each re-deriving the mode with its own `when`. It also
- * carries the engine's own name and description, so the surfaces that word the
- * engine word it the same way the picker does.
+ * The header cluster, the flyout, and the Status sheet all read this one
+ * derivation instead of each re-deriving with its own `when`.
  */
 data class EngineStatus(
   val kind: EngineKind,
   /**
    * The name of the selected engine: the instance's own label where the ref is
-   * an instance, the catalog entry's label for a built-in. The chrome words the
-   * engine by this and not by its kind, so a connection is called what the user
-   * called it and a built-in is called what the catalog calls it.
+   * an instance, the catalog entry's label for a built-in.
    */
   val label: String,
-  /**
-   * One line on what the selected engine is: the catalog entry's description
-   * for a built-in, the kind's for an instance — the same words the picker
-   * shows for the engine it names.
-   */
+  /** One line on what the selected engine is. */
   val description: String,
-  val slots: List<CapabilityStatus>,
-) {
-  /** The slot for [capability]; every mode reports each capability, so always found. */
-  fun slot(capability: EngineCapability): CapabilityStatus =
-    slots.first { it.capability == capability }
-
+  /** The configured endpoint, or empty when not applicable/configured. */
+  val endpoint: String,
+  /** The configured model, or empty when not applicable/configured. */
+  val model: String,
   /**
-   * Whether any slot is selected-but-unconfigured: the one definition of "the
-   * user has not finished setup", read by the compact form's status dot (see
-   * `dotColor`). A plain muted pill would read as "working as intended" when the
-   * user has not finished setup, so the dot has to be able to ask.
+   * Whether the engine is selected but not ready to run — missing
+   * configuration or unavailable.
    */
-  val needsAttention: Boolean
-    get() = slots.any { it.readiness == CapabilityReadiness.Incomplete }
+  val needsAttention: Boolean,
+) {
+  val readiness: EngineReadiness
+    get() = when {
+      needsAttention -> EngineReadiness.NeedsSetup
+      !kind.usesLlm -> EngineReadiness.Local
+      else -> EngineReadiness.Ready
+    }
 }
 
 /**
  * Derives the status the chrome displays for [ref].
  *
  * [instance] is the configuration for [EngineRef.Instance] refs. The base URL is
- * shown as configured rather than re-normalized here: the `/v1` strip in
- * [alphainterplanetary.thinker.engine.runtime.RemoteKoogPlanningBackend] is the one rule for
- * that, and a second copy here would be free to drift from it. A provider whose
- * endpoint is not user-configurable ([RemoteProvider.configurableBaseUrl] =
- * false) is always "configured" at its fixed origin, so it is shown as active
- * even when the stored URL field is empty or stale from a previous provider.
+ * shown as configured rather than re-normalized here.
  */
 fun engineStatus(
   ref: EngineRef,
@@ -101,12 +70,6 @@ fun engineStatus(
     is EngineRef.Instance -> instance?.kind ?: EngineKind.Remote
   }
 
-  // The name and the one-line description the chrome shows for the selected
-  // engine, read from the same catalog the picker renders it from: the
-  // instance's own label where the ref is an instance, the catalog entry's
-  // label for a built-in (the Free tier's "Alpha Interplanetary", not the
-  // kind's "Remote"). A ref whose row is gone falls back to the kind's own
-  // words, so a deleted engine still reads as something rather than nothing.
   val entry = EngineCatalog.entries(listOfNotNull(instance)).firstOrNull { it.ref == ref }
   val label = entry?.label?.ifBlank { kind.label } ?: kind.label
   val description = entry?.description ?: kind.description
@@ -118,52 +81,36 @@ fun engineStatus(
 
   val builtinRemote = ref as? EngineRef.Builtin == EngineRef.Builtin(EngineKind.Remote)
 
-  // null means "the mode needs this and the app does not have it".
-  val networkDetail: String? = when {
+  val endpoint: String = when {
     builtinRemote -> EngineCatalog.alphaInterplanetaryConnection.baseUrl
-    kind == EngineKind.Offline -> null
-    kind == EngineKind.Remote -> when {
-      // A provider that requires a key has nothing to send until one is set.
-      provider.requiresApiKey && apiKey.isBlank() -> null
-      // A fixed origin is always reachable-looking; the model and key carry the
-      // incompleteness. Anthropic's endpoint shows its own origin.
-      !provider.configurableBaseUrl -> provider.defaultBaseUrl
-      else -> url.ifBlank { null }
-    }
-    else -> null
+    kind == EngineKind.Offline -> ""
+    !provider.configurableBaseUrl -> provider.defaultBaseUrl
+    else -> url
   }
-  val llmDetail: String? = when {
+
+  val modelDetail: String = when {
     builtinRemote -> EngineCatalog.alphaInterplanetaryConnection.model
-    kind == EngineKind.Offline -> null
-    kind == EngineKind.Remote -> model.ifBlank { null }
-    else -> null
+    kind == EngineKind.Offline -> ""
+    else -> model
   }
 
-  fun statusFor(capability: EngineCapability): CapabilityStatus {
-    val supported = capability in kind.capabilities
-    val detail = when (capability) {
-      EngineCapability.Network -> networkDetail
-      EngineCapability.Llm -> llmDetail
-    }
-
-    return CapabilityStatus(
-      capability = capability,
-      readiness = when {
-        !supported -> CapabilityReadiness.Unused
-        // Even if detail is present, the engine might be unavailable (e.g. a
-        // missing endpoint or API key).
-        availability is Unavailable -> CapabilityReadiness.Incomplete
-        detail == null -> CapabilityReadiness.Incomplete
-        else -> CapabilityReadiness.Active
-      },
-      detail = detail.orEmpty(),
-    )
+  val configured = when {
+    kind == EngineKind.Offline -> true
+    builtinRemote -> true
+    provider.requiresApiKey && apiKey.isBlank() -> false
+    provider.configurableBaseUrl && url.isBlank() -> false
+    model.isBlank() -> false
+    else -> true
   }
+
+  val needsAttention = !configured || availability is Unavailable
 
   return EngineStatus(
     kind = kind,
     label = label,
     description = description,
-    slots = EngineCapability.entries.map(::statusFor),
+    endpoint = endpoint,
+    model = modelDetail,
+    needsAttention = needsAttention,
   )
 }

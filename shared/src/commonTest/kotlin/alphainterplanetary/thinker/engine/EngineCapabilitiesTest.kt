@@ -1,42 +1,24 @@
 package alphainterplanetary.thinker.engine
 
-import alphainterplanetary.thinker.engine.config.EngineCapability
 import alphainterplanetary.thinker.engine.config.EngineKind
+import alphainterplanetary.thinker.engine.runtime.OfflinePlanningEngine
+import alphainterplanetary.thinker.testutil.FakePlanningEngine
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class EngineCapabilitiesTest {
 
   @Test
-  fun `offline has no capabilities at all`() {
-    assertEquals(emptySet(), EngineKind.Offline.capabilities)
+  fun `offline kind does not use network or llm`() {
+    assertFalse(EngineKind.Offline.usesNetwork)
+    assertFalse(EngineKind.Offline.usesLlm)
   }
 
   @Test
-  fun `remote reaches the network and runs a model`() {
-    assertEquals(
-      setOf(EngineCapability.Network, EngineCapability.Llm),
-      EngineKind.Remote.capabilities,
-    )
-  }
-
-  @Test
-  fun `only remote egresses over the network`() {
-    EngineKind.entries.forEach { mode ->
-      assertEquals(
-        mode == EngineKind.Remote,
-        mode.capabilities.contains(EngineCapability.Network),
-        mode.name,
-      )
-    }
-  }
-
-  @Test
-  fun `every model-backed kind runs an llm and offline does not`() {
-    EngineKind.entries.forEach { mode ->
-      val expected = mode != EngineKind.Offline
-      assertEquals(expected, mode.capabilities.contains(EngineCapability.Llm), mode.name)
-    }
+  fun `remote kind uses network and llm`() {
+    assertTrue(EngineKind.Remote.usesNetwork)
+    assertTrue(EngineKind.Remote.usesLlm)
   }
 
 }

@@ -16,27 +16,24 @@ enum class EngineKind(
   val key: String,
   val label: String,
   val description: String,
-  /**
-   * The capabilities implied by choosing this kind. [EngineKind.Offline] runs
-   * the built-in question library entirely on device, so it has none; only
-   * [EngineKind.Remote] egresses, because it talks to a cloud or localhost
-   * endpoint.
-   */
-  val capabilities: Set<EngineCapability>,
 ) {
   Offline(
     key = "offline",
     label = "Offline",
     description = "Built-in question library. Runs entirely on this device — no network, no AI.",
-    emptySet(),
   ),
   Remote(
     key = "remote",
     label = "Remote",
     description = "A cloud or localhost endpoint (OpenAI-compatible / Ollama).",
-    setOf(EngineCapability.Network, EngineCapability.Llm),
   ),
   ;
+
+  /** Whether engines of this kind send requests over the network. */
+  val usesNetwork: Boolean get() = this == Remote
+
+  /** Whether engines of this kind use a language model. */
+  val usesLlm: Boolean get() = this == Remote
 
   companion object {
     /** A fresh install runs the built-in engine. */

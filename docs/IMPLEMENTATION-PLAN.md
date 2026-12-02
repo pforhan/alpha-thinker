@@ -6,15 +6,9 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 
 ## Phase 4: Advanced Features & Export
 
-### 4C. Planning quality
-- [x] **Evaluate and expand summarize support:** `PlanningEngine.summarizePriorAnswers` is now `summarize(..., intent: PhaseSummaryIntent, ...)` with no default intent, and `canSummarize` is `canSummarize(intent)`. `PhaseSummarization`/callers pass explicit intents, Koog uses compaction vs export prompts, logging splits into `CompactionSummary`/`ExportSummary`, and the intent-keyed phase-summary cache remains non-conflating.
-- [ ] **Background phase summary generation (design/optional):** Build on the persisted phase-summary cache (4A.4) to optionally generate and store summaries when leaving a phase; if the phase is revisited, clear and regenerate on exit (or mark stale) per cache invalidation rules. Define when generation runs, user visibility/progress, and prompt/context usage, letting export and compaction prefer cached summaries before on-demand generation. Align generated summary intent with “Evaluate and expand summarize support” (compaction vs themes/insights) so reuse is correct.
-
 ### 4D. Capabilities, settings, and tooling
-- [ ] **Revise engine capabilities model:** Simplify capabilities in code now that `EngineKind` no longer needs a capability set (replace with direct boolean fields/clear flags as appropriate) and update call sites/tests.
-- [ ] **Revise capabilities/status UI:** With no local LLM support, remove or simplify toolbars/engine-status affordances that no longer add value; keep anything useful and move it into the main menu as needed.
-- [ ] **App-wide settings / auto-archive:** Implement “Auto-Archive” logic and the corresponding app-wide settings.
-- [ ] **Background notifications:** Implement background notifications for long-running LLM tasks (define triggers, platforms/constraints, and user settings).
+- [x] **Revise engine capabilities model:** Removed `EngineCapability` and `EngineKind` capability sets; `PlanningEngine` implementations now report `usesNetwork`/`usesLlm` directly.
+- [x] **Revise capabilities/status UI:** Simplified engine status to a single readiness indicator and endpoint/model details, reflecting that LLM implies network access.
 - [ ] **Manual LLM chat (testing tool):** Add a basic chat interface for typing prompts, viewing responses, and copy/paste, and record interactions in `ActivityLog`.
 
 ## Phase 4.1: Research query synthesis (follows 4B answer work)
@@ -99,6 +93,7 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 ### 5G. Long-Running Tasks & Responsiveness
 - [ ] **NEEDS-CLARIFICATION: Mobile background task handling:** Evaluate task frameworks/approaches for mobile going to sleep and background execution constraints. Define target platforms, user expectations, and whether tasks should pause, resume, or be marked interrupted.
 - [ ] **Consistent long-running task UX:** Assume tasks may take 30 seconds or more and keep the UI consistent throughout. For example, while initial question generation is underway, avoid presenting a phase-complete empty state. Build this into a comprehensive audit/fix pass for long-running task states.  See tasks in 5C.
+- [ ] **Background notifications:** Implement background notifications for long-running LLM tasks (define triggers, platforms/constraints, and user settings).
 
 ### 5H. Theming & Visual Polish
 - [ ] **Phase theme preview alignment:** In `PhaseThemeOptions` (`ThemePreviewRow`), "Light" and "Dark" have different widths, causing preview circles to be subtly offset; align them.
@@ -144,6 +139,10 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 
 ## Phase 7: Add Execution
 - [ ] Plan and design how to have the app help accomplish a project by breaking down steps, set up todos, dates, etc.
+
+### Deferred: ahead-of-time calculation 
+
+- [ ] **Background phase summary generation (design/optional):** Build on the persisted phase-summary cache (4A.4) to optionally generate and store summaries when leaving a phase; if the phase is revisited, clear and regenerate on exit (or mark stale) per cache invalidation rules. Define when generation runs, user visibility/progress, and prompt/context usage, letting export and compaction prefer cached summaries before on-demand generation. Align generated summary intent with “Evaluate and expand summarize support” (compaction vs themes/insights) so reuse is correct.
 
 ### Deferred: automated research pipeline
 

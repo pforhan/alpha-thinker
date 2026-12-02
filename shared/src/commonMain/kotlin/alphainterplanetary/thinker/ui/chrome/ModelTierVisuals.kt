@@ -21,8 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * that sized and aligned them differently.
  *
  * The mapping lives here rather than on the engine enum so the engine layer
- * stays free of Compose types; it is the tier counterpart of
- * [CapabilityReadiness.glyph].
+ * stays free of Compose types.
  */
 internal fun ModelPresentationTier.glyph(): ImageVector =
   when (this) {
