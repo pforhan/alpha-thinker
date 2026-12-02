@@ -6,11 +6,6 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 
 ## Phase 4: Advanced Features & Export
 
-### 4D. Capabilities, settings, and tooling
-- [x] **Revise engine capabilities model:** Removed `EngineCapability` and `EngineKind` capability sets; `PlanningEngine` implementations now report `usesNetwork`/`usesLlm` directly.
-- [x] **Revise capabilities/status UI:** Simplified engine status to a single readiness indicator and endpoint/model details, reflecting that LLM implies network access.
-- [ ] **Manual LLM chat (testing tool):** Add a basic chat interface for typing prompts, viewing responses, and copy/paste, and record interactions in `ActivityLog`.
-
 ## Phase 4.1: Research query synthesis (follows 4B answer work)
 
 Improves the Research handoff by synthesizing project-aware search terms while preserving the question-generation JSON-array contract.
@@ -39,6 +34,8 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [x] **Menu: move sample-project generation:** Move "Generate sample projects" into the Testing sheet. Moved the confirm-and-generate action into the Testing sheet; the header still reports the result.
 - [x] **Menu: Tools submenu:** Add a Tools submenu containing Activity Log, Task Manager, and Export/Import. The flyout opens a Tools bottom sheet containing those four entries.
 - [x] **Tools submenu: delete all projects:** Add a "Delete all projects" action in a Dangerous section of the Tools submenu. This has no undo, but there should be a confirmation and a link over to export in case folks want to preserve data. Added a Dangerous card in the Tools sheet with a confirmation dialog that links to export before deleting.
+- [ ] Status sheet -- should only include at most 3 lines of info on last activity so it doesn't take up all the space
+- [ ] First time an LLM backend is selected, advertise the manual chat tool in test menu
 - [ ] **Status sheet discoverability:** Give "Choose how Alpha Thinker works" help text a dismiss button and keep it visible until dismissed (no longer first-time only). Add an `(i)` button on the Engine title to bring it back up.
 - [ ] **Combine status and engine picker sheets:** After first run, combine the status sheet and engine picker sheet into one coherent flow. `NEEDS-CLARIFICATION:` define the post-first-run default state and what information stays visible vs. behind a secondary action.
 - [ ] **Intelligence sheet close affordance:** The Intelligence sheet (Change Engine) has an awkwardly placed back button; replace it with an `X` close button.

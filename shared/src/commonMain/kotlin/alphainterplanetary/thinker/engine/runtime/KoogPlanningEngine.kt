@@ -7,6 +7,7 @@ import ai.koog.prompt.message.Message
 import alphainterplanetary.thinker.activitylog.LogRequest
 import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.logRequest
+import alphainterplanetary.thinker.engine.core.ChatMessage
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.PlanningEngine
@@ -104,6 +105,32 @@ class KoogPlanningEngine(
     // The summary *is* the reply, so it headlines its own row: there is no
     // parsed structure to reduce it to, and the whole point of the request was
     // to produce this text.
+    request?.responded(text, text)
+    return text
+  }
+
+  override suspend fun chat(
+    prompt: String,
+    history: List<ChatMessage>,
+    activityId: String,
+  ): String {
+    val built = prompt(PromptChat) {
+      system(ChatSystemPrompt)
+      history.forEach { message ->
+        when (message.role) {
+          ChatMessage.Role.User -> user(message.text)
+          ChatMessage.Role.Assistant -> assistant(message.text)
+        }
+      }
+      user(prompt)
+    }
+    val request = logRequest("USER\n$prompt")
+    val text = send(built, request)
+    if (text.isEmpty()) {
+      val message = "The model returned an empty chat response"
+      request?.failed(message, text)
+      throw PlanningEngine.AnalysisFailure(message)
+    }
     request?.responded(text, text)
     return text
   }
@@ -275,6 +302,7 @@ class KoogPlanningEngine(
     const val PromptInitialQuestions = "alpha-thinker-initial-questions"
     const val PromptFollowUpQuestions = "alpha-thinker-follow-up-questions"
     const val PromptSummarizeAnswers = "alpha-thinker-summarize-answers"
+    const val PromptChat = "alpha-thinker-chat"
 
     const val TitleSystemPrompt = "You are a project-planning assistant. Recommend a short, " +
       "memorable project title from the user's synopsis. Reply with only the title — no quotes, " +
@@ -286,6 +314,8 @@ class KoogPlanningEngine(
       "Ask 3-5 new, focused questions for this phase. " +
       // "Do not repeat questions from the history. " +
       "Reply with ONLY a valid JSON array of strings, e.g. [\"Question 1?\", \"Question 2?\"]"
+
+    const val ChatSystemPrompt = "You are a helpful assistant."
 
     /**
      * Compaction summary: short prose a later planning round can rely on. The

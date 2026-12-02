@@ -44,6 +44,7 @@ fun AppScaffold(
   chrome: AppChromeState,
   modifier: Modifier = Modifier,
   backEnabled: Boolean = chrome.canGoBack,
+  onBack: () -> Unit = { chrome.goBack() },
   actions: @Composable RowScope.() -> Unit = {},
   floatingActionButton: @Composable () -> Unit = {},
   content: @Composable (PaddingValues) -> Unit,
@@ -60,7 +61,7 @@ fun AppScaffold(
         title = title,
         navigationIcon = {
           if (showBack) {
-            IconButton(onClick = { chrome.goBack() }) {
+            IconButton(onClick = onBack) {
               Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
           }

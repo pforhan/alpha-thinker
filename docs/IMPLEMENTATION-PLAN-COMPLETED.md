@@ -513,3 +513,7 @@ Builds on the versioned canonical snapshot (4A.4) for machine-readable project t
 ### 4C. Planning quality
 - [x] **Evaluate and expand summarize support:** `PlanningEngine.summarizePriorAnswers` is now `summarize(..., intent: PhaseSummaryIntent, ...)` with no default intent, and `canSummarize` is `canSummarize(intent)`. `PhaseSummarization`/callers pass explicit intents, Koog uses compaction vs export prompts, logging splits into `CompactionSummary`/`ExportSummary`, and the intent-keyed phase-summary cache remains non-conflating.
 
+### 4D. Capabilities, settings, and tooling
+- [x] **Revise engine capabilities model:** Removed `EngineCapability` and `EngineKind` capability sets; `PlanningEngine` implementations now report `usesNetwork`/`usesLlm` directly.
+- [x] **Revise capabilities/status UI:** Simplified engine status to a single readiness indicator and endpoint/model details, reflecting that LLM implies network access.
+- [x] **Manual LLM chat (testing tool):** Add a basic chat interface for typing prompts, viewing responses, and copy/paste, and record interactions in `ActivityLog`. Added a Manual LLM chat screen with in-memory history, copy/clear actions, model info, exit-copy prompt, and LoggingPlanningEngine/engine `chat` support.

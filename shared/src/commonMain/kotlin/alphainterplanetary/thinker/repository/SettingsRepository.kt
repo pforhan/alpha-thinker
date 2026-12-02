@@ -141,5 +141,6 @@ class SettingsRepository @Inject constructor(
     get() = when (this) {
       EngineInteraction.TitleRecommendation -> SettingsKey.EngineTitleRecommendationDelay
       EngineInteraction.QuestionGeneration -> SettingsKey.EngineQuestionGenerationDelay
+      EngineInteraction.Chat -> SettingsKey.EngineChatDelay
     }
 }

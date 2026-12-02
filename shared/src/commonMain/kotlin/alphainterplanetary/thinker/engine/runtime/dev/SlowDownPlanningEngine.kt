@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.engine.runtime.dev
 
+import alphainterplanetary.thinker.engine.core.ChatMessage
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
@@ -57,6 +58,15 @@ class SlowDownPlanningEngine(
   ): String {
     maybeDelay(EngineInteraction.QuestionGeneration)
     return delegate.summarize(title, synopsis, phase, transcript, intent, activityId)
+  }
+
+  override suspend fun chat(
+    prompt: String,
+    history: List<ChatMessage>,
+    activityId: String,
+  ): String {
+    maybeDelay(EngineInteraction.Chat)
+    return delegate.chat(prompt, history, activityId)
   }
 
   private suspend fun maybeDelay(interaction: EngineInteraction) {

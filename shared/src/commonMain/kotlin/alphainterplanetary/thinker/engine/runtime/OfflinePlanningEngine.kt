@@ -67,6 +67,12 @@ class OfflinePlanningEngine @Inject constructor(
     )
   }
 
+  override suspend fun chat(
+    prompt: String,
+    history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
+    activityId: String,
+  ): String = throw PlanningEngine.AnalysisFailure("Chat is not supported by the Offline engine")
+
   /**
    * The phase's pool texts not yet asked in the project, in pool priority order.
    * With nothing asked yet this is the whole pool, so a project's opening round

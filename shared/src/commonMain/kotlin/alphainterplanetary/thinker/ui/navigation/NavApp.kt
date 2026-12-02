@@ -8,6 +8,7 @@ import alphainterplanetary.thinker.ui.components.GenerationTaskBar
 import alphainterplanetary.thinker.ui.screens.ActivityLogScreen
 import alphainterplanetary.thinker.ui.screens.ProjectDetailScreen
 import alphainterplanetary.thinker.ui.screens.ProjectListScreen
+import alphainterplanetary.thinker.ui.screens.ManualChatScreen
 import alphainterplanetary.thinker.ui.screens.SimulatorScreen
 import alphainterplanetary.thinker.ui.screens.TaskManagerScreen
 import alphainterplanetary.thinker.ui.theme.Dimens
@@ -107,6 +108,10 @@ internal fun NavApp(appComponent: AppComponent) {
           SimulatorScreen(chrome = chrome)
         }
 
+        AppRoute.ManualChat -> {
+          ManualChatScreen(chrome = chrome)
+        }
+
         AppRoute.ActivityLog -> {
           val vm = remember {
             ActivityLogViewModel(
@@ -124,11 +129,12 @@ internal fun NavApp(appComponent: AppComponent) {
     }
 
     // The floating task bar would sit on top of a settings sheet's content, so
-    // it yields while one is open. The simulator yields it too: its own row is
-    // the run's progress, and a bar over the Run button is one more thing to
-    // dismiss before the run can be started.
+    // it yields while one is open. The simulator and manual chat yield it too:
+    // they have their own bottom UI, and a bar over it is one more thing to
+    // dismiss or work around.
     if (route != AppRoute.TaskManager &&
       route != AppRoute.Simulator &&
+      route != AppRoute.ManualChat &&
       !chrome.isSheetOpen
     ) {
       GenerationTaskBar(

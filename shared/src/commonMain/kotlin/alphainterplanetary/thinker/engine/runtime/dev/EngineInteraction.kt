@@ -4,4 +4,5 @@ package alphainterplanetary.thinker.engine.runtime.dev
 enum class EngineInteraction(val label: String) {
   TitleRecommendation("Title recommendation"),
   QuestionGeneration("Question generation"),
+  Chat("Chat"),
 }

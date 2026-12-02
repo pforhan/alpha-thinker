@@ -30,8 +30,8 @@ import androidx.compose.ui.Modifier
 
 /**
  * The testing controls: the artificial planning-engine delay, so Task Manager
- * tasks stay visible long enough to watch, the project simulator, and sample
- * project generation.
+ * tasks stay visible long enough to watch, the project simulator, manual LLM
+ * chat, and sample project generation.
  *
  * The planning-context budget used to live here too, which was the wrong drawer
  * for it — it shapes what a real generation is sent, not how the app behaves
@@ -48,6 +48,7 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
   val engineDelay by chrome.tools.engineDelay.collectAsState()
   val simulation by chrome.tools.simulation.collectAsState()
   val uiState by chrome.tools.uiState.collectAsState()
+  val engineStatus by chrome.engineStatus.collectAsState()
   val scrollState = rememberScrollState()
   var expandedHeight by remember { mutableIntStateOf(0) }
   var previousEnabled by remember { mutableStateOf(engineDelay.enabled) }
@@ -82,6 +83,13 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
     SimulatorLauncherItem(
       state = simulation,
       onOpen = { chrome.navigate(AppRoute.Simulator) },
+    )
+
+    HorizontalDivider()
+
+    ManualChatLauncherItem(
+      llmSupported = engineStatus.kind.usesLlm,
+      onOpen = { chrome.navigate(AppRoute.ManualChat) },
     )
 
     HorizontalDivider()
@@ -202,3 +210,33 @@ private fun SampleProjectsItem(
   }
 }
 
+
+@Composable
+private fun ManualChatLauncherItem(
+  llmSupported: Boolean,
+  onOpen: () -> Unit,
+) {
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(Dimens.CardPadding),
+      verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+    ) {
+      Text(
+        text = "Manual chat",
+        style = MaterialTheme.typography.titleSmall,
+      )
+      Text(
+        text = if (llmSupported) {
+          "Send prompts directly to the selected LLM and view responses."
+        } else {
+          "Switch to an LLM engine to send prompts directly to a model."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Text("Open chat")
+      }
+    }
+  }
+}

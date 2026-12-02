@@ -211,6 +211,7 @@ class NavStackTest {
       NavEntry.Screen(AppRoute.ActivityLog),
       NavEntry.Screen(AppRoute.TaskManager),
       NavEntry.Screen(AppRoute.Simulator),
+      NavEntry.Screen(AppRoute.ManualChat),
       NavEntry.Sheet(ChromeSheet.Status),
       NavEntry.Sheet(ChromeSheet.PhaseColors),
       NavEntry.Sheet(ChromeSheet.Intelligence),

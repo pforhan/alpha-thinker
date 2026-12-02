@@ -36,6 +36,9 @@ internal sealed interface AppRoute {
    * the right sheet. See `SimulatorScreen`.
    */
   data object Simulator : AppRoute
+
+  /** Manual LLM chat for testing the selected engine. */
+  data object ManualChat : AppRoute
 }
 
 /**
@@ -199,6 +202,7 @@ internal fun NavEntry.toKey(): String = when (this) {
     AppRoute.ActivityLog -> "route:activity_log"
     AppRoute.TaskManager -> "route:task_manager"
     AppRoute.Simulator -> "route:simulator"
+    AppRoute.ManualChat -> "route:manual_chat"
   }
 
   is NavEntry.Sheet -> "sheet:${target.name}"
@@ -214,6 +218,7 @@ internal fun navEntryFromKey(key: String): NavEntry? = when {
   key == "route:activity_log" -> NavEntry.Screen(AppRoute.ActivityLog)
   key == "route:task_manager" -> NavEntry.Screen(AppRoute.TaskManager)
   key == "route:simulator" -> NavEntry.Screen(AppRoute.Simulator)
+  key == "route:manual_chat" -> NavEntry.Screen(AppRoute.ManualChat)
   key.startsWith("route:project_detail:") -> key
     .removePrefix("route:project_detail:")
     .takeIf { it.isNotEmpty() }

@@ -11,6 +11,7 @@ import alphainterplanetary.thinker.repository.ProjectRepository
 import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.navigation.NavStack
 import alphainterplanetary.thinker.ui.navigation.Navigation
+import alphainterplanetary.thinker.ui.tools.ManualChatStore
 import alphainterplanetary.thinker.ui.tools.ToolsViewModel
 import alphainterplanetary.thinker.ui.viewmodel.EngineViewModel
 import alphainterplanetary.thinker.ui.viewmodel.SettingsViewModel
@@ -97,6 +98,8 @@ class AppChromeState internal constructor(
   val engines: EngineViewModel,
   /** The hoisted tools: the sample generator, the simulator, the engine delay. */
   val tools: ToolsViewModel,
+  /** In-memory manual LLM chat history, kept until the app restarts. */
+  val chat: ManualChatStore,
   /** Project data access for chrome-level flows (e.g. global export). */
   val projects: ProjectRepository,
   /** Export generation and file actions for chrome-level flows. */
@@ -188,6 +191,12 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       scope = appComponent.appScope,
     )
   }
+  val chat = remember(appComponent) {
+    ManualChatStore(
+      engineSelector = appComponent.engineSelector,
+      scope = appComponent.appScope,
+    )
+  }
   val latestActivity = remember(appComponent) {
     appComponent.activityLogger.latestActivity()
       .stateIn(
@@ -214,6 +223,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
     settings,
     engines,
     tools,
+    chat,
     latestActivity,
     status,
     stack,
@@ -222,6 +232,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       settings = settings,
       engines = engines,
       tools = tools,
+      chat = chat,
       projects = appComponent.projectRepository,
       exports = appComponent.exportRepository,
       latestActivity = latestActivity,

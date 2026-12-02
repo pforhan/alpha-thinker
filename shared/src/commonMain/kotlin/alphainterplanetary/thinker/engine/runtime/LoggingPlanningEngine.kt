@@ -3,6 +3,7 @@ package alphainterplanetary.thinker.engine.runtime
 import alphainterplanetary.thinker.activitylog.ActivityLogger
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogScope
+import alphainterplanetary.thinker.engine.core.ChatMessage
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
@@ -94,6 +95,18 @@ class LoggingPlanningEngine(
         activityId = activityId,
         priorSummaries = priorSummaries,
       )
+    }
+
+  override suspend fun chat(
+    prompt: String,
+    history: List<ChatMessage>,
+    activityId: String,
+  ): String =
+    logged(
+      activityId = activityId, topic = LogTopic.Chat,
+      summary = { response -> response },
+    ) {
+      delegate.chat(prompt, history, activityId)
     }
 
   /**

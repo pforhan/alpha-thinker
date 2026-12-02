@@ -34,6 +34,9 @@ enum class LogTopic(val label: String) {
   /** Moving a model onto a remote inference server (e.g. the Ollama pull). */
   ModelDownload("Model download"),
 
+  /** A direct manual prompt/response exchange with the selected LLM. */
+  Chat("Chat"),
+
   /** Generic app-wide noise that needs no specific topic. */
   Info("Info"),
 }

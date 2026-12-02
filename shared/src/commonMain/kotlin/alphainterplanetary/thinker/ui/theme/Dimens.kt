@@ -76,6 +76,13 @@ object Dimens {
   val ProgressIndicatorSize = 14.dp
   val ProgressStroke = 2.dp
 
+  // Model context usage indicator (manual chat)
+  val ContextProgressSize = 48.dp
+  val ContextProgressStroke = 4.dp
+
+  // Responsive layout breakpoints
+  val WideLayoutBreakpoint = 600.dp
+
   // Global generation-task bar (floating over every screen's bottom edge)
   val TaskBarShadow = 6.dp
 

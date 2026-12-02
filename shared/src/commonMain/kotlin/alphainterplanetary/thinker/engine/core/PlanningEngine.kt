@@ -124,6 +124,17 @@ interface PlanningEngine {
   ): QuestionBatch
 
   /**
+   * A direct prompt/response exchange with the engine, for the manual chat
+   * testing tool. [history] carries prior conversation turns for context and
+   * [prompt] is the new user message; the reply is the model's response. The
+   * interaction records into the ambient log like any other engine interaction.
+   * An engine that cannot chat (the Offline fallback has no model) throws
+   * [AnalysisFailure].
+   */
+  @Throws(AnalysisFailure::class, CancellationException::class)
+  suspend fun chat(prompt: String, history: List<ChatMessage>, activityId: String): String
+
+  /**
    * [transcript] — one past phase's rendered Q&A (see [PhaseTranscript]) —
    * condensed for [intent]. [PhaseSummaryIntent.Compaction] keeps decisions and
    * constraints a later round needs to avoid re-asking; [PhaseSummaryIntent.Export]

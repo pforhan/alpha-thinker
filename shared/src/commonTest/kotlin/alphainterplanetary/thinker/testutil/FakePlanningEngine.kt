@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.testutil
 
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.engine.core.ChatMessage
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.QuestionBatch
@@ -57,6 +58,11 @@ open class FakePlanningEngine(
   val summariesByIntent: MutableMap<Pair<Phase, PhaseSummaryIntent>, String> = mutableMapOf()
   val summarizeCalls: MutableList<SummarizeCall> = mutableListOf()
 
+  /** Response returned by [chat], and the calls it recorded. */
+  var chatResponse: String = "Chat response"
+  var chatFailure: Throwable? = null
+  val chatCalls: MutableList<ChatCall> = mutableListOf()
+
   override fun canSummarize(intent: PhaseSummaryIntent): Boolean = summarizeSupported
 
   override suspend fun recommendTitle(synopsis: String, activityId: String): String {
@@ -92,6 +98,16 @@ open class FakePlanningEngine(
     return QuestionBatch(batch, done)
   }
 
+  override suspend fun chat(
+    prompt: String,
+    history: List<ChatMessage>,
+    activityId: String,
+  ): String {
+    chatCalls += ChatCall(prompt, history, activityId)
+    chatFailure?.let { throw it }
+    return chatResponse
+  }
+
   /** One recorded call, carrying the whole context the engine was handed. */
   data class Call(
     val title: String,
@@ -109,6 +125,13 @@ open class FakePlanningEngine(
     val phase: Phase,
     val transcript: String,
     val intent: PhaseSummaryIntent,
+    val activityId: String,
+  )
+
+  /** One recorded chat request. */
+  data class ChatCall(
+    val prompt: String,
+    val history: List<ChatMessage>,
     val activityId: String,
   )
 }

@@ -487,6 +487,12 @@ private class ScriptedPlanningEngine(
   override suspend fun recommendTitle(synopsis: String, activityId: String): String =
     delegate.recommendTitle(synopsis, activityId)
 
+  override suspend fun chat(
+    prompt: String,
+    history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
+    activityId: String,
+  ): String = delegate.chat(prompt, history, activityId)
+
   override suspend fun summarize(
     title: String,
     synopsis: String,
@@ -535,6 +541,12 @@ private class FailFirstPlanningEngine(
 
   override suspend fun recommendTitle(synopsis: String, activityId: String): String =
     delegate.recommendTitle(synopsis, activityId)
+
+  override suspend fun chat(
+    prompt: String,
+    history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
+    activityId: String,
+  ): String = delegate.chat(prompt, history, activityId)
 
   override suspend fun summarize(
     title: String,

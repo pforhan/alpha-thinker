@@ -19,6 +19,7 @@ enum class SettingsKey(val storageKey: String) {
   SlowDownPlanningEngine("slow-down-planning-engine"),
   EngineTitleRecommendationDelay("engine-delay-recommend-title"),
   EngineQuestionGenerationDelay("engine-delay-question-generation"),
+  EngineChatDelay("engine-delay-chat"),
   ActivityLoggerRetentionDays("activity-log-retention-days"),
   AnnouncedFailureActivityId("announced-failure-activity-id"),
 

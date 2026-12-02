@@ -123,6 +123,8 @@ class ActivityRecord private constructor(
         return "${kind.title} succeeded"
       }
 
+      chatSummary()?.let { return it }
+
       return lastResponseLine()?.log ?: latest.log
     }
 
@@ -205,6 +207,23 @@ class ActivityRecord private constructor(
 
   private fun startedLabel(): String? = entries.firstNotNullOfOrNull { row ->
     if (row.step == LogStep.Started) row.log.removePrefix("started:").trim() else null
+  }
+
+  /** A chat headline with round-trip count and the latest response. */
+  private fun chatSummary(): String? {
+    val count = entries.count { it.topic == LogTopic.Chat && it.step == LogStep.Response }
+    if (count == 0) return null
+    val latestResponse = entries.lastOrNull { it.topic == LogTopic.Chat && it.isDetailResponse() }
+      ?.log
+      ?.removePrefix("response:")
+      ?.trim()
+      .orEmpty()
+    val label = if (count == 1) "exchange" else "exchanges"
+    return if (latestResponse.isNotEmpty()) {
+      "Chat ($count $label): $latestResponse"
+    } else {
+      "Chat ($count $label)"
+    }
   }
 
   /** A title recommendation headline from the activity's response row, if any. */
