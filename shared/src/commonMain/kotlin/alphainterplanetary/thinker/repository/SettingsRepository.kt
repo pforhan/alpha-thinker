@@ -47,6 +47,14 @@ class SettingsRepository @Inject constructor(
   private val _projectNotesHintDismissed = MutableStateFlow(false)
   val projectNotesHintDismissed: StateFlow<Boolean> = _projectNotesHintDismissed.asStateFlow()
 
+  /** The Engine sheet help card; false means it is still shown until dismissed. */
+  private val _enginePickerHelpDismissed = MutableStateFlow(false)
+  val enginePickerHelpDismissed: StateFlow<Boolean> = _enginePickerHelpDismissed.asStateFlow()
+
+  /** The first-LLM-engine manual chat hint; false means it can still be shown. */
+  private val _manualChatHintDismissed = MutableStateFlow(false)
+  val manualChatHintDismissed: StateFlow<Boolean> = _manualChatHintDismissed.asStateFlow()
+
   init {
     scope.launch {
       val loaded = storage.getSetting(SettingsKey.PhaseTheme, PhaseTheme.Default.key)
@@ -91,6 +99,14 @@ class SettingsRepository @Inject constructor(
     scope.launch {
       val dismissed = storage.getSetting(SettingsKey.ProjectNotesHintDismissed, "false").toBoolean()
       if (dismissed) _projectNotesHintDismissed.value = true
+    }
+    scope.launch {
+      val dismissed = storage.getSetting(SettingsKey.EnginePickerHelpDismissed, "false").toBoolean()
+      if (dismissed) _enginePickerHelpDismissed.value = true
+    }
+    scope.launch {
+      val dismissed = storage.getSetting(SettingsKey.ManualChatHintDismissed, "false").toBoolean()
+      if (dismissed) _manualChatHintDismissed.value = true
     }
   }
 
@@ -144,6 +160,33 @@ class SettingsRepository @Inject constructor(
     _projectNotesHintDismissed.value = true
     scope.launch {
       storage.saveSetting(SettingsKey.ProjectNotesHintDismissed, "true")
+    }
+  }
+
+  /** Hides the Engine sheet help card until the user reopens it. */
+  fun dismissEnginePickerHelp() {
+    if (_enginePickerHelpDismissed.value) return
+    _enginePickerHelpDismissed.value = true
+    scope.launch {
+      storage.saveSetting(SettingsKey.EnginePickerHelpDismissed, "true")
+    }
+  }
+
+  /** Reopens the Engine sheet help card after it was dismissed. */
+  fun reopenEnginePickerHelp() {
+    if (!_enginePickerHelpDismissed.value) return
+    _enginePickerHelpDismissed.value = false
+    scope.launch {
+      storage.saveSetting(SettingsKey.EnginePickerHelpDismissed, "false")
+    }
+  }
+
+  /** Dismisses the first-LLM-engine manual chat hint so it does not appear again. */
+  fun dismissManualChatHint() {
+    if (_manualChatHintDismissed.value) return
+    _manualChatHintDismissed.value = true
+    scope.launch {
+      storage.saveSetting(SettingsKey.ManualChatHintDismissed, "true")
     }
   }
 

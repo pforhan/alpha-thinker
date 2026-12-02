@@ -33,6 +33,12 @@ enum class SettingsKey(val storageKey: String) {
 
   /** One-time hint shown in the project notes editor. */
   ProjectNotesHintDismissed("project-notes-hint-dismissed"),
+
+  /** Whether the Engine sheet help has been dismissed. */
+  EnginePickerHelpDismissed("engine-picker-help-dismissed"),
+
+  /** Whether the first-LLM-engine manual chat hint has been dismissed. */
+  ManualChatHintDismissed("manual-chat-hint-dismissed"),
 }
 
 interface Storage {

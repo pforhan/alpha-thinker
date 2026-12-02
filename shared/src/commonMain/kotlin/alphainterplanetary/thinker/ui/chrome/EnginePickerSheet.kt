@@ -24,16 +24,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,12 +71,8 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
   val draft by chrome.engines.draft.collectAsState()
   val draftModels by chrome.engines.draftModels.collectAsState()
   val pulls by chrome.engines.downloads.collectAsState()
-  val firstRunIntro by chrome.engines.firstRunIntro.collectAsState()
+  val helpDismissed by chrome.settings.enginePickerHelpDismissed.collectAsState()
   val engines = chrome.engines
-
-  DisposableEffect(engines) {
-    onDispose { engines.clearFirstRunIntro() }
-  }
 
   val groups = remember(instances, lastUsedAt) {
     EngineCatalog.groupedByTier(instances, lastUsedAt)
@@ -88,8 +85,8 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
       .padding(bottom = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
   ) {
-    if (firstRunIntro) {
-      FirstRunIntro()
+    if (!helpDismissed) {
+      EnginePickerHelp(onDismiss = chrome.settings::dismissEnginePickerHelp)
     }
     PreferredEngines(
       groups = groups,
@@ -298,11 +295,11 @@ private fun TierHeader(label: String) {
 }
 
 /**
- * The explanation shown the first time this picker opens: why an engine must be
- * chosen and what the choice means for where the user's project data goes.
+ * The Engine sheet help: what the engine choice means for where project data
+ * goes. Shown until dismissed, and reopenable from the Engine sheet title row.
  */
 @Composable
-private fun FirstRunIntro() {
+private fun EnginePickerHelp(onDismiss: () -> Unit) {
   Surface(
     color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -314,10 +311,16 @@ private fun FirstRunIntro() {
         .padding(Dimens.CardPadding),
       verticalArrangement = Arrangement.spacedBy(Dimens.TightGap),
     ) {
-      Text(
-        text = "Choose how Alpha Thinker works",
-        style = MaterialTheme.typography.titleMedium,
-      )
+      Row(verticalAlignment = Alignment.Top) {
+        Text(
+          text = "Choose how Alpha Thinker works",
+          style = MaterialTheme.typography.titleMedium,
+          modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onDismiss) {
+          Icon(Icons.Filled.Close, contentDescription = "Dismiss engine help")
+        }
+      }
       Text(
         text = "Pick the engine that plans your projects. Offline runs on this " +
           "device and keeps everything here. A remote connection sends prompts " +

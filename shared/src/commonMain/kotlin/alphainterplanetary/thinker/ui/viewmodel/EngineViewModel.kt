@@ -15,6 +15,7 @@ import alphainterplanetary.thinker.engine.model.ModelRank
 import alphainterplanetary.thinker.engine.model.ModelRanker
 import alphainterplanetary.thinker.engine.model.RemoteModelCatalog
 import alphainterplanetary.thinker.repository.EngineRepository
+import alphainterplanetary.thinker.repository.SettingsRepository
 import alphainterplanetary.thinker.ui.chrome.RemoteModelListState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ class EngineViewModel(
   private val modelCatalog: RemoteModelCatalog,
   private val engineRegistry: EngineRegistry,
   private val scope: CoroutineScope,
+  private val settingsRepository: SettingsRepository,
   private val modelDownloader: ModelDownloader? = null,
 ) {
   /** The selected planning backend; only available engines can be chosen. */
@@ -70,36 +72,23 @@ class EngineViewModel(
   val firstRunPending: StateFlow<Boolean> = engineRepository.firstRunPending
 
   /**
-   * True while the engine picker is answering the first-run welcome: the picker
-   * was opened because no engine had ever been chosen, so it leads with the
-   * explanation that flow needs. Cleared when the picker is dismissed or after
-   * the user makes a choice, so it never outlives that first visit.
+   * A one-shot hint shown after an LLM-backed engine is selected for the first
+   * time, advertising Manual chat in the Testing sheet. It is kept in memory
+   * for the current app run and its dismissal is persisted separately from the
+   * Engine sheet help.
    */
-  private val _firstRunIntro = MutableStateFlow(false)
-  val firstRunIntro: StateFlow<Boolean> = _firstRunIntro.asStateFlow()
-
-  /**
-   * Set after the user makes a choice from the first-run welcome so the chrome
-   * can point out where that choice lives; cleared once the hint has been shown
-   * or dismissed.
-   */
-  private val _showEngineStatusHint = MutableStateFlow(false)
-  val showEngineStatusHint: StateFlow<Boolean> = _showEngineStatusHint.asStateFlow()
+  private val _showManualChatHint = MutableStateFlow(false)
+  val showManualChatHint: StateFlow<Boolean> = _showManualChatHint.asStateFlow()
 
   /** Marks the first-run picker shown; see [firstRunPending] and 3d. */
   fun markFirstRunSeen() {
-    _firstRunIntro.value = true
     engineRepository.markFirstRunSeen()
   }
 
-  /** Clears the first-run intro once the picker is no longer answering it. */
-  fun clearFirstRunIntro() {
-    _firstRunIntro.value = false
-  }
-
-  /** Dismisses the one-shot hint that points at the engine status. */
-  fun dismissEngineStatusHint() {
-    _showEngineStatusHint.value = false
+  /** Dismisses the manual chat hint and persists it so it does not return. */
+  fun dismissManualChatHint() {
+    _showManualChatHint.value = false
+    settingsRepository.dismissManualChatHint()
   }
 
   /**
@@ -111,10 +100,15 @@ class EngineViewModel(
     entry.availability(engineRepository)
 
   fun selectEngine(ref: EngineRef) {
-    if (_firstRunIntro.value) {
-      _showEngineStatusHint.value = true
-    }
     engineRepository.select(ref)
+    if (isLlmEngine(ref) && !settingsRepository.manualChatHintDismissed.value) {
+      _showManualChatHint.value = true
+    }
+  }
+
+  private fun isLlmEngine(ref: EngineRef): Boolean = when (ref) {
+    is EngineRef.Builtin -> ref.kind.usesLlm
+    is EngineRef.Instance -> engineRepository.getInstance(ref.id)?.kind?.usesLlm == true
   }
 
   /** The connection dialog's working copy; null while the dialog is closed. */

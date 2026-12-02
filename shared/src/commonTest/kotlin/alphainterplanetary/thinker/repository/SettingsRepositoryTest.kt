@@ -245,4 +245,81 @@ class SettingsRepositoryTest {
 
     assertEquals("task-2", repo.announcedFailureActivityId.value)
   }
+
+  @Test
+  fun `engine picker help starts visible`() = runTest {
+    val repo = repository()
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(false, repo.enginePickerHelpDismissed.value)
+  }
+
+  @Test
+  fun `dismissing engine picker help persists and can be reopened`() = runTest {
+    val storage = FakeStorage()
+    val repo = repository(storage)
+
+    repo.dismissEnginePickerHelp()
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(true, repo.enginePickerHelpDismissed.value)
+    assertEquals(
+      "true",
+      storage.settings[SettingsKey.EnginePickerHelpDismissed.storageKey],
+    )
+
+    repo.reopenEnginePickerHelp()
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(false, repo.enginePickerHelpDismissed.value)
+    assertEquals(
+      "false",
+      storage.settings[SettingsKey.EnginePickerHelpDismissed.storageKey],
+    )
+  }
+
+  @Test
+  fun `engine picker help dismissed state loads at startup`() = runTest {
+    val storage = FakeStorage()
+    storage.saveSetting(SettingsKey.EnginePickerHelpDismissed, "true")
+
+    val repo = repository(storage)
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(true, repo.enginePickerHelpDismissed.value)
+  }
+
+  @Test
+  fun `manual chat hint starts not dismissed`() = runTest {
+    val repo = repository()
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(false, repo.manualChatHintDismissed.value)
+  }
+
+  @Test
+  fun `dismissing manual chat hint persists`() = runTest {
+    val storage = FakeStorage()
+    val repo = repository(storage)
+
+    repo.dismissManualChatHint()
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(true, repo.manualChatHintDismissed.value)
+    assertEquals(
+      "true",
+      storage.settings[SettingsKey.ManualChatHintDismissed.storageKey],
+    )
+  }
+
+  @Test
+  fun `manual chat hint dismissed state loads at startup`() = runTest {
+    val storage = FakeStorage()
+    storage.saveSetting(SettingsKey.ManualChatHintDismissed, "true")
+
+    val repo = repository(storage)
+    testScheduler.advanceUntilIdle()
+
+    assertEquals(true, repo.manualChatHintDismissed.value)
+  }
 }

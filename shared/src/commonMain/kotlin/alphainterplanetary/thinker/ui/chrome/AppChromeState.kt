@@ -180,6 +180,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       modelCatalog = appComponent.remoteModelCatalog,
       engineRegistry = appComponent.engineRegistry,
       scope = appComponent.appScope,
+      settingsRepository = appComponent.settingsRepository,
       modelDownloader = appComponent.modelDownloader,
     )
   }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +55,7 @@ internal fun ChromeSheetHost(
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
   )
   val nested = chrome.hasSheetBelow
+  val enginePickerHelpDismissed by chrome.settings.enginePickerHelpDismissed.collectAsState()
 
   ModalBottomSheet(
     onDismissRequest = { chrome.goBack() },
@@ -64,6 +66,15 @@ internal fun ChromeSheetHost(
       title = target.title,
       isNested = nested,
       onClose = { chrome.goBack() },
+      titleAction = if (target == ChromeSheet.Intelligence && enginePickerHelpDismissed) {
+        {
+          IconButton(onClick = chrome.settings::reopenEnginePickerHelp) {
+            Icon(Icons.Outlined.Info, contentDescription = "Show engine help")
+          }
+        }
+      } else {
+        null
+      },
     ) {
       when (target) {
         ChromeSheet.Status -> {
@@ -108,6 +119,7 @@ private fun ChromeSheetFrame(
   title: String,
   isNested: Boolean,
   onClose: () -> Unit,
+  titleAction: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   Column(
@@ -124,6 +136,7 @@ private fun ChromeSheetFrame(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
       )
+      titleAction?.invoke()
       IconButton(onClick = onClose) {
         Icon(
           imageVector = if (isNested) {

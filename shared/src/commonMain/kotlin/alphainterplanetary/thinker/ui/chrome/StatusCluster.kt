@@ -82,13 +82,13 @@ fun StatusCluster(
     }
 
     if (showHint) {
-      EngineStatusHint(onDismiss = onDismissHint)
+      ManualChatHint(onDismiss = onDismissHint)
     }
   }
 }
 
 @Composable
-private fun EngineStatusHint(onDismiss: () -> Unit) {
+private fun ManualChatHint(onDismiss: () -> Unit) {
   Popup(
     alignment = Alignment.TopEnd,
     offset = IntOffset(x = 0, y = 56),
@@ -116,13 +116,12 @@ private fun EngineStatusHint(onDismiss: () -> Unit) {
           modifier = Modifier.padding(Dimens.CardPadding),
         ) {
           Text(
-            text = "This shows how your data moves",
+            text = "Try Manual chat",
             style = MaterialTheme.typography.titleSmall,
           )
           Text(
-            text = "The engine status tells you whether planning stays on this " +
-              "device or goes to a connection. Tap it anytime to review or " +
-              "change your engine.",
+            text = "You selected an LLM engine. Open the Testing sheet to try " +
+              "Manual chat and send prompts directly to your model.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = Dimens.TightGap),
           )

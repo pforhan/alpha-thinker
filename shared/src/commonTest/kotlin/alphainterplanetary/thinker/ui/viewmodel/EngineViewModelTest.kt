@@ -13,6 +13,7 @@ import alphainterplanetary.thinker.engine.model.ModelMetadataSource
 import alphainterplanetary.thinker.engine.model.RemoteModelCatalog
 import alphainterplanetary.thinker.engine.model.RemoteModelInfo
 import alphainterplanetary.thinker.repository.EngineRepository
+import alphainterplanetary.thinker.repository.SettingsRepository
 import alphainterplanetary.thinker.testutil.FakeStorage
 import alphainterplanetary.thinker.ui.chrome.RemoteModelListState
 import kotlin.test.Test
@@ -56,15 +57,17 @@ class EngineViewModelTest {
     val scope = backgroundScope
     val engines = EngineRepository(fakeStorage, scope)
     val registry = EngineRegistry(engines)
+    val settings = SettingsRepository(fakeStorage, scope)
     val vm = EngineViewModel(
       engineRepository = engines,
       modelCatalog = catalog,
       engineRegistry = registry,
       scope = scope,
+      settingsRepository = settings,
       modelDownloader = downloader,
     )
     settle()
-    return Fixture(vm, engines, fakeStorage, registry)
+    return Fixture(vm, engines, fakeStorage, registry, settings)
   }
 
   private suspend fun TestScope.viewModel(
@@ -76,6 +79,7 @@ class EngineViewModelTest {
     val engines: EngineRepository,
     val storage: FakeStorage,
     val registry: EngineRegistry,
+    val settings: SettingsRepository,
   )
 
   /** Adds a second connection through the dialog flow and returns its ref. */
@@ -600,6 +604,61 @@ class EngineViewModelTest {
     settle()
 
     assertEquals(false, fixture.vm.firstRunPending.value)
+  }
+
+  @Test
+  fun `selecting an llm engine shows the manual chat hint`() = runTest {
+    val fixture = fixture()
+    settle()
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Remote))
+    settle()
+
+    assertEquals(true, fixture.vm.showManualChatHint.value)
+  }
+
+  @Test
+  fun `selecting an offline engine does not show the manual chat hint`() = runTest {
+    val fixture = fixture()
+    settle()
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Offline))
+    settle()
+
+    assertEquals(false, fixture.vm.showManualChatHint.value)
+  }
+
+  @Test
+  fun `dismissing the manual chat hint persists and suppresses it`() = runTest {
+    val fixture = fixture()
+    settle()
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Remote))
+    settle()
+    assertEquals(true, fixture.vm.showManualChatHint.value)
+
+    fixture.vm.dismissManualChatHint()
+    settle()
+
+    assertEquals(false, fixture.vm.showManualChatHint.value)
+    assertEquals(true, fixture.settings.manualChatHintDismissed.value)
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Offline))
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Remote))
+    settle()
+
+    assertEquals(false, fixture.vm.showManualChatHint.value)
+  }
+
+  @Test
+  fun `a previously dismissed manual chat hint does not show on llm selection`() = runTest {
+    val fixture = fixture()
+    fixture.settings.dismissManualChatHint()
+    settle()
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Remote))
+    settle()
+
+    assertEquals(false, fixture.vm.showManualChatHint.value)
   }
 
   /** A catalogue that answers without a network, and can be told to fail. */

@@ -39,4 +39,22 @@ class SettingsViewModel(
   fun dismissProjectNotesHint() {
     settingsRepository.dismissProjectNotesHint()
   }
+
+  /** Whether the Engine sheet help card has been dismissed. */
+  val enginePickerHelpDismissed: StateFlow<Boolean> = settingsRepository.enginePickerHelpDismissed
+
+  fun dismissEnginePickerHelp() {
+    settingsRepository.dismissEnginePickerHelp()
+  }
+
+  fun reopenEnginePickerHelp() {
+    settingsRepository.reopenEnginePickerHelp()
+  }
+
+  /** Whether the first-LLM-engine manual chat hint has been dismissed. */
+  val manualChatHintDismissed: StateFlow<Boolean> = settingsRepository.manualChatHintDismissed
+
+  fun dismissManualChatHint() {
+    settingsRepository.dismissManualChatHint()
+  }
 }
