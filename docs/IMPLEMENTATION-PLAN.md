@@ -4,29 +4,25 @@ This document tracks the specific engineering tasks required to move from design
 Tasks should be sized to about one commit's worth of work.
 As phases are completed they move from this file to the end of IMPLEMENTATION-PLAN-COMPLETED.md
 
-## Phase 4: Advanced Features & Export
-
 ## Phase 5: Refinement & UX
 
 Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
 
 ### Uncategorized / New
-- [ ] app wide -- native window close no longer does anything
-- [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart
-- [ ] project list -- if you return to project list after creating a project but before its title generates the title won't update on that screen.  going into project details shows the new title.  It should the correct progress indicator while underway, just no updates after completion.
 
 ### 5A. Navigation, Menus & Settings IA
+- [x] app wide -- native window close no longer does anything
 - [x] **Menu: move sample-project generation:** Move "Generate sample projects" into the Testing sheet. Moved the confirm-and-generate action into the Testing sheet; the header still reports the result.
 - [x] **Menu: Tools submenu:** Add a Tools submenu containing Activity Log, Task Manager, and Export/Import. The flyout opens a Tools bottom sheet containing those four entries.
 - [x] **Tools submenu: delete all projects:** Add a "Delete all projects" action in a Dangerous section of the Tools submenu. This has no undo, but there should be a confirmation and a link over to export in case folks want to preserve data. Added a Dangerous card in the Tools sheet with a confirmation dialog that links to export before deleting.
-- [ ] Status sheet -- should only include at most 3 lines of info on last activity so it doesn't take up all the space
-- [ ] First time an LLM backend is selected, advertise the manual chat tool in test menu
-- [ ] **Status sheet discoverability:** Give "Choose how Alpha Thinker works" help text a dismiss button and keep it visible until dismissed (no longer first-time only). Add an `(i)` button on the Engine title to bring it back up.
-- [ ] **Combine status and engine picker sheets:** After first run, combine the status sheet and engine picker sheet into one coherent flow. `NEEDS-CLARIFICATION:` define the post-first-run default state and what information stays visible vs. behind a secondary action.
-- [ ] **Intelligence sheet close affordance:** The Intelligence sheet (Change Engine) has an awkwardly placed back button; replace it with an `X` close button.
-- [ ] **Settings placement cleanup:** "Long term context budget tokens" needs a clearer name and probably does not belong in Testing settings. `NEEDS-CLARIFICATION:` decide the user-facing name and the correct settings location/section.
+- [ ] StatusSheet -- should only include at most 3 lines of info on last activity so it doesn't take up all the space
+- [ ] **Change Engine help text:** Give "Choose how Alpha Thinker works" help text a dismiss button and keep it visible until dismissed (no longer first-time only). Add an `(i)` button on the Engine title of the sheet to bring it back up. Save a setting that remembers the visibility setting.
+- [ ] First time an LLM backend is selected, advertise the manual chat tool in test menu.  Replace the "how your data moves" hint and logic.  Should be separately dismissable from change engine help above.
+- [ ] **Combine status and engine picker sheets:** Combine the status sheet and engine picker sheet into one coherent flow. seems like all we actually need is pull last activity info into EnginePickerSheet (We don't need any of the other details that currently show on StatusSheet.) and then we can just discard StatusSheet completely, pointing any callers to EnginePickerSheet instead.  When activity is empty it should be hidden which is current behavior.
+- [ ] **EnginePickerSheet close affordance:** EnginePickerSheet has an awkwardly placed back button; replace it with an `X` close button.
 
 ### 5B. Project List & Project Editing
+- [ ] project list -- if you return to project list after creating a project but before its title generates the title won't update on that screen.  going into project details shows the new title.  It should the correct progress indicator while underway, just no updates after completion.
 - [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
 - [ ] **Project List: duplicate delete confirmation:** Deleting a project by swipe sometimes shows two confirmation dialogs; investigate and fix so only one confirmation appears.
 - [x] **Project list reload after sample generation:** The generator counts completed runs and the project list reloads in place on each one, so samples land in a list the user is already looking at.
@@ -51,12 +47,13 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [ ] **Screen-specific action placement:** The screen-specific button (such as Edit Project) feels oddly placed next to the engine status bar. Consider making the engine status bar more clearly engine-specific (connection/details), so Edit does not look engine-related. `NEEDS-CLARIFICATION:` decide the target layout/ownership for screen actions vs. engine status.
 
 ### 5D. Export Library UX
-- [ ] **NEEDS-CLARIFICATION: Multi-format export in one action:** Decide whether multi-format export in one action is worth the UX complexity. If so, allow selecting multiple output formats in the export configuration UI and generate one artifact per selected format from a single prepare action, reusing the same in-memory canonical snapshot and resolved per-intent summaries to avoid duplicate work. Define task/progress/activity-log behavior for batch generation, how multiple prepared artifacts are surfaced in the library, and "Export again" prefill semantics.
+- [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart
 - [ ] **Export open/save naming:** When opening a file on desktop, it appears to open the internally saved export with a UUID name. Strive to always expose the expected title/filename. On desktop, prefer a normal "Save"/open flow with the user-facing name; on web, consider opening in another tab or using a temp file with the expected name. Keep iOS fixes in mind.
 - [ ] **Export cancel toast:** On desktop, canceling a save shows a "Save cancelled or unavailable" toast behind the dialog/darkened area. Remove it if unnecessary, or move/restyle it so it is visible and useful.
 - [ ] **Export metadata pills:** Improve export pills/metadata representation. If no pills are shown, it is unclear what is in an export; consider always showing a few key options with checked/unchecked state.
 
 ### 5E. Engine, Status & Connections
+- [ ] Detect if an ollama is running locally at startup, if so add an entry if one does not exist, called "Ollama (Detected)".  If this is first run, it should be present in the engine popup sheet that comes up automatically.  After that, when this happens bring up a hint/tooltip pointing at main menu indicating an ollama was detected. 
 - [ ] **LLM failure resilience UX:** Implement the ENG-DESIGN resilience behavior: when LLM inference fails (resource constraints, malformed output, etc.), surface a friendly failure dialog letting the user retry, switch to the Offline engine, or open the engine selection sheet. Do not silently switch engines.
 - [ ] **EngineStatus cleanup:** Simplify `EngineStatus.kt`. `description` is used only once and derived oddly; `label`, `description`, and `mode` need clear justification. Reduce layers where possible (`mode` is currently only used in tests, while `description` usually comes from `mode`).
 - [ ] **Project suggest (engine interface):** Consider adding a "Project suggest" capability to the engine interface to generate starter synopsis ideas. This could provide hint text for the synopsis field; on app startup (and maybe engine switch), prefetch 3-4 suggestions to cycle through. `NEEDS-CLARIFICATION:` define scope, when suggestions refresh, and offline/fallback behavior.
