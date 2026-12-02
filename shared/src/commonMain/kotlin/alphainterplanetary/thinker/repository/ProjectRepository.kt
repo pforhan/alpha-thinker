@@ -789,6 +789,7 @@ class ProjectRepository @Inject constructor(
   suspend fun deleteAllProjects() {
     storage.getAllProjects().forEach { deleteExportFilesForProject(it.id) }
     storage.deleteAllProjects()
+    projectWrites.announce()
   }
 
   private suspend fun deleteExportFilesForProject(projectId: String) {

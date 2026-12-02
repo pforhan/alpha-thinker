@@ -9,12 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 
 /**
  * The tools index: jumps into the app's working surfaces and data-movement flows.
@@ -25,6 +34,9 @@ import androidx.compose.ui.Modifier
  */
 @Composable
 internal fun ToolsSheetContent(chrome: AppChromeState) {
+  val scope = rememberCoroutineScope()
+  var confirmingDeleteAll by remember { mutableStateOf(false) }
+
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -79,6 +91,78 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
         }
       }
     }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier.padding(Dimens.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+      ) {
+        Text(
+          text = "Dangerous",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.error,
+        )
+        Text(
+          text = "Permanently delete every project. This cannot be undone.",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+          onClick = { confirmingDeleteAll = true },
+          modifier = Modifier.fillMaxWidth(),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ),
+        ) {
+          Text("Delete all projects")
+        }
+      }
+    }
+  }
+
+  if (confirmingDeleteAll) {
+    AlertDialog(
+      onDismissRequest = { confirmingDeleteAll = false },
+      title = { Text("Delete all projects?") },
+      text = {
+        Text(
+          "This permanently deletes every project and cannot be undone. " +
+            "Export projects first if you want to keep a copy.",
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmingDeleteAll = false
+            scope.launch {
+              chrome.projects.deleteAllProjects()
+              chrome.showMessage("Deleted all projects.")
+            }
+          },
+          colors = ButtonDefaults.textButtonColors(
+            contentColor = MaterialTheme.colorScheme.error,
+          ),
+        ) {
+          Text("Delete all")
+        }
+      },
+      dismissButton = {
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
+          TextButton(
+            onClick = {
+              confirmingDeleteAll = false
+              chrome.openSheet(ChromeSheet.ExportProjects)
+            },
+          ) {
+            Text("Export first")
+          }
+          TextButton(onClick = { confirmingDeleteAll = false }) {
+            Text("Cancel")
+          }
+        }
+      },
+    )
   }
 }
 
