@@ -523,3 +523,18 @@ Builds on the versioned canonical snapshot (4A.4) for machine-readable project t
 - [x] add notes to export config, export data model, and exporter.  Exclude from output if null or blank.  Add support in extract_planning_data.py
 - [x] add config option for notes to export UI (default selected)
 - [x] add notes display / edit to Project Details.  Probably read only on detail screen, with a popup.  Probably don't share with title / synopsis, make a new popup.  Since we already take up a lot of space, maybe just "+ Add notes" if null or blank, ":document-icon: Edit Notes" if present. Save/cancel buttons, with a warning about unapplied changes if cancel.  Supports cancel on tap outside.  Should provide a one-time dismissable card/etc that says this is unstructured and not processed etc.
+
+## Phase 5: Refinement & UX
+
+Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
+
+### 5A. Navigation, Menus & Settings IA
+- [x] app wide -- native window close no longer does anything
+- [x] **Menu: move sample-project generation:** Move "Generate sample projects" into the Testing sheet. Moved the confirm-and-generate action into the Testing sheet; the header still reports the result.
+- [x] **Menu: Tools submenu:** Add a Tools submenu containing Activity Log, Task Manager, and Export/Import. The flyout opens a Tools bottom sheet containing those four entries.
+- [x] **Tools submenu: delete all projects:** Add a "Delete all projects" action in a Dangerous section of the Tools submenu. This has no undo, but there should be a confirmation and a link over to export in case folks want to preserve data. Added a Dangerous card in the Tools sheet with a confirmation dialog that links to export before deleting.
+- [x] **Engine picker help text:** Keep the "Choose how Alpha Thinker works" help visible in the Engine sheet until dismissed, not only on first run. Add a dismiss action to the help and an `(i)` button in the Engine sheet title row to reopen it. Persist the dismissed state in settings. Done — the Engine sheet shows the help until dismissed, stores `EnginePickerHelpDismissed`, and the title row shows an info button to reopen it.
+- [x] **Manual chat hint on first LLM engine:** The first time the user selects an LLM-backed engine, show a dismissible hint advertising Manual chat in the Testing sheet. Show it after the Engine sheet is dismissed (or behind it), not competing with it. Replace the current "This shows how your data moves" status-cluster hint and its `showEngineStatusHint` logic; persist this hint's dismissed state separately from the Engine picker help above. Done — selecting an LLM engine shows a dismissible status-cluster hint for Manual chat, with dismissal persisted separately as `ManualChatHintDismissed`.
+- [x] StatusSheet -- should only include at most 3 lines of info on last activity so it doesn't take up all the space. Done — last activity in the Engine sheet is capped to 3 lines.
+- [x] **Combine status and engine picker sheets:** Combine the status sheet and engine picker sheet into one coherent flow. seems like all we actually need is pull last activity info into EnginePickerSheet (We don't need any of the other details that currently show on StatusSheet.) and then we can just discard StatusSheet completely, pointing any callers to EnginePickerSheet instead.  When activity is empty it should be hidden which is current behavior. Done — last activity moved into `EnginePickerSheet`, `ChromeSheet.Status`/`StatusSheet` removed, and callers now open the Engine sheet.
+- [x] **EnginePickerSheet close affordance:** EnginePickerSheet has an awkwardly placed back button; replace it with an `X` close button.

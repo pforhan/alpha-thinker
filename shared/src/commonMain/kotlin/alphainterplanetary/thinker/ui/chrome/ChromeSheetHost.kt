@@ -1,6 +1,5 @@
 package alphainterplanetary.thinker.ui.chrome
 
-import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,18 +76,6 @@ internal fun ChromeSheetHost(
       },
     ) {
       when (target) {
-        ChromeSheet.Status -> {
-          val activity by chrome.latestActivity.collectAsState()
-          StatusSheetContent(
-            status = status,
-            latestActivity = activity,
-            onOpenIntelligence = { chrome.openSheet(ChromeSheet.Intelligence) },
-            // The log is a screen, so this navigates: the sheet is dropped from
-            // the stack rather than left hanging over the screen beneath it.
-            onOpenActivityLog = { chrome.navigate(AppRoute.ActivityLog) },
-          )
-        }
-
         ChromeSheet.PhaseColors -> PhaseColorsSheetContent(chrome = chrome)
 
         ChromeSheet.Intelligence -> EnginePickerSheetContent(chrome = chrome)
@@ -155,7 +142,6 @@ private fun ChromeSheetFrame(
 /** The sheet's own title; the flyout rows and the host read the same name. */
 internal val ChromeSheet.title: String
   get() = when (this) {
-    ChromeSheet.Status -> "Status"
     ChromeSheet.PhaseColors -> "Phase colors"
     ChromeSheet.Intelligence -> "Engine"
     ChromeSheet.Testing -> "Testing"

@@ -73,13 +73,16 @@ fun AppScaffold(
           // button rather than shifting around per screen.
           StatusCluster(
             status = status,
-            onClick = { chrome.openSheet(ChromeSheet.Status) },
-            showHint = showHint,
-            onDismissHint = chrome.engines::dismissManualChatHint,
+            onClick = { chrome.openSheet(ChromeSheet.Intelligence) },
           )
           // Last, so the chrome's own controls read as the bar's trailing edge
           // on every screen rather than shifting around per screen.
-          SettingsFlyoutButton(chrome = chrome, status = status)
+          SettingsFlyoutButton(
+            chrome = chrome,
+            status = status,
+            showManualChatHint = showHint,
+            onDismissManualChatHint = chrome.engines::dismissManualChatHint,
+          )
         },
       )
     },

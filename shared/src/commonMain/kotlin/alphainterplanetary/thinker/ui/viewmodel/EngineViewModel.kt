@@ -101,8 +101,12 @@ class EngineViewModel(
 
   fun selectEngine(ref: EngineRef) {
     engineRepository.select(ref)
-    if (isLlmEngine(ref) && !settingsRepository.manualChatHintDismissed.value) {
-      _showManualChatHint.value = true
+    if (isLlmEngine(ref)) {
+      if (!settingsRepository.manualChatHintDismissed.value) {
+        _showManualChatHint.value = true
+      }
+    } else {
+      _showManualChatHint.value = false
     }
   }
 

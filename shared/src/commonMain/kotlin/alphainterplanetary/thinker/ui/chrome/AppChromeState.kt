@@ -42,17 +42,10 @@ import kotlinx.coroutines.flow.stateIn
  * never changes which screen that is.
  */
 enum class ChromeSheet {
-  /**
-   * The larger status detail behind the header's status cluster: the active
-   * engine, what it does, and how the last activity went. Read-only; the one
-   * control that changes any of it lives in [Intelligence].
-   */
-  Status,
-
   /** The phase-color theme picker. */
   PhaseColors,
 
-  /** The planning-backend picker, with the remote connection nested in it. */
+  /** The planning-backend picker, with last activity and connection editing. */
   Intelligence,
 
   /** The Task-Manager testing controls (artificial engine delay). */
@@ -335,7 +328,7 @@ internal fun shouldAnnounceFailure(
 }
 
 /**
- * Raises the [ChromeSheet.Status] sheet on a generation failure, once per
+ * Raises the [ChromeSheet.Intelligence] sheet on a generation failure, once per
  * failure, app-wide. Called by the nav root — the one place that outlives every
  * screen — because the failure is a fact about the log rather than about the
  * screen the user happens to be on, and a screen-local raise re-runs on every
@@ -365,6 +358,6 @@ internal fun AppChromeState.AnnounceFailures() {
       return@LaunchedEffect
     }
     settings.markFailureAnnounced(activity.activityId)
-    openSheet(ChromeSheet.Status)
+    openSheet(ChromeSheet.Intelligence)
   }
 }

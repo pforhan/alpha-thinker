@@ -47,48 +47,40 @@ fun StatusCluster(
   status: EngineStatus,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  showHint: Boolean = false,
-  onDismissHint: () -> Unit = {},
 ) {
-  Box(modifier = modifier) {
-    SubcomposeLayout { constraints ->
-      val reserve = Dimens.HeaderTitleReserve.roundToPx()
+  SubcomposeLayout(modifier = modifier) { constraints ->
+    val reserve = Dimens.HeaderTitleReserve.roundToPx()
 
-      // Measured unconstrained first: the wide form is only worth subcomposing if
-      // it would actually fit.
-      val pillsWidth = subcompose("pills") { StatusPillRow(status = status) }
-        .first()
-        .measure(Constraints())
-        .width
+    // Measured unconstrained first: the wide form is only worth subcomposing if
+    // it would actually fit.
+    val pillsWidth = subcompose("pills") { StatusPillRow(status = status) }
+      .first()
+      .measure(Constraints())
+      .width
 
-      val wide = pillsWidth + reserve <= constraints.maxWidth
-      val placeable = subcompose(if (wide) "wide" else "compact") {
-        if (wide) {
-          // One tap target for the whole row, described as one sentence by
-          // [StatusPillRow] itself: three separately labeled pills would read as
-          // three unrelated toggles.
-          StatusPillRow(
-            status = status,
-            modifier = Modifier.clickable(onClick = onClick),
-          )
-        } else {
-          CompactStatusButton(status = status, onClick = onClick)
-        }
-      }.first().measure(constraints)
-
-      layout(placeable.width, placeable.height) {
-        placeable.place(0, 0)
+    val wide = pillsWidth + reserve <= constraints.maxWidth
+    val placeable = subcompose(if (wide) "wide" else "compact") {
+      if (wide) {
+        // One tap target for the whole row, described as one sentence by
+        // [StatusPillRow] itself: three separately labeled pills would read as
+        // three unrelated toggles.
+        StatusPillRow(
+          status = status,
+          modifier = Modifier.clickable(onClick = onClick),
+        )
+      } else {
+        CompactStatusButton(status = status, onClick = onClick)
       }
-    }
+    }.first().measure(constraints)
 
-    if (showHint) {
-      ManualChatHint(onDismiss = onDismissHint)
+    layout(placeable.width, placeable.height) {
+      placeable.place(0, 0)
     }
   }
 }
 
 @Composable
-private fun ManualChatHint(onDismiss: () -> Unit) {
+internal fun ManualChatHint(onDismiss: () -> Unit) {
   Popup(
     alignment = Alignment.TopEnd,
     offset = IntOffset(x = 0, y = 56),
@@ -96,7 +88,7 @@ private fun ManualChatHint(onDismiss: () -> Unit) {
     onDismissRequest = onDismiss,
   ) {
     Column(horizontalAlignment = Alignment.End) {
-      // A small pointer aimed up toward the status cluster in the app bar.
+      // A small pointer aimed up toward the menu button in the app bar.
       Box(
         modifier = Modifier
           .padding(end = 20.dp)

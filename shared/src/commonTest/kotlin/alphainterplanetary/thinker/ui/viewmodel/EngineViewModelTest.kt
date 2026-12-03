@@ -661,6 +661,21 @@ class EngineViewModelTest {
     assertEquals(false, fixture.vm.showManualChatHint.value)
   }
 
+  @Test
+  fun `switching back to a non-llm engine clears the manual chat hint`() = runTest {
+    val fixture = fixture()
+    settle()
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Remote))
+    settle()
+    assertEquals(true, fixture.vm.showManualChatHint.value)
+
+    fixture.vm.selectEngine(EngineRef.Builtin(EngineKind.Offline))
+    settle()
+
+    assertEquals(false, fixture.vm.showManualChatHint.value)
+  }
+
   /** A catalogue that answers without a network, and can be told to fail. */
   private class FakeModelCatalog(
     private val throwOnList: Boolean = false,

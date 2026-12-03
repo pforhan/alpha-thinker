@@ -158,7 +158,7 @@ fun ProjectListScreen(
             projects = ui.projects,
             activeTasksByProject = activeTasksByProject,
             problemsByProject = problemsByProject,
-            onOpenEngineStatus = { chrome.openSheet(ChromeSheet.Status) },
+            onOpenEngineStatus = { chrome.openSheet(ChromeSheet.Intelligence) },
             pendingDeletionId = projectToDelete?.id,
             deletingId = deletingId,
             onProjectClick = onProjectClick,

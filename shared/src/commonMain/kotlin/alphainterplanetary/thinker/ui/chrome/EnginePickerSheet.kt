@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.ui.chrome
 
+import alphainterplanetary.thinker.activitylog.ActivityRecord
 import alphainterplanetary.thinker.engine.config.EngineAvailability
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Available
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Unavailable
@@ -9,7 +10,9 @@ import alphainterplanetary.thinker.engine.config.EngineInstance
 import alphainterplanetary.thinker.engine.config.EnginePickerTier
 import alphainterplanetary.thinker.engine.config.EngineRef
 import alphainterplanetary.thinker.ui.components.SelectionDot
+import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -18,16 +21,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 
 /** One tier's entries, as [EngineCatalog.groupedByTier] returns them. */
 private typealias EngineGroup = Pair<EnginePickerTier, List<EngineCatalogEntry>>
@@ -72,6 +79,7 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
   val draftModels by chrome.engines.draftModels.collectAsState()
   val pulls by chrome.engines.downloads.collectAsState()
   val helpDismissed by chrome.settings.enginePickerHelpDismissed.collectAsState()
+  val latestActivity by chrome.latestActivity.collectAsState()
   val engines = chrome.engines
 
   val groups = remember(instances, lastUsedAt) {
@@ -87,6 +95,13 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
   ) {
     if (!helpDismissed) {
       EnginePickerHelp(onDismiss = chrome.settings::dismissEnginePickerHelp)
+    }
+    latestActivity?.let { activity ->
+      LastActivityRow(
+        latestActivity = activity,
+        onClick = { chrome.navigate(AppRoute.ActivityLog) },
+      )
+      HorizontalDivider()
     }
     PreferredEngines(
       groups = groups,
@@ -317,7 +332,10 @@ private fun EnginePickerHelp(onDismiss: () -> Unit) {
           style = MaterialTheme.typography.titleMedium,
           modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onDismiss) {
+        IconButton(
+          onClick = onDismiss,
+          modifier = Modifier.offset(x = Dimens.ContentGap, y = -Dimens.TightGap),
+        ) {
           Icon(Icons.Filled.Close, contentDescription = "Dismiss engine help")
         }
       }
@@ -333,6 +351,51 @@ private fun EnginePickerHelp(onDismiss: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
       )
     }
+  }
+}
+
+/**
+ * The last-activity row's sentence: which engine ran it, then how it went.
+ */
+internal fun lastActivityLabel(activity: ActivityRecord): String {
+  val engine = activity.source?.label
+  return if (engine != null) {
+    "Last $engine activity: ${activity.summary}"
+  } else {
+    "Last activity: ${activity.summary}"
+  }
+}
+
+@Composable
+private fun LastActivityRow(
+  latestActivity: ActivityRecord,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(vertical = Dimens.ActionRowVerticalPadding),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = lastActivityLabel(latestActivity),
+      style = MaterialTheme.typography.bodyMedium,
+      color = if (latestActivity.hasError) {
+        MaterialTheme.colorScheme.error
+      } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+      },
+      maxLines = 3,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+    Spacer(modifier = Modifier.width(Dimens.IconLabelGap))
+    Icon(
+      imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

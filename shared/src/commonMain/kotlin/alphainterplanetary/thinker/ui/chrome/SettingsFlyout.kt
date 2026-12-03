@@ -46,6 +46,8 @@ internal fun SettingsFlyoutButton(
   chrome: AppChromeState,
   status: EngineStatus,
   modifier: Modifier = Modifier,
+  showManualChatHint: Boolean = false,
+  onDismissManualChatHint: () -> Unit = {},
 ) {
   var expanded by remember { mutableStateOf(false) }
   val phaseTheme by chrome.settings.phaseTheme.collectAsState()
@@ -80,16 +82,14 @@ internal fun SettingsFlyoutButton(
       onDismissRequest = { expanded = false },
     ) {
       // Intelligence, with the engine's capabilities rendered as the same pills
-      // the header shows rather than as three rows of prose. Title and pills are
-      // one tap target: they answer the same question, so splitting them into a
-      // status entry and a separate Intelligence row made the user read the same
-      // sentence twice and tap twice to reach the engine.
+      // the header shows rather than as three rows of prose. One tap target opens
+      // the engine picker sheet.
       IntelligenceFlyoutRow(
         status = status,
         engineLabel = status.label,
         onClick = {
           expanded = false
-          chrome.openSheet(ChromeSheet.Status)
+          chrome.openSheet(ChromeSheet.Intelligence)
         },
       )
       FlyoutRow(
@@ -118,14 +118,17 @@ internal fun SettingsFlyoutButton(
         },
       )
     }
+    if (showManualChatHint) {
+      ManualChatHint(onDismiss = onDismissManualChatHint)
+    }
   }
 }
 
 /**
  * The Intelligence item: the selected engine, the capability pills beneath it,
- * and one tap target for both — the status popup, which is where the detail and
- * the engine picker both live. It reuses [StatusPillRow], so the flyout cannot
- * drift from the header's rendering of the same three states.
+ * and one tap target that opens the engine picker sheet. It reuses
+ * [StatusPillRow], so the flyout cannot drift from the header's rendering of the
+ * same three states.
  */
 @Composable
 private fun IntelligenceFlyoutRow(

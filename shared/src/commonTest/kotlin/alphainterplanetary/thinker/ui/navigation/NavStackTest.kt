@@ -74,9 +74,9 @@ class NavStackTest {
     val stack = NavStack()
     stack.navigate(AppRoute.ProjectDetail("project-1"))
 
-    stack.openSheet(ChromeSheet.Status)
+    stack.openSheet(ChromeSheet.Intelligence)
 
-    assertEquals(ChromeSheet.Status, stack.sheet)
+    assertEquals(ChromeSheet.Intelligence, stack.sheet)
     assertEquals(AppRoute.ProjectDetail("project-1"), stack.route)
     assertFalse(stack.hasSheetBelow)
 
@@ -102,14 +102,14 @@ class NavStackTest {
   @Test
   fun `a sheet that replaced another sheet goes back to it`() {
     val stack = NavStack()
-    stack.openSheet(ChromeSheet.Status)
+    stack.openSheet(ChromeSheet.PhaseColors)
 
     stack.openSheet(ChromeSheet.Intelligence)
     assertEquals(ChromeSheet.Intelligence, stack.sheet)
     assertTrue(stack.hasSheetBelow)
 
     assertTrue(stack.goBack())
-    assertEquals(ChromeSheet.Status, stack.sheet)
+    assertEquals(ChromeSheet.PhaseColors, stack.sheet)
     assertFalse(stack.hasSheetBelow)
   }
 
@@ -129,11 +129,11 @@ class NavStackTest {
   fun `navigating to a screen drops the sheets above it`() {
     val stack = NavStack()
     stack.navigate(AppRoute.ProjectDetail("project-1"))
-    stack.openSheet(ChromeSheet.Status)
+    stack.openSheet(ChromeSheet.Intelligence)
 
-    // The Status sheet's last-activity row opens the log this way. The sheet
-    // belongs to the project screen underneath, so it goes with it rather than
-    // staying in history to pop back onto.
+    // A sheet's activity row can open the log this way. The sheet belongs to the
+    // project screen underneath, so it goes with it rather than staying in
+    // history to pop back onto.
     stack.navigate(AppRoute.ActivityLog)
 
     assertNull(stack.sheet)
@@ -172,7 +172,7 @@ class NavStackTest {
   fun `a reset to the list itself is just the list`() {
     val stack = NavStack()
     stack.navigate(AppRoute.ActivityLog)
-    stack.openSheet(ChromeSheet.Status)
+    stack.openSheet(ChromeSheet.Intelligence)
 
     stack.resetTo(AppRoute.ProjectList)
 
@@ -189,11 +189,11 @@ class NavStackTest {
       listOf(
         NavEntry.Screen(AppRoute.ProjectList),
         NavEntry.Screen(AppRoute.ProjectDetail("project-1")),
-        NavEntry.Sheet(ChromeSheet.Status),
+        NavEntry.Sheet(ChromeSheet.Intelligence),
       ).map { it.toKey() },
     )
 
-    assertEquals(ChromeSheet.Status, restored.sheet)
+    assertEquals(ChromeSheet.Intelligence, restored.sheet)
     assertEquals(AppRoute.ProjectDetail("project-1"), restored.route)
 
     assertTrue(restored.goBack())
@@ -212,7 +212,6 @@ class NavStackTest {
       NavEntry.Screen(AppRoute.TaskManager),
       NavEntry.Screen(AppRoute.Simulator),
       NavEntry.Screen(AppRoute.ManualChat),
-      NavEntry.Sheet(ChromeSheet.Status),
       NavEntry.Sheet(ChromeSheet.PhaseColors),
       NavEntry.Sheet(ChromeSheet.Intelligence),
       NavEntry.Sheet(ChromeSheet.Testing),
@@ -238,22 +237,6 @@ class NavStackTest {
     assertTrue(stack.goBack())
     assertNull(stack.sheet)
     assertEquals(AppRoute.ProjectDetail("project-1"), stack.route)
-  }
-
-  @Test
-  fun `the engine picker sits over the status sheet and back returns to it`() {
-    val stack = NavStack()
-    stack.openSheet(ChromeSheet.Status)
-
-    // The Status sheet's "Change engine…" row opens the picker over it, so the
-    // picker is a second entry rather than a replacement.
-    stack.openSheet(ChromeSheet.Intelligence)
-    assertEquals(ChromeSheet.Intelligence, stack.sheet)
-    assertTrue(stack.hasSheetBelow)
-
-    assertTrue(stack.goBack())
-    assertEquals(ChromeSheet.Status, stack.sheet)
-    assertFalse(stack.hasSheetBelow)
   }
 
   @Test
