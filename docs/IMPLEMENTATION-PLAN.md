@@ -12,11 +12,11 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 
 ### 5B. Project List & Project Editing
 - [x] project list -- if you return to project list after creating a project but before its title generates the title won't update on that screen.  going into project details shows the new title.  It should the correct progress indicator while underway, just no updates after completion.  **Done — background task writes in `ProjectRepository` now announce through `ProjectWrites`, so the list reloads when title/question generation persists changes.**
-- [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
 - [ ] **Project List: duplicate delete confirmation:** Deleting a project by swipe sometimes shows two confirmation dialogs; investigate and fix so only one confirmation appears.  You only get the second one if you indicate delete on the first.
 - [x] **Project list reload after sample generation:** The generator counts completed runs and the project list reloads in place on each one, so samples land in a list the user is already looking at.
-- [ ] **Project title length:** Revisit the 30-character project title limit; consider removing the hard limit and ellipsizing on one line where needed. `NEEDS-CLARIFICATION:` decide whether any max length remains for storage/export/display sanity.
+- [x] **Project title length:** Change the 30-character project title limit to 256; ellipsize on one line where needed. In the prompt string don't use specific character counts.
 - [ ] **Undoable project deletion (snackbar):** Extend the snackbar undo pattern to project deletion. Unlike question actions, Room cascade `DELETE` physically removes project/questions/answers — snapshot the full `Project` aggregate before deletion and re-insert on undo. Requires `ProjectListViewModel` to hold the snapshot and `ProjectListScreen` to gain its own `SnackbarHost`. Depends on the existing question-action undo snackbar infrastructure.
+- [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
 
 ### 5C. Project Detail & Question Workflow
 - [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.

@@ -40,6 +40,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import me.tatarka.inject.annotations.Inject
 
+const val TITLE_LIMIT = 256
+
 @AppScope
 class ProjectRepository @Inject constructor(
   private val storage: Storage,
@@ -93,7 +95,7 @@ class ProjectRepository @Inject constructor(
 
     val trimmedTitle = title.orEmpty().trim()
     val resolvedTitle = trimmedTitle.takeIf { it.isNotEmpty() }
-      ?.substring(0, trimmedTitle.length.coerceAtMost(30))
+      ?.substring(0, trimmedTitle.length.coerceAtMost(TITLE_LIMIT))
       .orEmpty()
 
     val roundId = randomUUID()
@@ -154,7 +156,7 @@ class ProjectRepository @Inject constructor(
         projectWrites.announce {
           storage.saveProject(
             reloaded.copy(
-              title = recommended.take(30),
+              title = recommended.take(TITLE_LIMIT),
               updatedAt = now(),
             )
           )

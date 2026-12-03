@@ -306,7 +306,7 @@ class KoogPlanningEngine(
 
     const val TitleSystemPrompt = "You are a project-planning assistant. Recommend a short, " +
       "memorable project title from the user's synopsis. Reply with only the title — no quotes, " +
-      "no explanation, no trailing period. Keep it under 60 characters."
+      "no explanation, no trailing period."
 
     const val QuestionsSystemPrompt = "You are a project-planning assistant. " +
       "The user provides the current planning phase and the interview history " +

@@ -61,15 +61,15 @@ class ProjectRepositoryTest {
   // ---------- createProject ----------
 
   @Test
-  fun `createProject with explicit title truncates to 30 chars`() = runTest {
+  fun `createProject with explicit title truncates to 256 chars`() = runTest {
     val generator = FakePlanningEngine()
     val repository = repo(generator = generator)
-    val longTitle = "x".repeat(50)
+    val longTitle = "x".repeat(300)
 
     val project = repository.createProject("My synopsis", title = longTitle)
     testScheduler.advanceUntilIdle()
 
-    assertEquals(longTitle.take(30), project.title)
+    assertEquals(longTitle.take(TITLE_LIMIT), project.title)
     assertEquals("My synopsis", project.synopsis)
     assertEquals("Draft", project.status)
   }

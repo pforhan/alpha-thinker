@@ -2,6 +2,7 @@ package alphainterplanetary.thinker.ui.components
 
 import alphainterplanetary.thinker.ProjectUpdateMode
 import alphainterplanetary.thinker.model.Project
+import alphainterplanetary.thinker.repository.TITLE_LIMIT
 import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,7 @@ fun EditProjectDialog(
   ProjectDialog(
     mode = ProjectDialogMode.Edit,
     title = title,
-    onTitleChange = { title = it.take(30) },
+    onTitleChange = { title = it.take(TITLE_LIMIT) },
     synopsis = synopsis,
     onSynopsisChange = { synopsis = it },
     updateMode = updateMode,
@@ -68,7 +69,7 @@ fun CreateProjectDialog(
   ProjectDialog(
     mode = ProjectDialogMode.Create,
     title = title,
-    onTitleChange = { title = it.take(30) },
+    onTitleChange = { title = it.take(TITLE_LIMIT) },
     synopsis = synopsis,
     onSynopsisChange = { synopsis = it },
     updateMode = ProjectUpdateMode.KEEP,
