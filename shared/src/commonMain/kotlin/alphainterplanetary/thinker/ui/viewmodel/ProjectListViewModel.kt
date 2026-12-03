@@ -102,15 +102,13 @@ class ProjectListViewModel(
     _createdProject.value = null
   }
 
-  fun deleteProject(id: String) {
-    vmScope.launch {
-      try {
-        repository.deleteProject(id)
-      } catch (e: Exception) {
-        _uiState.value = ProjectListUiState.Error(
-          "Failed to delete project: ${e.message ?: "Unknown error"}"
-        )
-      }
+  fun deleteProject(id: String): Job = vmScope.launch {
+    try {
+      repository.deleteProject(id)
+    } catch (e: Exception) {
+      _uiState.value = ProjectListUiState.Error(
+        "Failed to delete project: ${e.message ?: "Unknown error"}"
+      )
     }
   }
 

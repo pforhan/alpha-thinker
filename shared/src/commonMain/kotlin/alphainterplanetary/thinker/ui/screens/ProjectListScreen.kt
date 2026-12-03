@@ -165,9 +165,16 @@ fun ProjectListScreen(
             onCreateClick = { showCreateDialog = true },
             onExportProject = { projectToExport = it },
             onDeleteProject = { projectToDelete = it },
+            // Keep deletingId set while the delete runs so a still-dismissed card does not
+            // reset and re-trigger onDismiss. On failure the list stays visible, so clear the
+            // id to let a retry recompose cleanly; on success the item is removed.
             onDeleteConfirmed = { project ->
-              deletingId = null
-              viewModel.deleteProject(project.id)
+              scope.launch {
+                viewModel.deleteProject(project.id).join()
+                if (deletingId == project.id && uiState is ProjectListUiState.Error) {
+                  deletingId = null
+                }
+              }
             },
           )
         }
