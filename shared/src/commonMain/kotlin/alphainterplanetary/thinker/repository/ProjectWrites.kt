@@ -38,4 +38,15 @@ class ProjectWrites @Inject constructor() {
   fun announce() {
     _writes.tryEmit(Unit)
   }
+
+  /**
+   * Runs [block], announces the completed write on normal return, and returns the
+   * block's result. Use this around a project mutation so a caller cannot forget to
+   * announce; a block that throws does not announce.
+   */
+  inline fun <T> announce(block: () -> T): T {
+    val result = block()
+    announce()
+    return result
+  }
 }

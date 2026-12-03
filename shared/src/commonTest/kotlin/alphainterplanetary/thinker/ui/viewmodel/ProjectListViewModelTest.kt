@@ -43,6 +43,7 @@ class ProjectListViewModelTest {
       RecordingActivityLogger(),
       FakeExportFileStore(),
       EngineRepository(storage, scope),
+      projectWrites,
     )
     val vm = ProjectListViewModel(
       repository,
@@ -149,6 +150,43 @@ class ProjectListViewModelTest {
       assertTrue(
         vm.tasks.value.any { it.kind == TaskKind.TitleRecommendation && it.isFinished },
       )
+    }
+  }
+
+  @Test
+  fun `reloads projects when a title recommendation task finishes`() = runTest {
+    val stored = project("p1").copy(title = "")
+    val storage = FakeStorage(mutableMapOf(stored.id to stored))
+    val scope = CoroutineScope(coroutineContext)
+    val runner = TaskRunner(scope)
+    val projectWrites = ProjectWrites()
+    val repository = ProjectRepository(
+      storage,
+      PlanningEngineSelector { FakePlanningEngine().apply { recommendedTitle = "Generated" } },
+      runner,
+      RecordingActivityLogger(),
+      FakeExportFileStore(),
+      EngineRepository(storage, scope),
+      projectWrites,
+    )
+    val vm = ProjectListViewModel(repository, runner, projectWrites, CoroutineScope(coroutineContext))
+    try {
+      vm.loadProjects()
+      testScheduler.advanceUntilIdle()
+      assertEquals(
+        "",
+        (vm.uiState.value as ProjectListUiState.Success).projects.single().title,
+      )
+
+      repository.recommendTitle(stored.id)
+      testScheduler.advanceUntilIdle()
+
+      assertEquals(
+        "Generated",
+        (vm.uiState.value as ProjectListUiState.Success).projects.single().title,
+      )
+    } finally {
+      vm.close()
     }
   }
 

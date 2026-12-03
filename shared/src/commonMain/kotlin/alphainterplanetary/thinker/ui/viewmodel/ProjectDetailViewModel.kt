@@ -111,11 +111,10 @@ class ProjectDetailViewModel(
           }
         }
     }
-    // A write this screen did not make — the header flyout regenerating the
-    // sample projects, say — can replace the project under it. The screen has no
-    // other way to hear about it, so it would keep the copy it loaded until the
-    // user navigated away. [refresh] keeps whatever is on screen until the read
-    // lands, and is a no-op while no project is loaded.
+    // Any persisted project write — a background generation task landing its
+    // title/questions, a header-flyout tool, or a mutation from another screen —
+    // should reach this one. The bus is that signal: [refresh] re-reads without
+    // toggling Loading, and is a no-op while no project is loaded.
     vmScope.launch {
       projectWrites.writes.collect { refresh() }
     }
@@ -222,7 +221,6 @@ class ProjectDetailViewModel(
     vmScope.launch {
       try {
         repository.generateMoreQuestions(projectId, compaction)
-        loadProject(projectId)
       } catch (e: Exception) {
         _uiState.value = ProjectDetailUiState.Error(
           "Failed to generate more questions: ${e.message ?: "Unknown error"}"
@@ -264,7 +262,6 @@ class ProjectDetailViewModel(
     vmScope.launch {
       try {
         repository.advanceToPhase(projectId, phase, compaction)
-        loadProject(projectId)
       } catch (e: Exception) {
         _uiState.value = ProjectDetailUiState.Error(
           "Failed to advance phase: ${e.message ?: "Unknown error"}"
@@ -337,7 +334,6 @@ class ProjectDetailViewModel(
     vmScope.launch {
       try {
         repository.saveAnswer(projectId, questionId, text, completed, questionText)
-        loadProject(projectId)
       } catch (e: Exception) {
         _uiState.value = ProjectDetailUiState.Error(
           "Failed to save answer: ${e.message ?: "Unknown error"}"
@@ -426,7 +422,6 @@ class ProjectDetailViewModel(
     vmScope.launch {
       try {
         repository.restoreProject(pending.snapshot)
-        loadProject(pending.snapshot.id)
       } catch (e: Exception) {
         _uiState.value = ProjectDetailUiState.Error(
           "Failed to undo: ${e.message ?: "Unknown error"}"

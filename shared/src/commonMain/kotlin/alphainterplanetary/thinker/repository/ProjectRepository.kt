@@ -117,7 +117,7 @@ class ProjectRepository @Inject constructor(
       updatedAt = now,
     )
     // Save the initial version of the project, in case generation fails.
-    storage.saveProject(project)
+    projectWrites.announce { storage.saveProject(project) }
     if (resolvedTitle.isEmpty()) {
       enqueueTitleRecommendation(projectId)
     }
@@ -151,12 +151,14 @@ class ProjectRepository @Inject constructor(
       if (reloaded.title.isNotBlank()) return@enqueue
       val recommended = engine.recommendTitle(reloaded.synopsis, activityId = taskId)
       if (recommended.isNotBlank()) {
-        storage.saveProject(
-          reloaded.copy(
-            title = recommended.take(30),
-            updatedAt = now(),
+        projectWrites.announce {
+          storage.saveProject(
+            reloaded.copy(
+              title = recommended.take(30),
+              updatedAt = now(),
+            )
           )
-        )
+        }
       }
     }
   }
@@ -236,9 +238,11 @@ class ProjectRepository @Inject constructor(
         // failed write here must not replace it with a storage error.
         val detail = e.message?.takeIf { it.isNotBlank() } ?: e.toString()
         runCatching {
-          storage.saveProject(
-            reloaded.withRoundOutcome(round.id) { it.withFailed(detail) }.copy(updatedAt = now())
-          )
+          projectWrites.announce {
+            storage.saveProject(
+              reloaded.withRoundOutcome(round.id) { it.withFailed(detail) }.copy(updatedAt = now())
+            )
+          }
         }
         throw e
       }
@@ -249,29 +253,31 @@ class ProjectRepository @Inject constructor(
       // claiming more are available is a dead end, not a success, so the round
       // records why and the task fails instead of quietly landing nothing.
       val noNewQuestions = fresh.isEmpty() && !generated.done
-      storage.saveProject(
-        reloaded
-          .withRoundOutcome(round.id) { current ->
-            when {
-              // The engine's explicit stop condition wins even when it answered
-              // with questions, so the phase reads exhausted either way.
-              generated.done -> current.withExhausted()
-              noNewQuestions -> current.withFailed(NoNewQuestionsMessage)
-              else -> current.withMoreAvailable()
+      projectWrites.announce {
+        storage.saveProject(
+          reloaded
+            .withRoundOutcome(round.id) { current ->
+              when {
+                // The engine's explicit stop condition wins even when it answered
+                // with questions, so the phase reads exhausted either way.
+                generated.done -> current.withExhausted()
+                noNewQuestions -> current.withFailed(NoNewQuestionsMessage)
+                else -> current.withMoreAvailable()
+              }
             }
-          }
-          .copy(
-            questions = reloaded.questions + fresh,
-            updatedAt = now(),
-          )
-      )
+            .copy(
+              questions = reloaded.questions + fresh,
+              updatedAt = now(),
+            )
+        )
+      }
       if (noNewQuestions) throw PlanningEngine.AnalysisFailure(NoNewQuestionsMessage)
     }
   }
 
   suspend fun deleteProject(id: String) {
     deleteExportFilesForProject(id)
-    storage.deleteProject(id)
+    projectWrites.announce { storage.deleteProject(id) }
   }
 
   suspend fun getProject(id: String): Project? {
@@ -291,7 +297,7 @@ class ProjectRepository @Inject constructor(
    * [Storage] is responsible for putting it back together.
    */
   suspend fun restoreProject(project: Project) {
-    storage.saveProject(project)
+    projectWrites.announce { storage.saveProject(project) }
   }
 
   suspend fun updateProject(
@@ -320,7 +326,7 @@ class ProjectRepository @Inject constructor(
       questions = updatedQuestions,
       updatedAt = now
     )
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
 
@@ -329,7 +335,7 @@ class ProjectRepository @Inject constructor(
     val normalized = notes?.trim()?.takeIf { it.isNotBlank() }
     if (project.notes == normalized) return project
     val updatedProject = project.copy(notes = normalized, updatedAt = now())
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
 
@@ -411,7 +417,7 @@ class ProjectRepository @Inject constructor(
       updatedAt = now
     )
 
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
 
@@ -666,7 +672,7 @@ class ProjectRepository @Inject constructor(
       rounds = project.rounds + round,
       updatedAt = now,
     )
-    storage.saveProject(updated)
+    projectWrites.announce { storage.saveProject(updated) }
     val task = enqueueQuestionGeneration(project.id, round.id, compaction)
     if (awaitRound) taskRunner.await(task.id)
     return updated
@@ -732,7 +738,7 @@ class ProjectRepository @Inject constructor(
       rounds = completedRounds + round,
       updatedAt = now,
     )
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     val task = enqueueQuestionGeneration(project.id, round.id, compaction)
     if (awaitRound) taskRunner.await(task.id)
     return updatedProject
@@ -767,7 +773,7 @@ class ProjectRepository @Inject constructor(
       questions = updatedQuestions,
       updatedAt = now
     )
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
 
@@ -786,7 +792,7 @@ class ProjectRepository @Inject constructor(
       questions = updatedQuestions,
       updatedAt = now
     )
-    storage.saveProject(updatedProject)
+    projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
 

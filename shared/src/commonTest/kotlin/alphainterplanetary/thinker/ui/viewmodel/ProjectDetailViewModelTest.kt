@@ -61,6 +61,7 @@ class ProjectDetailViewModelTest {
       RecordingActivityLogger(),
       FakeExportFileStore(),
       EngineRepository(storage, scope),
+      projectWrites,
     )
     val vm = ProjectDetailViewModel(
       repository = repository,

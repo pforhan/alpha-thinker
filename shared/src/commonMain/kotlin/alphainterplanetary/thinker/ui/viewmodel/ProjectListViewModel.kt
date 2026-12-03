@@ -46,12 +46,10 @@ class ProjectListViewModel(
         _tasks.value = current
       }
     }
-    // Sample projects are generated from the header flyout, which is composed
-    // over every screen — so the run happens while this list is on screen and
-    // without this list having asked for it. The write bus is what says so, and
-    // the reload is the only way its projects reach the user. The bus is inert
-    // on subscribe, so collecting it here cannot race the screen's own first
-    // load.
+    // Any persisted project write — background title/question generation, sample
+    // project tools, imports, or deletes — should update the list. The write bus
+    // is that signal; it is inert on subscribe, so collecting it here cannot race
+    // the screen's own first load.
     vmScope.launch {
       projectWrites.writes.collect {
         reloadProjects()
@@ -69,7 +67,7 @@ class ProjectListViewModel(
    * lands. [loadProjects] is the one that goes back to [ProjectListUiState.Loading]
    * first, because a first read has nothing to show; a reload over a populated
    * list would only put a spinner between the user and projects they are
-  // looking at.
+   * looking at.
    */
   private fun reloadProjects() {
     vmScope.launch {
@@ -92,7 +90,6 @@ class ProjectListViewModel(
       try {
         val project = repository.createProject(synopsis, title)
         _createdProject.value = project
-        loadProjects()
       } catch (e: Exception) {
         _uiState.value = ProjectListUiState.Error(
           "Failed to create project: ${e.message ?: "Unknown error"}"
@@ -109,7 +106,6 @@ class ProjectListViewModel(
     vmScope.launch {
       try {
         repository.deleteProject(id)
-        loadProjects()
       } catch (e: Exception) {
         _uiState.value = ProjectListUiState.Error(
           "Failed to delete project: ${e.message ?: "Unknown error"}"
