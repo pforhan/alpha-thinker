@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.testutil
 
+import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.database.SettingsKey
 import alphainterplanetary.thinker.database.Storage
 import alphainterplanetary.thinker.engine.config.EngineInstance
@@ -38,7 +39,41 @@ class FakeStorage(
 
   override suspend fun getProject(id: String): Project? = projects[id]
 
-  override suspend fun getAllProjects(): List<Project> = projects.values.toList()
+  override suspend fun getAllProjects(filter: ProjectFilter): List<Project> =
+    projects.values.filter { project ->
+      when (filter) {
+        ProjectFilter.Active -> project.deletedAt == null
+        ProjectFilter.Deleted -> project.deletedAt != null
+        ProjectFilter.All -> true
+      }
+    }
+
+  override suspend fun hasDeletedProjects(): Boolean = projects.values.any { it.deletedAt != null }
+
+  override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
+    val current = projects[id] ?: return
+    if (current.deletedAt != null) return
+    projects[id] = current.copy(
+      deletedAt = kotlin.time.Instant.fromEpochMilliseconds(deletedAtEpochMs),
+      updatedAt = kotlin.time.Instant.fromEpochMilliseconds(deletedAtEpochMs),
+    )
+  }
+
+  override suspend fun softDeleteAllActive(deletedAtEpochMs: Long) {
+    val deletedAt = kotlin.time.Instant.fromEpochMilliseconds(deletedAtEpochMs)
+    projects.keys.toList().forEach { id ->
+      val current = projects[id] ?: return@forEach
+      if (current.deletedAt == null) {
+        projects[id] = current.copy(deletedAt = deletedAt, updatedAt = deletedAt)
+      }
+    }
+  }
+
+  override suspend fun restoreSoftDeletedProject(id: String) {
+    val current = projects[id] ?: return
+    if (current.deletedAt == null) return
+    projects[id] = current.copy(deletedAt = null, updatedAt = now())
+  }
 
   override suspend fun deleteProject(id: String) {
     projects.remove(id)

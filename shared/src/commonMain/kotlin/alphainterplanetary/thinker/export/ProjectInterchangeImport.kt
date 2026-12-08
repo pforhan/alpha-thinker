@@ -279,7 +279,11 @@ object ProjectInterchangeImport {
 
     val fatal = issues.any { it.severity == ImportIssueSeverity.Error }
     val importable = !fatal
-    val defaultAction = if (!importable) ImportProjectAction.Skip else ImportProjectAction.ImportAsNew
+    val defaultAction = when {
+      !importable -> ImportProjectAction.Skip
+      snapshot.deletedAtEpochMs != null -> ImportProjectAction.Skip
+      else -> ImportProjectAction.ImportAsNew
+    }
 
     val answerCount = snapshot.phases.sumOf { phase -> phase.questions.sumOf { it.answers.size } }
     val questionCount = snapshot.phases.sumOf { it.questions.size }
@@ -479,6 +483,7 @@ object ProjectInterchangeImport {
       createdAt = createdAt,
       updatedAt = updatedAt,
       notes = snapshot.notes,
+      deletedAt = null,
     )
   }
 

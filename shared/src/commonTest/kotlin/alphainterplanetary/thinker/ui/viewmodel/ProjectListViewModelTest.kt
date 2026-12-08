@@ -104,14 +104,14 @@ class ProjectListViewModelTest {
   }
 
   @Test
-  fun `deleteProject removes the project from the list`() = runTest {
+  fun `softDeleteProject removes the project from the active list`() = runTest {
     val stored = project("p1")
     withViewModel(FakeStorage(mutableMapOf(stored.id to stored))) { vm ->
       vm.loadProjects()
       testScheduler.advanceUntilIdle()
       assertEquals(1, (vm.uiState.value as ProjectListUiState.Success).projects.size)
 
-      vm.deleteProject(stored.id)
+      vm.softDeleteProject(stored.id)
       testScheduler.advanceUntilIdle()
 
       assertEquals(0, (vm.uiState.value as ProjectListUiState.Success).projects.size)
@@ -198,8 +198,22 @@ class ProjectListViewModelTest {
     override suspend fun getProject(id: String): Project =
       throw IllegalStateException("boom")
 
-    override suspend fun getAllProjects(): List<Project> =
+    override suspend fun getAllProjects(filter: alphainterplanetary.thinker.database.ProjectFilter): List<Project> =
       throw IllegalStateException("boom")
+
+    override suspend fun hasDeletedProjects(): Boolean = false
+
+    override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
+      throw IllegalStateException("boom")
+    }
+
+    override suspend fun softDeleteAllActive(deletedAtEpochMs: Long) {
+      throw IllegalStateException("boom")
+    }
+
+    override suspend fun restoreSoftDeletedProject(id: String) {
+      throw IllegalStateException("boom")
+    }
 
     override suspend fun deleteProject(id: String) {
       throw IllegalStateException("boom")

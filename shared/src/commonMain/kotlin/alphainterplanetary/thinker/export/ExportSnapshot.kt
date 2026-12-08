@@ -18,8 +18,9 @@ import kotlinx.serialization.Serializable
  *   unified in answers (active Draft/Answered is latest by createdAt). Deprecated
  *   draftText/draftUpdatedAtEpochMs kept as read-compat only (not populated on write).
  * - 4 (2026-12-02, _______): Added optional project notes.
+ * - 5 (2026-12-08, _______): Added deletedAtEpochMs for trashed-project round-tripping.
  */
-const val EXPORT_SNAPSHOT_SCHEMA_VERSION: Int = 4
+const val EXPORT_SNAPSHOT_SCHEMA_VERSION: Int = 5
 
 /**
  * Canonical, versioned snapshot of a project's export-relevant state at a known
@@ -62,6 +63,8 @@ data class ExportSnapshot(
   val rounds: List<ExportRoundSnapshot> = emptyList(),
   /** Free-form project notes; excluded from rendered output when null or blank. */
   val notes: String? = null,
+  /** When non-null, the project was in Trash at export time. */
+  val deletedAtEpochMs: Long? = null,
 ) {
   companion object {
     /** Builds a canonical snapshot of [project]'s current export-relevant state. */
@@ -106,6 +109,7 @@ data class ExportSnapshot(
         },
         rounds = project.rounds.map { it.toSnapshotRecord() },
         notes = project.notes,
+        deletedAtEpochMs = project.deletedAt?.toEpochMilliseconds(),
       )
     }
   }

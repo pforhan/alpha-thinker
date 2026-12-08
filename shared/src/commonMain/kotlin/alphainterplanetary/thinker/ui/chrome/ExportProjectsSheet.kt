@@ -38,19 +38,27 @@ import kotlinx.coroutines.launch
 internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
   val scope = rememberCoroutineScope()
   var projects by remember { mutableStateOf<List<Project>?>(null) }
+  var deletedProjects by remember { mutableStateOf<List<Project>>(emptyList()) }
   var loadError by remember { mutableStateOf<String?>(null) }
   var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+  var includeDeleted by remember { mutableStateOf(false) }
   var outputName by remember { mutableStateOf("projects-export") }
   var generating by remember { mutableStateOf(false) }
   var exportResult by remember { mutableStateOf<GlobalInterchangeExport?>(null) }
   var actionError by remember { mutableStateOf<String?>(null) }
   var actionMessage by remember { mutableStateOf<String?>(null) }
+  var showDeletedSection by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
-    runCatching { chrome.projects.getAllProjects() }
-      .onSuccess { list ->
-        projects = list
-        selectedIds = list.map { it.id }.toSet()
+    runCatching {
+      val active = chrome.projects.getAllProjects()
+      val deleted = chrome.projects.getAllProjects(alphainterplanetary.thinker.database.ProjectFilter.Deleted)
+      active to deleted
+    }
+      .onSuccess { (active, deleted) ->
+        projects = active
+        deletedProjects = deleted
+        selectedIds = active.map { it.id }.toSet()
       }
       .onFailure { e -> loadError = e.message ?: "Failed to load projects" }
   }
@@ -161,11 +169,12 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          TextButton(onClick = { selectedIds = loaded.map { it.id }.toSet() }) { Text("Select all") }
-          TextButton(onClick = { selectedIds = emptySet() }) { Text("Select none") }
+          TextButton(onClick = { selectedIds = selectedIds + loaded.map { it.id }.toSet() }) { Text("Select all") }
+          TextButton(onClick = { selectedIds = selectedIds - loaded.map { it.id }.toSet() }) { Text("Select none") }
           Spacer(modifier = Modifier.weight(1f))
+          val totalSelectable = loaded.size + if (includeDeleted) deletedProjects.size else 0
           Text(
-            text = "${selectedIds.size}/${loaded.size} selected",
+            text = "${selectedIds.intersect((loaded + if (includeDeleted) deletedProjects else emptyList()).map { it.id }.toSet()).size}/$totalSelectable selected",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -180,6 +189,34 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           modifier = Modifier.fillMaxWidth(),
         )
 
+        if (deletedProjects.isNotEmpty()) {
+          Row(
+            modifier = Modifier.fillMaxWidth().clickable {
+              includeDeleted = !includeDeleted
+              if (!includeDeleted) {
+                val deletedIds = deletedProjects.map { it.id }.toSet()
+                selectedIds = selectedIds - deletedIds
+                showDeletedSection = false
+              }
+            }.padding(vertical = Dimens.TightGap),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Checkbox(
+              checked = includeDeleted,
+              onCheckedChange = { checked ->
+                includeDeleted = checked
+                if (!checked) {
+                  val deletedIds = deletedProjects.map { it.id }.toSet()
+                  selectedIds = selectedIds - deletedIds
+                  showDeletedSection = false
+                }
+              },
+            )
+            Spacer(modifier = Modifier.width(Dimens.TightGap))
+            Text("Include trashed projects", style = MaterialTheme.typography.bodyMedium)
+          }
+        }
+
         HorizontalDivider()
 
         loaded.forEach { project ->
@@ -192,19 +229,46 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           )
         }
 
+        if (includeDeleted && deletedProjects.isNotEmpty()) {
+          HorizontalDivider()
+          TextButton(onClick = { showDeletedSection = !showDeletedSection }) {
+            Text(if (showDeletedSection) "Hide trashed projects (${deletedProjects.size})" else "Show trashed projects (${deletedProjects.size})")
+          }
+          if (showDeletedSection) {
+            Text(
+              text = "Trashed projects are not selected by default.",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            deletedProjects.forEach { project ->
+              ProjectSelectRow(
+                project = project,
+                selected = project.id in selectedIds,
+                onToggle = {
+                  selectedIds = if (project.id in selectedIds) selectedIds - project.id else selectedIds + project.id
+                },
+                labelSuffix = " (Trash)",
+              )
+            }
+          }
+        }
+
         actionError?.let {
           Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
 
         Spacer(modifier = Modifier.height(Dimens.ContentGap))
+        val exportIds = (loaded + if (includeDeleted) deletedProjects else emptyList())
+          .filter { it.id in selectedIds }
+          .map { it.id }
         Button(
           onClick = {
-            if (selectedIds.isEmpty() || generating) return@Button
+            if (exportIds.isEmpty() || generating) return@Button
             generating = true
             actionError = null
             scope.launch {
               val result = chrome.exports.generateGlobalInterchangeExport(
-                projectIds = loaded.filter { it.id in selectedIds }.map { it.id },
+                projectIds = exportIds,
                 outputName = outputName.trim().ifBlank { "projects-export" },
               )
               generating = false
@@ -212,7 +276,7 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
                 .onFailure { actionError = it.message ?: "Export failed" }
             }
           },
-          enabled = selectedIds.isNotEmpty() && !generating,
+          enabled = exportIds.isNotEmpty() && !generating,
           modifier = Modifier.fillMaxWidth(),
         ) {
           if (generating) {
@@ -222,7 +286,7 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
             )
             Text("Preparing export…")
           } else {
-            Text("Export ${selectedIds.size} project${if (selectedIds.size == 1) "" else "s"}")
+            Text("Export ${exportIds.size} project${if (exportIds.size == 1) "" else "s"}")
           }
         }
       }
@@ -235,6 +299,7 @@ private fun ProjectSelectRow(
   project: Project,
   selected: Boolean,
   onToggle: () -> Unit,
+  labelSuffix: String = "",
 ) {
   Row(
     modifier = Modifier
@@ -247,7 +312,7 @@ private fun ProjectSelectRow(
     Spacer(modifier = Modifier.width(Dimens.TightGap))
     Column(modifier = Modifier.weight(1f)) {
       Text(
-        text = project.title.ifBlank { "(Untitled project)" },
+        text = project.title.ifBlank { "(Untitled project)" } + labelSuffix,
         style = MaterialTheme.typography.bodyLarge,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

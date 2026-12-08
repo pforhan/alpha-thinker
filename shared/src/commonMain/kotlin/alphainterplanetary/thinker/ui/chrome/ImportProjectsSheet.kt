@@ -227,6 +227,7 @@ private fun PreviewContent(
   onError: (String?) -> Unit,
 ) {
   val hasImportableSelection = candidates.any { it.candidate.action != ImportProjectAction.Skip && it.candidate.isImportable }
+  var showTrashed by remember { mutableStateOf(false) }
 
   analyses.forEach { analysis ->
     Text(
@@ -246,6 +247,11 @@ private fun PreviewContent(
   }
 
   if (candidates.isNotEmpty()) {
+    val activeCandidates = candidates.mapIndexed { index, editable -> index to editable }
+      .filter { (_, editable) -> editable.candidate.snapshot.deletedAtEpochMs == null }
+    val trashedCandidates = candidates.mapIndexed { index, editable -> index to editable }
+      .filter { (_, editable) -> editable.candidate.snapshot.deletedAtEpochMs != null }
+
     HorizontalDivider()
     Text(
       text = "Projects to import",
@@ -257,7 +263,7 @@ private fun PreviewContent(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
-    candidates.forEachIndexed { listIndex, editable ->
+    activeCandidates.forEach { (listIndex, editable) ->
       CandidateCard(
         sourceFile = editable.sourceFile,
         candidate = editable.candidate,
@@ -270,6 +276,35 @@ private fun PreviewContent(
           onUpdateCandidates(updated)
         },
       )
+    }
+
+    if (trashedCandidates.isNotEmpty()) {
+      HorizontalDivider()
+      TextButton(onClick = { showTrashed = !showTrashed }) {
+        Text(if (showTrashed) "Hide trashed projects (${trashedCandidates.size})" else "Show trashed projects (${trashedCandidates.size})")
+      }
+      if (showTrashed) {
+        Text(
+          text = "Trashed projects are not selected by default and are shown separately.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        trashedCandidates.forEach { (listIndex, editable) ->
+          CandidateCard(
+            sourceFile = editable.sourceFile,
+            candidate = editable.candidate,
+            showSource = analyses.size > 1,
+            trashed = true,
+            onActionChange = { action ->
+              onError(null)
+              val updated = candidates.toMutableList().also { list ->
+                list[listIndex] = editable.copy(candidate = editable.candidate.copy(action = action))
+              }
+              onUpdateCandidates(updated)
+            },
+          )
+        }
+      }
     }
   } else {
     Text(
@@ -307,6 +342,7 @@ private fun CandidateCard(
   candidate: ImportProjectCandidate,
   showSource: Boolean,
   onActionChange: (ImportProjectAction) -> Unit,
+  trashed: Boolean = false,
 ) {
   Card(
     modifier = Modifier.fillMaxWidth(),
@@ -317,6 +353,13 @@ private fun CandidateCard(
       verticalArrangement = Arrangement.spacedBy(Dimens.TightGap),
     ) {
       val snapshot = candidate.snapshot
+      if (trashed) {
+        Text(
+          text = "Trashed project",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       Text(
         text = snapshot.title.ifBlank { snapshot.synopsis.ifBlank { "(Untitled project)" } },
         style = MaterialTheme.typography.titleSmall,
