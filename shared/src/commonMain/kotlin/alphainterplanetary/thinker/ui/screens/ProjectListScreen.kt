@@ -170,7 +170,7 @@ fun ProjectListScreen(
             // id to let a retry recompose cleanly; on success the item is removed.
             onDeleteConfirmed = { project ->
               scope.launch {
-                viewModel.deleteProject(project.id).join()
+                viewModel.softDeleteProject(project.id).join()
                 if (deletingId == project.id && uiState is ProjectListUiState.Error) {
                   deletingId = null
                 }

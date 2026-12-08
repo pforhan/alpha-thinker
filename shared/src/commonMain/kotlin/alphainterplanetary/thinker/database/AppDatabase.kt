@@ -23,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
     ExportArtifactEntity::class,
     PhaseSummaryCacheEntity::class,
   ],
-  version = 21,
+  version = 22,
   exportSchema = false
 )
 @ConstructedBy(AppDatabaseConstructor::class)

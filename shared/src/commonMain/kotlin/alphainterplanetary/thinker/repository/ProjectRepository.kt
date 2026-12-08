@@ -4,6 +4,7 @@ import alphainterplanetary.thinker.ProjectUpdateMode
 import alphainterplanetary.thinker.activitylog.ActivityLogger
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.database.Storage
 import alphainterplanetary.thinker.di.AppScope
 import alphainterplanetary.thinker.engine.core.CachedPhaseSummary
@@ -277,7 +278,21 @@ class ProjectRepository @Inject constructor(
     }
   }
 
-  suspend fun deleteProject(id: String) {
+  /** Moves a project to Trash. Cancels any in-progress tasks for it. */
+  suspend fun softDeleteProject(id: String) {
+    taskRunner.cancelForProject(id)
+    val deletedAt = now().toEpochMilliseconds()
+    projectWrites.announce { storage.softDeleteProject(id, deletedAt) }
+  }
+
+  /** Restores a trashed project to the active list. */
+  suspend fun restoreSoftDeletedProject(id: String) {
+    projectWrites.announce { storage.restoreSoftDeletedProject(id) }
+  }
+
+  /** Permanently removes a project and its export files. */
+  suspend fun permanentlyDeleteProject(id: String) {
+    taskRunner.cancelForProject(id)
     deleteExportFilesForProject(id)
     projectWrites.announce { storage.deleteProject(id) }
   }
@@ -286,9 +301,11 @@ class ProjectRepository @Inject constructor(
     return storage.getProject(id)
   }
 
-  suspend fun getAllProjects(): List<Project> {
-    return storage.getAllProjects()
+  suspend fun getAllProjects(filter: ProjectFilter = ProjectFilter.Active): List<Project> {
+    return storage.getAllProjects(filter)
   }
+
+  suspend fun hasDeletedProjects(): Boolean = storage.hasDeletedProjects()
 
   suspend fun saveQuestionOrder(projectId: String, order: List<String>) {
     storage.saveQuestionOrder(projectId, order)
@@ -803,9 +820,20 @@ class ProjectRepository @Inject constructor(
       question.copy(text = edited)
     } ?: question
 
-  suspend fun deleteAllProjects() {
-    storage.getAllProjects().forEach { deleteExportFilesForProject(it.id) }
-    storage.deleteAllProjects()
+  /** Moves all active projects to Trash. */
+  suspend fun softDeleteAllActiveProjects() {
+    val active = storage.getAllProjects(ProjectFilter.Active)
+    active.forEach { taskRunner.cancelForProject(it.id) }
+    val deletedAt = now().toEpochMilliseconds()
+    projectWrites.announce { storage.softDeleteAllActive(deletedAt) }
+  }
+
+  suspend fun permanentlyDeleteProjects(ids: List<String>) {
+    ids.forEach { id ->
+      taskRunner.cancelForProject(id)
+      deleteExportFilesForProject(id)
+      storage.deleteProject(id)
+    }
     projectWrites.announce()
   }
 

@@ -38,6 +38,7 @@ fun Project.toEntity() = ProjectEntity(
   updatedAt = updatedAt.toEpochMilliseconds(),
   status = status,
   notes = notes,
+  deletedAt = deletedAt?.toEpochMilliseconds(),
 )
 
 fun Question.toEntity(projectId: String, index: Int) = QuestionEntity(
@@ -99,6 +100,7 @@ fun ProjectWithQuestions.toModel(
       createdAt = Instant.fromEpochMilliseconds(project.createdAt),
       updatedAt = Instant.fromEpochMilliseconds(project.updatedAt),
       notes = project.notes,
+      deletedAt = project.deletedAt?.let { Instant.fromEpochMilliseconds(it) },
     )
   }
 

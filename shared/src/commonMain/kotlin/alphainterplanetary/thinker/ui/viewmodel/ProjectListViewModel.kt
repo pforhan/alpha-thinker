@@ -102,9 +102,9 @@ class ProjectListViewModel(
     _createdProject.value = null
   }
 
-  fun deleteProject(id: String): Job = vmScope.launch {
+  fun softDeleteProject(id: String): Job = vmScope.launch {
     try {
-      repository.deleteProject(id)
+      repository.softDeleteProject(id)
     } catch (e: Exception) {
       _uiState.value = ProjectListUiState.Error(
         "Failed to delete project: ${e.message ?: "Unknown error"}"

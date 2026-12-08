@@ -17,6 +17,8 @@ data class Project(
   val updatedAt: Instant,
   /** Free-form project notes. Not used in generation, but can be included in exports. */
   val notes: String? = null,
+  /** When non-null, the project is in Trash (soft-deleted) and hidden from normal reads. */
+  val deletedAt: Instant? = null,
 ) {
   companion object {
     /** How many next-phase options the empty state surfaces at most. */

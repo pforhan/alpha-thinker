@@ -10,6 +10,13 @@ import alphainterplanetary.thinker.model.ExportArtifact
 import alphainterplanetary.thinker.model.Project
 import kotlinx.coroutines.flow.Flow
 
+/** Which projects a list/read should include. */
+enum class ProjectFilter {
+  Active,
+  Deleted,
+  All,
+}
+
 /**
  * Well-known app-wide setting keys. The durable [storageKey] string is what's
  * persisted in the settings table, so renames are safe.
@@ -44,7 +51,11 @@ enum class SettingsKey(val storageKey: String) {
 interface Storage {
   suspend fun saveProject(project: Project)
   suspend fun getProject(id: String): Project?
-  suspend fun getAllProjects(): List<Project>
+  suspend fun getAllProjects(filter: ProjectFilter = ProjectFilter.Active): List<Project>
+  suspend fun hasDeletedProjects(): Boolean
+  suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long)
+  suspend fun softDeleteAllActive(deletedAtEpochMs: Long)
+  suspend fun restoreSoftDeletedProject(id: String)
   suspend fun deleteProject(id: String)
   suspend fun deleteAllProjects()
   suspend fun saveQuestionOrder(projectId: String, order: List<String>)

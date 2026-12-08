@@ -136,8 +136,8 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
           onClick = {
             confirmingDeleteAll = false
             scope.launch {
-              chrome.projects.deleteAllProjects()
-              chrome.showMessage("Deleted all projects.")
+              chrome.projects.softDeleteAllActiveProjects()
+              chrome.showMessage("Moved all projects to Trash.")
             }
           },
           colors = ButtonDefaults.textButtonColors(

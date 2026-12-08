@@ -85,15 +85,36 @@ class RoomStorage @Inject constructor(private val database: AppDatabase) : Stora
     )
   }
 
-  override suspend fun getAllProjects(): List<Project> =
-    database.projectDao().getAllProjectsWithQuestions().let { rows ->
+  override suspend fun getAllProjects(filter: ProjectFilter): List<Project> {
+    val rows = when (filter) {
+      ProjectFilter.Active -> database.projectDao().getActiveProjectsWithQuestions()
+      ProjectFilter.Deleted -> database.projectDao().getDeletedProjectsWithQuestions()
+      ProjectFilter.All -> database.projectDao().getAllProjectsWithQuestions()
+    }
+    return rows.let { projectRows ->
       val answers = database.answerDao()
-        .getAnswersForQuestions(rows.flatMap { row -> row.questions.map { it.id } })
+        .getAnswersForQuestions(projectRows.flatMap { row -> row.questions.map { it.id } })
       val roundsByProject = database.roundDao().getAllRounds().groupBy { it.projectId }
-      return rows.map { row ->
+      projectRows.map { row ->
         row.toModel(answers, roundsByProject[row.project.id].orEmpty())
       }
     }
+  }
+
+  override suspend fun hasDeletedProjects(): Boolean =
+    database.projectDao().hasDeletedProjects()
+
+  override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
+    database.projectDao().softDeleteProject(id, deletedAtEpochMs)
+  }
+
+  override suspend fun softDeleteAllActive(deletedAtEpochMs: Long) {
+    database.projectDao().softDeleteAllActive(deletedAtEpochMs)
+  }
+
+  override suspend fun restoreSoftDeletedProject(id: String) {
+    database.projectDao().restoreSoftDeletedProject(id, now().toEpochMilliseconds())
+  }
 
   override suspend fun deleteProject(id: String) {
     database.projectDao().deleteProject(id)

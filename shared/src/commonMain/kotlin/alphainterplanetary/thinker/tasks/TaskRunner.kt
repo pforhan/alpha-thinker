@@ -125,6 +125,13 @@ class TaskRunner(
     }
   }
 
+  /** Cancels every queued or running task for [projectId]. */
+  fun cancelForProject(projectId: String) {
+    _tasks.value
+      .filter { it.projectId == projectId && !it.isFinished }
+      .forEach { cancel(it.id) }
+  }
+
   /** Live tasks for one project, in insertion order. */
   fun tasksFor(projectId: String): Flow<List<GenerationTask>> =
     _tasks.map { list -> list.filter { it.projectId == projectId } }
