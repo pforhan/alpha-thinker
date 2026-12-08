@@ -103,7 +103,7 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
           color = MaterialTheme.colorScheme.error,
         )
         Text(
-          text = "Permanently delete every project. This cannot be undone.",
+          text = "Move every project to Trash. You can restore projects from Trash or delete them there permanently.",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -115,7 +115,7 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
             contentColor = MaterialTheme.colorScheme.onError,
           ),
         ) {
-          Text("Delete all projects")
+          Text("Move all projects to Trash")
         }
       }
     }
@@ -124,10 +124,10 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
   if (confirmingDeleteAll) {
     AlertDialog(
       onDismissRequest = { confirmingDeleteAll = false },
-      title = { Text("Delete all projects?") },
+      title = { Text("Move all projects to Trash?") },
       text = {
         Text(
-          "This permanently deletes every project and cannot be undone. " +
+          "This moves every project to Trash. You can restore them later, or delete them permanently from Trash. " +
             "Export projects first if you want to keep a copy.",
         )
       },
@@ -144,7 +144,7 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
             contentColor = MaterialTheme.colorScheme.error,
           ),
         ) {
-          Text("Delete all")
+          Text("Move to Trash")
         }
       },
       dismissButton = {
