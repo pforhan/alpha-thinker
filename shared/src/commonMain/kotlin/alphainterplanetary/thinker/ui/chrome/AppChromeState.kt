@@ -148,9 +148,11 @@ class AppChromeState internal constructor(
     text: String,
     actionLabel: String? = null,
     duration: SnackbarDuration = SnackbarDuration.Short,
+    withDismissAction: Boolean = false,
   ): SnackbarResult = snackbarHostState.showSnackbar(
     message = text,
     actionLabel = actionLabel,
+    withDismissAction = withDismissAction,
     duration = duration,
   )
 }

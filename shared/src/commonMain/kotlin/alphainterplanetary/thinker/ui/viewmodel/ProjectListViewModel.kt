@@ -112,6 +112,16 @@ class ProjectListViewModel(
     }
   }
 
+  fun restoreSoftDeletedProject(id: String): Job = vmScope.launch {
+    try {
+      repository.restoreSoftDeletedProject(id)
+    } catch (e: Exception) {
+      _uiState.value = ProjectListUiState.Error(
+        "Failed to restore project: ${e.message ?: "Unknown error"}"
+      )
+    }
+  }
+
   fun close() {
     vmJob.cancel()
   }

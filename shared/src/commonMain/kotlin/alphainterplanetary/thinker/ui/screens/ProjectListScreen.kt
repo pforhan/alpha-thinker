@@ -79,10 +79,8 @@ fun ProjectListScreen(
   onProjectCreated: (Project) -> Unit,
 ) {
   var showCreateDialog by remember { mutableStateOf(false) }
-  var projectToDelete by remember { mutableStateOf<Project?>(null) }
   var projectToExport by remember { mutableStateOf<Project?>(null) }
   var projectForExportLibrary by remember { mutableStateOf<Project?>(null) }
-  var deletingId by remember { mutableStateOf<String?>(null) }
   val scope = rememberCoroutineScope()
   val exportLibraryProjectId = projectForExportLibrary?.id
   val exportLibraryExports by if (exportLibraryProjectId != null) {
@@ -159,22 +157,24 @@ fun ProjectListScreen(
             activeTasksByProject = activeTasksByProject,
             problemsByProject = problemsByProject,
             onOpenEngineStatus = { chrome.openSheet(ChromeSheet.Intelligence) },
-            pendingDeletionId = projectToDelete?.id,
-            deletingId = deletingId,
             onProjectClick = onProjectClick,
             onCreateClick = { showCreateDialog = true },
             onExportProject = { projectToExport = it },
-            onDeleteProject = { projectToDelete = it },
-            // Keep deletingId set while the delete runs so a still-dismissed card does not
-            // reset and re-trigger onDismiss. On failure the list stays visible, so clear the
-            // id to let a retry recompose cleanly; on success the item is removed.
-            onDeleteConfirmed = { project ->
+            onDeleteProject = { project ->
               scope.launch {
                 viewModel.softDeleteProject(project.id).join()
-                if (deletingId == project.id && uiState is ProjectListUiState.Error) {
-                  deletingId = null
+                if (uiState is ProjectListUiState.Error) return@launch
+                val result = chrome.showMessage(
+                  text = "\"${project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel }}\" moved to Trash.",
+                  actionLabel = "Undo",
+                  withDismissAction = true,
+                  duration = androidx.compose.material3.SnackbarDuration.Indefinite,
+                )
+                if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                  viewModel.restoreSoftDeletedProject(project.id)
                 }
               }
+              Unit
             },
           )
         }
@@ -198,19 +198,6 @@ fun ProjectListScreen(
         }
         showCreateDialog = false
       }
-    )
-  }
-
-  projectToDelete?.let { project ->
-    ConfirmDeleteProjectDialog(
-      project = project,
-      onDismiss = { projectToDelete = null },
-      // Confirm: hand the id to its list item, which then decides whether to
-      // animate the swipe-out (trash-icon path) or delete immediately (swipe path).
-      onConfirm = {
-        projectToDelete = null
-        deletingId = project.id
-      },
     )
   }
 
@@ -288,64 +275,27 @@ private fun ProjectListItem(
   /** The generation failure to mark, or null when there is nothing to act on. */
   problem: GenerationProblemKind?,
   onOpenEngineStatus: () -> Unit,
-  pendingDeletionId: String?,
-  deletingId: String?,
   onClick: () -> Unit,
   onExport: () -> Unit,
   onDelete: () -> Unit,
-  onDeleteConfirmed: (Project) -> Unit,
 ) {
   val dismissState = rememberSwipeToDismissBoxState()
   val scope = rememberCoroutineScope()
 
-  // Gesture-initiated deletes leave the card swiped out while the dialog is open.
-  // When the dialog closes without confirming, slide the card back into place.
-  LaunchedEffect(pendingDeletionId, deletingId) {
-    if (deletingId != project.id &&
-      pendingDeletionId == null &&
-      dismissState.settledValue != SwipeToDismissBoxValue.Settled
-    ) {
-      dismissState.reset()
-    }
-  }
-
-  // Confirm-initiated: delete the card now that the dialog was accepted. If the
-  // card is still settled (delete was triggered by the trash icon, so nothing has
-  // swiped yet) animate it out first; if a swipe already dismissed it, the
-  // animation already happened, so delete immediately from the swiped-out position.
-  LaunchedEffect(deletingId) {
-    if (deletingId == project.id) {
-      if (dismissState.settledValue == SwipeToDismissBoxValue.Settled) {
-        dismissState.dismiss(SwipeToDismissBoxValue.EndToStart)
-      }
-      onDeleteConfirmed(project)
-    }
-  }
-
-  // Gesture path: a full swipe-left counts as the delete gesture itself, so show
-  // the dialog and keep the card held out. Guarded so the programmatic dismiss
-  // used by the trash-icon path doesn't re-open the dialog on its way out.
-  val handleDeleteSwipe = {
-    if (deletingId != project.id) {
-      onDelete()
-    }
-  }
-  // Swipe-right exports: open the shared export flow and return the card to place.
-  val handleExportSwipe = {
-    if (deletingId != project.id) {
-      onExport()
-      scope.launch { dismissState.reset() }
-    }
+  val handleExportSwipe: () -> Unit = {
+    onExport()
+    scope.launch { dismissState.reset() }
+    Unit
   }
 
   val exportAction = SwipeAction("Export", Icons.Default.IosShare, SwipeActionStyle.AskLater)
-  val deleteAction = SwipeAction("Delete", Icons.Default.Delete, SwipeActionStyle.Delete)
+  val deleteAction = SwipeAction("Trash", Icons.Default.Delete, SwipeActionStyle.Delete)
   SwipeableFrame(
     state = dismissState,
     startAction = exportAction,
     endAction = deleteAction,
     onSwipeStart = handleExportSwipe,
-    onSwipeEnd = handleDeleteSwipe,
+    onSwipeEnd = onDelete,
     settleAfterDismiss = false,
   ) {
     PhaseCard(phase = project.currentPhase, onClick = onClick) {
@@ -395,10 +345,8 @@ private fun ProjectListItem(
           IconButton(onClick = onExport) {
             Icon(Icons.Default.IosShare, contentDescription = "Export project")
           }
-          // Tap path: no swipe here — just open the confirmation; the card is
-          // animated out after the dialog is accepted (see the deletingId effect).
           IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete project")
+            Icon(Icons.Default.Delete, contentDescription = "Move project to Trash")
           }
         }
       }
@@ -412,14 +360,11 @@ private fun ProjectListSuccess(
   activeTasksByProject: Map<String, List<GenerationTask>>,
   /** Per-project generation failures, absent where the project is fine. */
   problemsByProject: Map<String, GenerationProblemKind?>,
-  pendingDeletionId: String?,
-  deletingId: String?,
   onProjectClick: (Project) -> Unit,
   onOpenEngineStatus: () -> Unit,
   onCreateClick: () -> Unit,
   onExportProject: (Project) -> Unit,
   onDeleteProject: (Project) -> Unit,
-  onDeleteConfirmed: (Project) -> Unit,
 ) {
   if (projects.isEmpty()) {
     EmptyState(
@@ -438,12 +383,9 @@ private fun ProjectListSuccess(
           activeTasks = activeTasksByProject[project.id].orEmpty(),
           problem = problemsByProject[project.id],
           onOpenEngineStatus = onOpenEngineStatus,
-          pendingDeletionId = pendingDeletionId,
-          deletingId = deletingId,
           onClick = { onProjectClick(project) },
           onExport = { onExportProject(project) },
           onDelete = { onDeleteProject(project) },
-          onDeleteConfirmed = onDeleteConfirmed,
         )
       }
     }
@@ -489,39 +431,6 @@ private fun GenerationProblemChip(kind: GenerationProblemKind, onClick: () -> Un
       overflow = TextOverflow.Ellipsis,
     )
   }
-}
-
-@Composable
-private fun ConfirmDeleteProjectDialog(
-  project: Project,
-  onDismiss: () -> Unit,
-  onConfirm: () -> Unit,
-) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Delete project?") },
-    text = {
-      Column {
-        Text(
-          text = project.title.normalizeWhitespace(),
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(Dimens.ContentGap))
-        Text("This action cannot be undone.")
-      }
-    },
-    confirmButton = {
-      TextButton(onClick = onConfirm) {
-        Text("Delete")
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text("Cancel")
-      }
-    },
-  )
 }
 
 @Composable
