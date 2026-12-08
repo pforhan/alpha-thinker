@@ -20,6 +20,7 @@ import alphainterplanetary.thinker.ui.components.SwipeActionStyle
 import alphainterplanetary.thinker.ui.components.SwipeableFrame
 import alphainterplanetary.thinker.ui.components.activeTaskSummary
 import alphainterplanetary.thinker.ui.components.generationProblemKind
+import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
 import alphainterplanetary.thinker.ui.theme.Dimens
@@ -45,7 +46,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -81,6 +85,7 @@ fun ProjectListScreen(
   var showCreateDialog by remember { mutableStateOf(false) }
   var projectToExport by remember { mutableStateOf<Project?>(null) }
   var projectForExportLibrary by remember { mutableStateOf<Project?>(null) }
+  var projectIdsToDeletePermanently by remember { mutableStateOf<List<String>>(emptyList()) }
   val scope = rememberCoroutineScope()
   val exportLibraryProjectId = projectForExportLibrary?.id
   val exportLibraryExports by if (exportLibraryProjectId != null) {
@@ -112,6 +117,9 @@ fun ProjectListScreen(
   val uiState by viewModel.uiState.collectAsState()
   val createdProject by viewModel.createdProject.collectAsState()
   val tasks by viewModel.tasks.collectAsState()
+  val filter by viewModel.filter.collectAsState()
+  val hasDeletedProjects by viewModel.hasDeletedProjects.collectAsState()
+  var selectedTrashIds by remember { mutableStateOf(setOf<String>()) }
   val activeTasksByProject = remember(tasks) {
     tasks.filter { it.isActive }.groupBy { it.projectId }
   }
@@ -136,6 +144,16 @@ fun ProjectListScreen(
     }
   }
 
+  LaunchedEffect(filter) {
+    selectedTrashIds = emptySet()
+  }
+
+  LaunchedEffect(hasDeletedProjects, filter) {
+    if (!hasDeletedProjects && filter == ProjectFilter.Deleted) {
+      viewModel.setFilter(ProjectFilter.Active)
+    }
+  }
+
   AppScaffold(
     title = { Text("Alpha Thinker") },
     chrome = chrome,
@@ -152,10 +170,39 @@ fun ProjectListScreen(
         }
 
         is ProjectListUiState.Success -> {
+          val visibleIds = ui.projects.map { it.id }.toSet()
+          val selectedVisibleIds = selectedTrashIds intersect visibleIds
           ProjectListSuccess(
             projects = ui.projects,
             activeTasksByProject = activeTasksByProject,
             problemsByProject = problemsByProject,
+            filter = filter,
+            showTrashFilter = hasDeletedProjects || filter == ProjectFilter.Deleted,
+            selectedIds = selectedVisibleIds,
+            onFilterChange = { selected ->
+              selectedTrashIds = emptySet()
+              viewModel.setFilter(selected)
+            },
+            onToggleSelected = { id ->
+              selectedTrashIds = if (id in selectedTrashIds) selectedTrashIds - id else selectedTrashIds + id
+            },
+            onSelectAll = { selectedTrashIds = ui.projects.map { it.id }.toSet() },
+            onUnselectAll = { selectedTrashIds = emptySet() },
+            onRestoreSelected = {
+              val ids = selectedVisibleIds.toList()
+              if (ids.isNotEmpty()) {
+                scope.launch {
+                  viewModel.restoreSoftDeletedProjects(ids).join()
+                  selectedTrashIds = emptySet()
+                }
+              }
+            },
+            onDeleteSelected = {
+              val ids = selectedVisibleIds.toList()
+              if (ids.isNotEmpty()) {
+                projectIdsToDeletePermanently = ids
+              }
+            },
             onOpenEngineStatus = { chrome.openSheet(ChromeSheet.Intelligence) },
             onProjectClick = onProjectClick,
             onCreateClick = { showCreateDialog = true },
@@ -173,8 +220,7 @@ fun ProjectListScreen(
                 if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
                   viewModel.restoreSoftDeletedProject(project.id)
                 }
-              }
-              Unit
+              }.let {}
             },
           )
         }
@@ -198,6 +244,33 @@ fun ProjectListScreen(
         }
         showCreateDialog = false
       }
+    )
+  }
+
+  if (projectIdsToDeletePermanently.isNotEmpty()) {
+    AlertDialog(
+      onDismissRequest = { projectIdsToDeletePermanently = emptyList() },
+      title = { Text("Delete permanently?") },
+      text = {
+        Text("This permanently deletes the selected project(s) and their exports. This cannot be undone.")
+      },
+      confirmButton = {
+        TextButton(onClick = {
+          val ids = projectIdsToDeletePermanently
+          projectIdsToDeletePermanently = emptyList()
+          scope.launch {
+            viewModel.permanentlyDeleteProjects(ids).join()
+            selectedTrashIds = selectedTrashIds - ids.toSet()
+          }
+        }) {
+          Text("Delete permanently")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { projectIdsToDeletePermanently = emptyList() }) {
+          Text("Cancel")
+        }
+      },
     )
   }
 
@@ -284,8 +357,7 @@ private fun ProjectListItem(
 
   val handleExportSwipe: () -> Unit = {
     onExport()
-    scope.launch { dismissState.reset() }
-    Unit
+    scope.launch { dismissState.reset() }.let {}
   }
 
   val exportAction = SwipeAction("Export", Icons.Default.IosShare, SwipeActionStyle.AskLater)
@@ -360,32 +432,141 @@ private fun ProjectListSuccess(
   activeTasksByProject: Map<String, List<GenerationTask>>,
   /** Per-project generation failures, absent where the project is fine. */
   problemsByProject: Map<String, GenerationProblemKind?>,
+  filter: ProjectFilter,
+  showTrashFilter: Boolean,
+  selectedIds: Set<String>,
+  onFilterChange: (ProjectFilter) -> Unit,
+  onToggleSelected: (String) -> Unit,
+  onSelectAll: () -> Unit,
+  onUnselectAll: () -> Unit,
+  onRestoreSelected: () -> Unit,
+  onDeleteSelected: () -> Unit,
   onProjectClick: (Project) -> Unit,
   onOpenEngineStatus: () -> Unit,
   onCreateClick: () -> Unit,
   onExportProject: (Project) -> Unit,
   onDeleteProject: (Project) -> Unit,
 ) {
-  if (projects.isEmpty()) {
-    EmptyState(
-      message = "No projects yet.",
-      actionLabel = "Create your first project",
-      onAction = onCreateClick,
-    )
-  } else {
-    LazyColumn(
-      modifier = Modifier.fillMaxSize(),
-      verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+  Column(modifier = Modifier.fillMaxSize()) {
+    if (showTrashFilter) {
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+        modifier = Modifier.padding(bottom = Dimens.ContentGap),
+      ) {
+        FilterChip(
+          selected = filter == ProjectFilter.Active,
+          onClick = { onFilterChange(ProjectFilter.Active) },
+          label = { Text("Active") },
+        )
+        FilterChip(
+          selected = filter == ProjectFilter.Deleted,
+          onClick = { onFilterChange(ProjectFilter.Deleted) },
+          label = { Text("Trash") },
+        )
+      }
+    }
+
+    if (filter == ProjectFilter.Deleted) {
+      TrashActionsRow(
+        selectedCount = selectedIds.size,
+        totalCount = projects.size,
+        onSelectAll = onSelectAll,
+        onUnselectAll = onUnselectAll,
+        onRestore = onRestoreSelected,
+        onDeletePermanently = onDeleteSelected,
+      )
+    }
+
+    if (projects.isEmpty()) {
+      EmptyState(
+        message = if (filter == ProjectFilter.Deleted) "Trash is empty." else "No projects yet.",
+        actionLabel = if (filter == ProjectFilter.Deleted) null else "Create your first project",
+        onAction = if (filter == ProjectFilter.Deleted) ({}) else onCreateClick,
+      )
+    } else {
+      LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+      ) {
+        items(projects, key = { it.id }) { project ->
+          if (filter == ProjectFilter.Deleted) {
+            TrashProjectRow(
+              project = project,
+              selected = project.id in selectedIds,
+              onToggleSelected = { onToggleSelected(project.id) },
+            )
+          } else {
+            ProjectListItem(
+              project = project,
+              activeTasks = activeTasksByProject[project.id].orEmpty(),
+              problem = problemsByProject[project.id],
+              onOpenEngineStatus = onOpenEngineStatus,
+              onClick = { onProjectClick(project) },
+              onExport = { onExportProject(project) },
+              onDelete = { onDeleteProject(project) },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun TrashActionsRow(
+  selectedCount: Int,
+  totalCount: Int,
+  onSelectAll: () -> Unit,
+  onUnselectAll: () -> Unit,
+  onRestore: () -> Unit,
+  onDeletePermanently: () -> Unit,
+) {
+  val hasSelection = selectedCount > 0
+  val allSelected = totalCount > 0 && selectedCount == totalCount
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.padding(bottom = Dimens.ContentGap),
+  ) {
+    TextButton(onClick = if (allSelected) onUnselectAll else onSelectAll) {
+      Text(if (allSelected) "Unselect all" else "Select all")
+    }
+    Spacer(modifier = Modifier.weight(1f))
+    TextButton(onClick = onRestore, enabled = hasSelection) {
+      Text("Restore")
+    }
+    TextButton(onClick = onDeletePermanently, enabled = hasSelection) {
+      Text("Delete permanently")
+    }
+  }
+}
+
+@Composable
+private fun TrashProjectRow(
+  project: Project,
+  selected: Boolean,
+  onToggleSelected: () -> Unit,
+) {
+  PhaseCard(phase = project.currentPhase, onClick = onToggleSelected) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      items(projects, key = { it.id }) { project ->
-        ProjectListItem(
-          project = project,
-          activeTasks = activeTasksByProject[project.id].orEmpty(),
-          problem = problemsByProject[project.id],
-          onOpenEngineStatus = onOpenEngineStatus,
-          onClick = { onProjectClick(project) },
-          onExport = { onExportProject(project) },
-          onDelete = { onDeleteProject(project) },
+      Checkbox(checked = selected, onCheckedChange = { onToggleSelected() })
+      Spacer(modifier = Modifier.width(Dimens.IconLabelGap))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel },
+          style = MaterialTheme.typography.titleMedium,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(Dimens.ContentGap))
+        Text(
+          text = project.synopsis.normalizeWhitespace(),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }

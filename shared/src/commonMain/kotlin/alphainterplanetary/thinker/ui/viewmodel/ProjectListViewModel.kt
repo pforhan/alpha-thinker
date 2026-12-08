@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.ui.viewmodel
 
+import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.repository.ProjectRepository
 import alphainterplanetary.thinker.repository.ProjectWrites
@@ -30,6 +31,12 @@ class ProjectListViewModel(
 
   private val _uiState = MutableStateFlow<ProjectListUiState>(ProjectListUiState.Loading)
   val uiState: StateFlow<ProjectListUiState> = _uiState.asStateFlow()
+
+  private val _filter = MutableStateFlow(ProjectFilter.Active)
+  val filter: StateFlow<ProjectFilter> = _filter.asStateFlow()
+
+  private val _hasDeletedProjects = MutableStateFlow(false)
+  val hasDeletedProjects: StateFlow<Boolean> = _hasDeletedProjects.asStateFlow()
 
   /**
    * Every generation task the app has run, so the list can show "generating…"
@@ -62,6 +69,12 @@ class ProjectListViewModel(
     reloadProjects()
   }
 
+  fun setFilter(filter: ProjectFilter) {
+    if (_filter.value == filter) return
+    _filter.value = filter
+    loadProjects()
+  }
+
   /**
    * Re-reads the projects, keeping whatever is already on screen until the read
    * lands. [loadProjects] is the one that goes back to [ProjectListUiState.Loading]
@@ -72,7 +85,8 @@ class ProjectListViewModel(
   private fun reloadProjects() {
     vmScope.launch {
       try {
-        val projects = repository.getAllProjects()
+        val projects = repository.getAllProjects(_filter.value)
+        _hasDeletedProjects.value = repository.hasDeletedProjects()
         _uiState.value = ProjectListUiState.Success(projects)
       } catch (e: Exception) {
         _uiState.value = ProjectListUiState.Error(
@@ -118,6 +132,26 @@ class ProjectListViewModel(
     } catch (e: Exception) {
       _uiState.value = ProjectListUiState.Error(
         "Failed to restore project: ${e.message ?: "Unknown error"}"
+      )
+    }
+  }
+
+  fun restoreSoftDeletedProjects(ids: List<String>): Job = vmScope.launch {
+    try {
+      ids.forEach { repository.restoreSoftDeletedProject(it) }
+    } catch (e: Exception) {
+      _uiState.value = ProjectListUiState.Error(
+        "Failed to restore projects: ${e.message ?: "Unknown error"}"
+      )
+    }
+  }
+
+  fun permanentlyDeleteProjects(ids: List<String>): Job = vmScope.launch {
+    try {
+      repository.permanentlyDeleteProjects(ids)
+    } catch (e: Exception) {
+      _uiState.value = ProjectListUiState.Error(
+        "Failed to delete projects: ${e.message ?: "Unknown error"}"
       )
     }
   }
