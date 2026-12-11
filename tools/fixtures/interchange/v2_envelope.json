@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "exportedAtEpochMs": 99,
+  "appId": "alpha-thinker",
+  "projects": [
+    {
+      "snapshot": {
+        "schemaVersion": 2,
+        "projectId": "p1",
+        "title": "Old",
+        "synopsis": "S",
+        "status": "Draft",
+        "createdAtEpochMs": 0,
+        "revisionUpdatedAtEpochMs": 3000,
+        "rounds": [
+          {
+            "id": "r1",
+            "projectId": "p1",
+            "phaseKey": "scope-goals",
+            "roundNumber": 1,
+            "origin": "Initial",
+            "startedAtEpochMs": 1000,
+            "outcome": "Pending"
+          }
+        ],
+        "phases": [
+          {
+            "phaseKey": "scope-goals",
+            "phaseLabel": "Scope & Goals",
+            "phaseOrder": 1,
+            "questions": [
+              {
+                "id": "qAnswered",
+                "text": "Answered?",
+                "timestampEpochMs": 1000,
+                "roundId": "r1",
+                "answerId": "a2",
+                "answers": [
+                  { "id": "a1", "questionId": "qAnswered", "text": "Old", "createdAtEpochMs": 1000 },
+                  { "id": "a2", "questionId": "qAnswered", "text": "Current", "createdAtEpochMs": 2000 }
+                ]
+              },
+              {
+                "id": "qDraft",
+                "text": "Draft?",
+                "timestampEpochMs": 2000,
+                "roundId": "r1",
+                "draftText": "wip",
+                "draftUpdatedAtEpochMs": 3000,
+                "answers": []
+              },
+              {
+                "id": "qOpen",
+                "text": "Open?",
+                "timestampEpochMs": 2000,
+                "roundId": "r1",
+                "answers": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

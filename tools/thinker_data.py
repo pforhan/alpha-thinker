@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
 """
-Extract Alpha Thinker planning data (projects, rounds, questions, answers)
-from an alphathinker.db SQLite database, optionally pulling it from an
-Android device over ADB, and optionally convert it to an importable
-portable interchange archive (.thinker).
+Extract/convert Alpha Thinker planning data (projects, rounds, questions, answers).
+
+Inputs one of:
+  - local alphathinker.db SQLite database (--db)
+  - pull DB from an Android device over ADB (--pull)
+  - previously exported extract JSON from this tool (--from-json)
+  - .thinker interchange archive, gzip-compressed or plain JSON (--from-thinker)
+
+Outputs:
+  - extract JSON (--out)
+  - SQL INSERT statements (--sql)
+  - importable .thinker interchange archive (--interchange)
 
 Usage examples:
   # Pull the current app DB from a connected device and export to JSON
-  ./tools/extract_planning_data.py --pull --out recovered.json
+  ./tools/thinker_data.py --pull --out recovered.json
 
   # Work with a DB file you already have locally
-  ./tools/extract_planning_data.py --db /path/to/alphathinker.db --out recovered.json
+  ./tools/thinker_data.py --db /path/to/alphathinker.db --out recovered.json
 
-  # Also emit SQL INSERT statements for the extracted rows
-  ./tools/extract_planning_data.py --db old.db --out recovered.json --sql recovered.sql
+  # Emit SQL INSERT statements for the extracted rows
+  ./tools/thinker_data.py --db old.db --out recovered.json --sql recovered.sql
 
   # Convert extracted data directly to an importable .thinker archive
-  ./tools/extract_planning_data.py --db old.db --interchange recovered.thinker
+  ./tools/thinker_data.py --db old.db --interchange recovered.thinker
 
   # Convert a previously exported JSON file to a .thinker archive
-  ./tools/extract_planning_data.py --from-json recovered.json --interchange recovered.thinker
+  ./tools/thinker_data.py --from-json recovered.json --interchange recovered.thinker
+
+  # Inspect/convert a .thinker archive back to extract JSON or SQL
+  ./tools/thinker_data.py --from-thinker recovered.thinker --out recovered.json
 
 Notes:
   - Pulling uses `adb exec-out run-as <package> cat databases/<name>`, which
@@ -51,8 +62,10 @@ DEFAULT_PACKAGE = "alphainterplanetary.thinker"
 DEFAULT_DB_NAME = "alphathinker.db"
 TABLES = ["projects", "rounds", "questions", "answers"]
 
+# Mirrored from Kotlin interchange (ProjectInterchange.kt / ExportSnapshot.kt).
+# These are not shared automatically; keep in sync with the Kotlin source of truth.
 PROJECT_INTERCHANGE_SCHEMA_VERSION = 1
-EXPORT_SNAPSHOT_SCHEMA_VERSION = 4
+EXPORT_SNAPSHOT_SCHEMA_VERSION = 5
 
 # Built-in phase metadata, mirrored from Phase.kt for stable interchange output.
 # Unknown/custom phase keys are preserved with fallback label/order.
@@ -299,6 +312,13 @@ def build_export_snapshot(
         draft_text = None
         draft_updated = None
 
+      if selected_answer_id is not None:
+        answer_state = "Answered"
+      elif draft_text is not None:
+        answer_state = "Draft"
+      else:
+        answer_state = "Unanswered"
+
       phase_questions.append({
         "id": qid,
         "text": _as_str(q.get("text")),
@@ -307,6 +327,7 @@ def build_export_snapshot(
         "ignoredAtEpochMs": _as_opt_int(q.get("ignoredAt")),
         "compacted": False,
         "answerId": selected_answer_id,
+        "answerState": answer_state,
         "draftText": draft_text,
         "draftUpdatedAtEpochMs": draft_updated,
         "answers": answers_snapshot,
@@ -334,7 +355,7 @@ def build_export_snapshot(
 
   notes = project.get("notes")
   notes = notes if isinstance(notes, str) and notes.strip() else None
-  return {
+  snapshot: dict[str, Any] = {
     "schemaVersion": EXPORT_SNAPSHOT_SCHEMA_VERSION,
     "projectId": project_id,
     "title": _as_str(project.get("title")),
@@ -346,6 +367,10 @@ def build_export_snapshot(
     "rounds": rounds_snapshot,
     "notes": notes,
   }
+  deleted_at = project.get("deletedAt")
+  if deleted_at is not None:
+    snapshot["deletedAtEpochMs"] = _as_opt_int(deleted_at)
+  return snapshot
 
 
 def build_interchange_envelope(
@@ -452,12 +477,129 @@ def write_outputs(args: argparse.Namespace, data: dict[str, list[dict[str, Any]]
     print(f"Wrote interchange archive: {args.interchange} ({count} project(s))")
 
 
+def load_interchange(path: str) -> dict[str, list[dict[str, Any]]]:
+  with open(path, "rb") as f:
+    raw = f.read()
+  try:
+    payload = gzip.decompress(raw)
+  except OSError:
+    payload = raw
+  envelope = json.loads(payload.decode("utf-8"))
+  if not isinstance(envelope, dict) or "projects" not in envelope:
+    raise ValueError("Unsupported .thinker format: expected an interchange envelope with a 'projects' key")
+  return tables_from_interchange(envelope)
+
+
+def tables_from_interchange(envelope: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+  projects: list[dict[str, Any]] = []
+  rounds: list[dict[str, Any]] = []
+  questions: list[dict[str, Any]] = []
+  answers: list[dict[str, Any]] = []
+
+  for entry in envelope.get("projects", []) or []:
+    snapshot = entry.get("snapshot", entry) if isinstance(entry, dict) else {}
+    if not isinstance(snapshot, dict):
+      continue
+    pid = _as_str(snapshot.get("projectId"))
+    project_row: dict[str, Any] = {
+      "id": pid,
+      "title": _as_str(snapshot.get("title")),
+      "synopsis": _as_str(snapshot.get("synopsis")),
+      "status": _as_str(snapshot.get("status"), "Draft") or "Draft",
+      "createdAt": _as_int(snapshot.get("createdAtEpochMs"), 0),
+      "updatedAt": _as_int(snapshot.get("revisionUpdatedAtEpochMs"), 0),
+      "notes": snapshot.get("notes"),
+    }
+    if snapshot.get("deletedAtEpochMs") is not None:
+      project_row["deletedAt"] = snapshot.get("deletedAtEpochMs")
+    projects.append(project_row)
+
+    for r in snapshot.get("rounds", []) or []:
+      if not isinstance(r, dict):
+        continue
+      rounds.append({
+        "id": _as_str(r.get("id")),
+        "projectId": _as_str(r.get("projectId"), pid),
+        "phase": _as_str(r.get("phaseKey"), NO_PHASE_KEY),
+        "roundNumber": max(1, _as_int(r.get("roundNumber"), 1)),
+        "origin": _as_str(r.get("origin"), "Initial"),
+        "startedAt": _as_int(r.get("startedAtEpochMs"), 0),
+        "completedAt": r.get("completedAtEpochMs"),
+        "outcome": _as_str(r.get("outcome"), "Pending"),
+        "outcomeDetail": r.get("outcomeDetail"),
+      })
+
+    sort_order = 0
+    for phase in snapshot.get("phases", []) or []:
+      if not isinstance(phase, dict):
+        continue
+      for q in phase.get("questions", []) or []:
+        if not isinstance(q, dict):
+          continue
+        qid = _as_str(q.get("id"))
+        answer_state = _as_str(q.get("answerState"), "")
+        draft_text = q.get("draftText")
+        draft_updated = q.get("draftUpdatedAtEpochMs")
+        selected_answer_id = q.get("answerId")
+        if isinstance(selected_answer_id, str) and selected_answer_id == "":
+          selected_answer_id = None
+        q_answers = q.get("answers", []) or []
+
+        # Schema v3+ stores an active draft as the latest answer snapshot with a
+        # Draft answerState and no committed answerId; surface it for table output.
+        if (draft_text is None or draft_text == "") and answer_state == "Draft" and selected_answer_id is None:
+          latest = None
+          for a in q_answers:
+            if not isinstance(a, dict):
+              continue
+            if latest is None or _as_int(a.get("createdAtEpochMs"), 0) >= _as_int(latest.get("createdAtEpochMs"), 0):
+              latest = a
+          if isinstance(latest, dict):
+            draft_text = latest.get("text")
+            draft_updated = latest.get("createdAtEpochMs")
+
+        row: dict[str, Any] = {
+          "id": qid,
+          "projectId": pid,
+          "roundId": _as_str(q.get("roundId")),
+          "text": _as_str(q.get("text")),
+          "createdAt": _as_int(q.get("timestampEpochMs"), 0),
+          "sortOrder": sort_order,
+          "answerId": selected_answer_id,
+          "draftText": draft_text,
+          "draftUpdatedAt": draft_updated,
+          "ignoredAt": q.get("ignoredAtEpochMs"),
+        }
+        if answer_state:
+          row["answerState"] = answer_state
+        if q.get("compacted") is not None:
+          row["compacted"] = bool(q.get("compacted"))
+        questions.append(row)
+        sort_order += 1
+
+        for a in q_answers:
+          if not isinstance(a, dict):
+            continue
+          answers.append({
+            "id": _as_str(a.get("id")),
+            "questionId": _as_str(a.get("questionId"), qid),
+            "text": _as_str(a.get("text")),
+            "createdAt": _as_int(a.get("createdAtEpochMs"), 0),
+          })
+
+  return {"projects": projects, "rounds": rounds, "questions": questions, "answers": answers}
+
+
 def main() -> int:
-  ap = argparse.ArgumentParser(description=__doc__)
+  ap = argparse.ArgumentParser(
+    description=__doc__,
+    formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
   src = ap.add_mutually_exclusive_group()
   src.add_argument("--pull", action="store_true", help="Pull DB from a connected Android device via adb run-as.")
   src.add_argument("--db", metavar="PATH", help="Path to a local alphathinker.db file.")
   src.add_argument("--from-json", metavar="PATH", help="Path to a previously exported extract JSON file to convert.")
+  src.add_argument("--from-thinker", metavar="PATH", help="Path to a .thinker interchange archive (gzip-compressed or plain JSON) to convert.")
   ap.add_argument("--package", default=DEFAULT_PACKAGE, help=f"Android package name (default: {DEFAULT_PACKAGE}).")
   ap.add_argument("--db-name", default=DEFAULT_DB_NAME, help=f"Database filename (default: {DEFAULT_DB_NAME}).")
   ap.add_argument("--out", metavar="PATH", default=None, help="Output JSON path. Defaults to alphathinker-extract.json when no --interchange output is requested.")
@@ -472,28 +614,44 @@ def main() -> int:
   ap.add_argument("--list-tables", action="store_true", help="Print tables/columns found and exit without writing exports.")
   args = ap.parse_args()
 
-  if not args.pull and not args.db and not args.from_json:
-    ap.error("specify --pull to fetch from a device, --db <path> to use a local database file, or --from-json <path> to convert an extract")
+  if not args.pull and not args.db and not args.from_json and not args.from_thinker:
+    ap.error("specify --pull, --db <path>, --from-json <path>, or --from-thinker <path>")
 
   # Default JSON output only when no other primary output was requested, preserving
   # the old behavior for DB/pull extraction workflows.
   if args.out is None and not args.interchange and not args.sql and not args.list_tables and not args.from_json:
     args.out = "alphathinker-extract.json"
 
-  if args.from_json and not args.out and not args.interchange and not args.sql and not args.list_tables:
-    ap.error("with --from-json, specify --interchange, --out, and/or --sql")
+  if (args.from_json or args.from_thinker) and not args.out and not args.interchange and not args.sql and not args.list_tables:
+    ap.error("with --from-json/--from-thinker, specify --interchange, --out, and/or --sql")
 
-  # --from-json: load previously extracted data, no DB needed.
-  if args.from_json:
-    if not os.path.isfile(args.from_json):
-      print(f"JSON file not found: {args.from_json}", file=sys.stderr)
-      return 2
-    try:
-      data = load_extract_json(args.from_json)
-    except Exception as e:
-      print(f"Failed to read extract JSON: {e}", file=sys.stderr)
-      return 2
-    print(f"Loaded extract JSON: {args.from_json}")
+  # --from-json / --from-thinker: load previously extracted data, no DB needed.
+  if args.from_json or args.from_thinker:
+    if args.from_json:
+      if not os.path.isfile(args.from_json):
+        print(f"JSON file not found: {args.from_json}", file=sys.stderr)
+        return 2
+      try:
+        data = load_extract_json(args.from_json)
+      except Exception as e:
+        print(f"Failed to read extract JSON: {e}", file=sys.stderr)
+        return 2
+      source_label = f"Loaded extract JSON: {args.from_json}"
+      source_db = os.path.abspath(args.from_json)
+    else:
+      thinker_path = args.from_thinker
+      if not os.path.isfile(thinker_path):
+        print(f"Interchange file not found: {thinker_path}", file=sys.stderr)
+        return 2
+      try:
+        data = load_interchange(thinker_path)
+      except Exception as e:
+        print(f"Failed to read interchange archive: {e}", file=sys.stderr)
+        return 2
+      source_label = f"Loaded interchange archive: {thinker_path}"
+      source_db = os.path.abspath(thinker_path)
+
+    print(source_label)
     for table in TABLES:
       rows = data.get(table, [])
       cols = list(rows[0].keys()) if rows else []
@@ -502,7 +660,6 @@ def main() -> int:
     if args.list_tables:
       return 0
 
-    source_db = os.path.abspath(args.from_json)
     write_outputs(args, data, source_db)
     return 0
 
