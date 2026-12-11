@@ -58,7 +58,8 @@ private class AndroidPlatformExportActions(
   ): Boolean {
     val resolvedMime = mimeType.resolved()
     return runCatching {
-      val uri = context.contentUri(internalPath) ?: return@runCatching false
+      val shareFile = shareableCopy(filename, internalPath, content) ?: return@runCatching false
+      val uri = context.contentUri(shareFile.absolutePath) ?: return@runCatching false
       val intent = Intent(Intent.ACTION_SEND).apply {
         type = resolvedMime
         putExtra(Intent.EXTRA_STREAM, uri)
@@ -74,6 +75,19 @@ private class AndroidPlatformExportActions(
       context.startActivity(chooser)
       true
     }.getOrDefault(false)
+  }
+
+  private fun shareableCopy(filename: String, internalPath: String, content: ByteArray): File? {
+    val safeName = filename.substringAfterLast('/').substringAfterLast('\\').ifBlank { "export" }
+    val dir = File(context.filesDir, "exports/share").apply { mkdirs() }
+    // Best-effort cleanup of previous share temp files.
+    dir.listFiles()?.forEach { runCatching { it.delete() } }
+    val out = File(dir, safeName)
+    return runCatching {
+      val source = File(internalPath)
+      if (source.exists()) source.copyTo(out, overwrite = true) else out.writeBytes(content)
+      out
+    }.getOrNull()
   }
 
   override suspend fun open(

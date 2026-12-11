@@ -45,3 +45,27 @@ actual fun rememberExportSaveAction(
     }
   }
 }
+
+@Composable
+actual fun rememberManagedExportSaveAction(
+  exportRepository: ExportRepository,
+  onMessage: (String) -> Unit,
+): ManagedExportSaveAction {
+  val scope = rememberCoroutineScope()
+  return remember(exportRepository, onMessage) {
+    object : ManagedExportSaveAction {
+      override val supported: Boolean = true
+      override val label: String = "Save"
+
+      override fun invoke(filename: String, mimeType: String, storageRef: String) {
+        scope.launch {
+          val path = exportRepository.resolveManagedPath(storageRef)
+          val destination = presentExportPicker(path, filename)
+          onMessage(
+            if (destination != null) "Saved export" else "Save cancelled or unavailable",
+          )
+        }
+      }
+    }
+  }
+}

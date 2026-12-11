@@ -8,3 +8,9 @@ actual fun rememberExportSaveAction(
   exportRepository: ExportRepository,
   onMessage: (String) -> Unit,
 ): ExportSaveAction = rememberDefaultExportSaveAction(exportRepository, onMessage)
+
+@Composable
+actual fun rememberManagedExportSaveAction(
+  exportRepository: ExportRepository,
+  onMessage: (String) -> Unit,
+): ManagedExportSaveAction = rememberDefaultManagedExportSaveAction(exportRepository, onMessage)

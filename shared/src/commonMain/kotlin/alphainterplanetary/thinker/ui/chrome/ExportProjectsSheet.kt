@@ -2,6 +2,7 @@ package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.repository.GlobalInterchangeExport
+import alphainterplanetary.thinker.ui.platform.rememberManagedExportSaveAction
 import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +34,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
   val scope = rememberCoroutineScope()
+  val cleanupScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
   var projects by remember { mutableStateOf<List<Project>?>(null) }
   var deletedProjects by remember { mutableStateOf<List<Project>>(emptyList()) }
   var loadError by remember { mutableStateOf<String?>(null) }
@@ -48,6 +54,19 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
   var actionError by remember { mutableStateOf<String?>(null) }
   var actionMessage by remember { mutableStateOf<String?>(null) }
   var showDeletedSection by remember { mutableStateOf(false) }
+  val saveExport = rememberManagedExportSaveAction(chrome.exports) { message ->
+    actionError = null
+    actionMessage = message
+  }
+
+  val exportResultRef = remember { mutableStateOf<GlobalInterchangeExport?>(null) }
+  exportResultRef.value = exportResult
+  DisposableEffect(Unit) {
+    onDispose {
+      val ref = exportResultRef.value?.storageRef ?: return@onDispose
+      cleanupScope.launch { chrome.exports.deleteManaged(ref) }
+    }
+  }
 
   LaunchedEffect(Unit) {
     runCatching {
@@ -121,17 +140,13 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
           modifier = Modifier.fillMaxWidth(),
         ) {
-          if (chrome.exports.supportsSave) {
+          if (saveExport.supported) {
             Button(onClick = {
               actionError = null
               actionMessage = null
-              scope.launch {
-                val dest = chrome.exports.saveManagedExport(result.filename, result.mimeType, result.storageRef)
-                actionMessage = if (dest == null) "Save cancelled or unavailable"
-                else "Saved export"
-              }
+              saveExport(result.filename, result.mimeType, result.storageRef)
             }) {
-              Text(chrome.exports.saveActionLabel)
+              Text(saveExport.label)
             }
           }
           if (chrome.exports.supportsShare) {
@@ -145,7 +160,7 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
             }) { Text("Share") }
           }
         }
-        if (!chrome.exports.supportsSave && !chrome.exports.supportsShare) {
+        if (!saveExport.supported && !chrome.exports.supportsShare) {
           Text(
             text = "No save/share actions are available on this platform.",
             style = MaterialTheme.typography.bodySmall,
