@@ -2,7 +2,6 @@ package alphainterplanetary.thinker.ui.components
 
 import alphainterplanetary.thinker.model.PhaseQuestions
 import alphainterplanetary.thinker.phases.Phase
-import alphainterplanetary.thinker.ui.theme.BadgeShape
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.theme.LocalExtendedColors
 import alphainterplanetary.thinker.ui.theme.PhaseStyles
@@ -521,7 +520,6 @@ private fun NextPhaseRow(
   PhasePill(
     phase = phase,
     modifier = Modifier
-      .clip(BadgeShape)
       .clickable { onSelect() }
       .onGloballyPositioned(onGloballyPositioned),
   )

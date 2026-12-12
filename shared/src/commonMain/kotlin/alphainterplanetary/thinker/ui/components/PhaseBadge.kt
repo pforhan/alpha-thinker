@@ -1,8 +1,8 @@
 package alphainterplanetary.thinker.ui.components
 
 import alphainterplanetary.thinker.phases.Phase
-import alphainterplanetary.thinker.ui.theme.BadgeShape
 import alphainterplanetary.thinker.ui.theme.Dimens
+import alphainterplanetary.thinker.ui.theme.PhaseBadgeShape
 import alphainterplanetary.thinker.ui.theme.PhaseStyles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -24,7 +24,7 @@ fun PhaseBadge(
   Box(
     modifier = modifier
       .size(Dimens.BadgeSize)
-      .clip(BadgeShape)
+      .clip(PhaseBadgeShape)
       .background(style.container),
     contentAlignment = Alignment.Center,
   ) {
@@ -47,6 +47,7 @@ fun PhasePill(
     text = "Phase ${phase.order}: ${phase.label}",
     containerColor = style.container,
     contentColor = style.content,
+    shape = PhaseBadgeShape,
     modifier = modifier,
   )
 }

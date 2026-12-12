@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 
 /**
  * The app's one pill: a rounded fill behind a `labelSmall` label, optionally
@@ -41,13 +42,14 @@ fun Pill(
   contentColor: Color,
   modifier: Modifier = Modifier,
   borderColor: Color = Color.Transparent,
+  shape: Shape = BadgeShape,
   leading: @Composable (() -> Unit)? = null,
 ) {
   Row(
     modifier = modifier
-      .clip(BadgeShape)
+      .clip(shape)
       .background(containerColor)
-      .border(Dimens.OutlineStroke, borderColor, BadgeShape)
+      .border(Dimens.OutlineStroke, borderColor, shape)
       .padding(
         horizontal = if (leading != null) {
           Dimens.PillGlyphHorizontalPadding
