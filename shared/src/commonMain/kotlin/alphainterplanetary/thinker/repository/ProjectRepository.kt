@@ -828,6 +828,16 @@ class ProjectRepository @Inject constructor(
     projectWrites.announce { storage.softDeleteAllActive(deletedAt) }
   }
 
+  /** Moves selected projects to Trash. Cancels any in-progress tasks for them. */
+  suspend fun softDeleteProjects(ids: List<String>) {
+    if (ids.isEmpty()) return
+    ids.forEach { taskRunner.cancelForProject(it) }
+    val deletedAt = now().toEpochMilliseconds()
+    projectWrites.announce {
+      ids.forEach { storage.softDeleteProject(it, deletedAt) }
+    }
+  }
+
   suspend fun permanentlyDeleteProjects(ids: List<String>) {
     ids.forEach { id ->
       taskRunner.cancelForProject(id)

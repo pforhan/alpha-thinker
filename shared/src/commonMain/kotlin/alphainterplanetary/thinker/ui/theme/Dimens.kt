@@ -111,4 +111,7 @@ object Dimens {
   // Callouts sit beside their target when the dialog text column is at least
   // this wide; below it they expand beneath instead (see PhaseAdvanceDialog).
   val SideBySideCalloutMinWidth = 440.dp
+
+  // Bounded height for selection lists inside dialogs.
+  val SelectionListMaxHeight = 320.dp
 }

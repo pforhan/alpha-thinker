@@ -1,11 +1,16 @@
 package alphainterplanetary.thinker.ui.chrome
 
+import alphainterplanetary.thinker.model.Project
+import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
+import alphainterplanetary.thinker.util.normalizeWhitespace
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 
@@ -35,7 +42,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ToolsSheetContent(chrome: AppChromeState) {
   val scope = rememberCoroutineScope()
-  var confirmingDeleteAll by remember { mutableStateOf(false) }
+  var showingDeleteSelection by remember { mutableStateOf(false) }
+  var activeProjectsForDelete by remember { mutableStateOf<List<Project>>(emptyList()) }
+  var selectedDeleteIds by remember { mutableStateOf(setOf<String>()) }
 
   Column(
     modifier = Modifier
@@ -103,43 +112,128 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
           color = MaterialTheme.colorScheme.error,
         )
         Text(
-          text = "Move every project to Trash. You can restore projects from Trash or delete them there permanently.",
+          text = "Move selected projects to Trash. You can restore projects from Trash or delete them there permanently.",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(
-          onClick = { confirmingDeleteAll = true },
+          onClick = {
+            scope.launch {
+              val active = chrome.projects.getAllProjects()
+              activeProjectsForDelete = active
+              selectedDeleteIds = emptySet()
+              showingDeleteSelection = true
+            }
+          },
           modifier = Modifier.fillMaxWidth(),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.error,
             contentColor = MaterialTheme.colorScheme.onError,
           ),
         ) {
-          Text("Move all projects to Trash")
+          Text("Delete selected projects...")
         }
       }
     }
   }
 
-  if (confirmingDeleteAll) {
+  if (showingDeleteSelection) {
+    val allSelected = activeProjectsForDelete.isNotEmpty() &&
+      selectedDeleteIds.size == activeProjectsForDelete.size
     AlertDialog(
-      onDismissRequest = { confirmingDeleteAll = false },
-      title = { Text("Move all projects to Trash?") },
+      onDismissRequest = { showingDeleteSelection = false },
+      title = { Text("Delete selected projects?") },
       text = {
-        Text(
-          "This moves every project to Trash. You can restore them later, or delete them permanently from Trash. " +
-            "Export projects first if you want to keep a copy.",
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
+          Text(
+            "Select projects to move to Trash. You can restore them later, or delete them permanently from Trash. " +
+              "Export projects first if you want to keep a copy.",
+          )
+          if (activeProjectsForDelete.isEmpty()) {
+            Text(
+              text = "No active projects to move to Trash.",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          } else {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+            ) {
+              TextButton(
+                onClick = {
+                  selectedDeleteIds = activeProjectsForDelete.map { it.id }.toSet()
+                },
+                enabled = !allSelected,
+              ) {
+                Text("Select all")
+              }
+              TextButton(
+                onClick = { selectedDeleteIds = emptySet() },
+                enabled = selectedDeleteIds.isNotEmpty(),
+              ) {
+                Text("Unselect all")
+              }
+            }
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = Dimens.SelectionListMaxHeight)
+                .verticalScroll(rememberScrollState()),
+            ) {
+              activeProjectsForDelete.forEach { project ->
+                val selected = project.id in selectedDeleteIds
+                val label = project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel }
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                      selectedDeleteIds = if (selected) {
+                        selectedDeleteIds - project.id
+                      } else {
+                        selectedDeleteIds + project.id
+                      }
+                    }
+                    .padding(vertical = Dimens.TightGap),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Checkbox(
+                    checked = selected,
+                    onCheckedChange = { checked ->
+                      selectedDeleteIds = if (checked) {
+                        selectedDeleteIds + project.id
+                      } else {
+                        selectedDeleteIds - project.id
+                      }
+                    },
+                  )
+                  Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = Dimens.ContentGap),
+                  )
+                }
+              }
+            }
+          }
+        }
       },
       confirmButton = {
         TextButton(
           onClick = {
-            confirmingDeleteAll = false
+            val ids = selectedDeleteIds.toList()
+            showingDeleteSelection = false
             scope.launch {
-              chrome.projects.softDeleteAllActiveProjects()
-              chrome.showMessage("Moved all projects to Trash.")
+              chrome.projects.softDeleteProjects(ids)
+              val message = if (ids.size == 1) {
+                "Moved 1 project to Trash."
+              } else {
+                "Moved ${ids.size} projects to Trash."
+              }
+              chrome.showMessage(message)
             }
           },
+          enabled = selectedDeleteIds.isNotEmpty(),
           colors = ButtonDefaults.textButtonColors(
             contentColor = MaterialTheme.colorScheme.error,
           ),
@@ -151,13 +245,13 @@ internal fun ToolsSheetContent(chrome: AppChromeState) {
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
           TextButton(
             onClick = {
-              confirmingDeleteAll = false
+              showingDeleteSelection = false
               chrome.openSheet(ChromeSheet.ExportProjects)
             },
           ) {
             Text("Export first")
           }
-          TextButton(onClick = { confirmingDeleteAll = false }) {
+          TextButton(onClick = { showingDeleteSelection = false }) {
             Text("Cancel")
           }
         }
