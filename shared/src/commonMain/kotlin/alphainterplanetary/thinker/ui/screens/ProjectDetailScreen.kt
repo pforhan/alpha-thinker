@@ -544,7 +544,15 @@ private fun ProjectDetailContent(
       onClick = onEditNotes,
       modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
     ) {
-      Text(if (project.notes.isNullOrBlank()) "+ Add notes" else "Edit notes")
+      val notes = project.notes
+      Text(
+        if (notes.isNullOrBlank()) {
+          "+ Add notes"
+        } else {
+          val wordCount = notesWordCount(notes)
+          "Edit notes · $wordCount ${if (wordCount == 1) "word" else "words"}"
+        }
+      )
     }
 
     HorizontalDivider()
@@ -986,3 +994,6 @@ private fun Project.priorPhaseQuestions(allStats: List<PhaseQuestions>): List<Ph
     .filter { it.phase.order < currentOrder }
     .sortedByDescending { it.phase.order }
 }
+
+private fun notesWordCount(notes: String): Int =
+  notes.trim().takeIf { it.isNotEmpty() }?.split(Regex("\\s+"))?.size ?: 0

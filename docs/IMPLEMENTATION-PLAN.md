@@ -28,11 +28,11 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
   - [x] **Question list migration:** `QuestionListRow`/`QuestionItem` use the reveal component with per-`QuestionViewMode` actions; `QuestionInlineActions` and `SwipeToDismissBoxState.dismiss(...)` coupling removed in favor of trailing `⋮` + revealed action buttons. **Done — `ui/screens/ProjectDetailScreen.kt`, `ui/components/QuestionItem.kt`.**
   - [x] **Interaction polish & accessibility:** Ellipsis/actions have labels and min touch targets; revealed action buttons show tooltip/long-press hints (`TooltipBox`); row click is guarded via `SwipeRevealFrame.unrevealOrRun` (no overlay, hover/ripple preserved). Swipe disabled and ellipsis hidden when no actions exist; card inset/alignment preserved. **Done — `SwipeRevealFrame.kt`.**
   - [x] **Tests:** Added `SwipeRevealStateTest` covering reveal-state offset and settle logic (end/start reveal past threshold, below-threshold close, swipe-back-to-close, through-to-other-side, overswipe clamped to reveal width). **Done — `shared/src/commonTest/.../SwipeRevealStateTest.kt`; `./gradlew :shared:desktopTest` green.**
-- [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
-- [ ] if a background task is operating on a project but that project has an error from a prior task the problem can reappear when the new task succeeds. this may have been fixed recently with our common project refresh logic
-- [ ] Notes link should indicate size of contents or number of words etc
+- [x] (found on an old build, probably fixed) if a background task is operating on a project but that project has an error from a prior task the problem can reappear when the new task succeeds. this may have been fixed recently with our common project refresh logic
+- [x] Notes link should indicate size of contents or number of words etc **Done — The notes action now shows a word count (e.g. "Edit notes · 42 words") when notes exist.**
 - [ ] Move all projects to trash should allow selection (ie, turns into multi-select delete) 
 - [ ] active / trash switcher is poorly placed and takes up too much room -- show as links on title line? There may not be space on narrow devices.  Or could we collapse onto one icon?
+- [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
 
 ### 5C. Project Detail & Question Workflow
 - [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.
