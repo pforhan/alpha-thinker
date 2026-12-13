@@ -63,6 +63,9 @@ object Dimens {
 
   // Swipe actions
   val SwipeActionPadding = 20.dp
+  val SwipeRevealActionWidth = 96.dp
+  val SwipeRevealIconActionWidth = 56.dp
+  val SwipeRevealActionGap = 8.dp
 
   // Icon and control sizes
   val IconSizeSmall = 14.dp

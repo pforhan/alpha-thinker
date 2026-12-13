@@ -17,9 +17,10 @@ import alphainterplanetary.thinker.ui.components.PhaseCard
 import alphainterplanetary.thinker.ui.components.SpinnerLabel
 import alphainterplanetary.thinker.ui.components.SwipeAction
 import alphainterplanetary.thinker.ui.components.SwipeActionStyle
-import alphainterplanetary.thinker.ui.components.SwipeableFrame
+import alphainterplanetary.thinker.ui.components.SwipeRevealFrame
 import alphainterplanetary.thinker.ui.components.activeTaskSummary
 import alphainterplanetary.thinker.ui.components.generationProblemKind
+import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
 import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,10 +57,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -340,7 +340,6 @@ private fun ProjectListLoading() {
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProjectListItem(
   project: Project,
@@ -352,25 +351,19 @@ private fun ProjectListItem(
   onExport: () -> Unit,
   onDelete: () -> Unit,
 ) {
-  val dismissState = rememberSwipeToDismissBoxState()
-  val scope = rememberCoroutineScope()
-
-  val handleExportSwipe: () -> Unit = {
-    onExport()
-    scope.launch { dismissState.reset() }.let {}
-  }
-
-  val exportAction = SwipeAction("Export", Icons.Default.IosShare, SwipeActionStyle.AskLater)
-  val deleteAction = SwipeAction("Trash", Icons.Default.Delete, SwipeActionStyle.Delete)
-  SwipeableFrame(
-    state = dismissState,
-    startAction = exportAction,
-    endAction = deleteAction,
-    onSwipeStart = handleExportSwipe,
-    onSwipeEnd = onDelete,
-    settleAfterDismiss = false,
-  ) {
-    PhaseCard(phase = project.currentPhase, onClick = onClick) {
+  val revealState = rememberSwipeRevealState()
+  val actions = listOf(
+    SwipeAction("Export", Icons.Default.IosShare, SwipeActionStyle.AskLater, onExport),
+    SwipeAction("Trash", Icons.Default.Delete, SwipeActionStyle.Delete, onDelete),
+  )
+  SwipeRevealFrame(
+    state = revealState,
+    actions = actions,
+  ) { toggleReveal, unrevealOrRun ->
+    PhaseCard(
+      phase = project.currentPhase,
+      onClick = unrevealOrRun(onClick),
+    ) {
       Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
           val titleGenerating = project.title.isBlank() &&
@@ -414,11 +407,10 @@ private fun ProjectListItem(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
-          IconButton(onClick = onExport) {
-            Icon(Icons.Default.IosShare, contentDescription = "Export project")
-          }
-          IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Move project to Trash")
+          if (toggleReveal != null) {
+            IconButton(onClick = unrevealOrRun(toggleReveal)) {
+              Icon(Icons.Default.MoreVert, contentDescription = "Project actions")
+            }
           }
         }
       }

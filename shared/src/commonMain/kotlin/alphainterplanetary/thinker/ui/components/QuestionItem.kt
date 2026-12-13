@@ -12,34 +12,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import kotlinx.coroutines.launch
 
 @Composable
 fun QuestionItem(
   question: Question,
   view: QuestionViewMode,
-  dismissState: SwipeToDismissBoxState,
   phase: Phase,
   showPhasePill: Boolean,
+  onRevealActions: (() -> Unit)?,
   onAnswerClick: () -> Unit,
 ) {
-  val scope = rememberCoroutineScope()
-
-  fun swipeTo(target: SwipeToDismissBoxValue) {
-    scope.launch { dismissState.dismiss(target) }
-  }
 
   PhaseCard(phase = phase, onClick = onAnswerClick) {
     Column {
@@ -69,7 +61,11 @@ fun QuestionItem(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge,
           )
-          QuestionInlineActions(view = view, swipeTo = ::swipeTo)
+          if (onRevealActions != null) {
+            IconButton(onClick = onRevealActions) {
+              Icon(Icons.Default.MoreVert, contentDescription = "Question actions")
+            }
+          }
         }
       }
 
@@ -102,7 +98,11 @@ fun QuestionItem(
               )
             }
           }
-          QuestionInlineActions(view = view, swipeTo = ::swipeTo)
+          if (onRevealActions != null) {
+            IconButton(onClick = onRevealActions) {
+              Icon(Icons.Default.MoreVert, contentDescription = "Question actions")
+            }
+          }
         }
       } else if (question.currentAnswer != null) {
         Spacer(modifier = Modifier.height(Dimens.ContentGap))
@@ -115,7 +115,11 @@ fun QuestionItem(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
-          QuestionInlineActions(view = view, swipeTo = ::swipeTo)
+          if (onRevealActions != null) {
+            IconButton(onClick = onRevealActions) {
+              Icon(Icons.Default.MoreVert, contentDescription = "Question actions")
+            }
+          }
         }
       } else if (question.isDraft) {
         Spacer(modifier = Modifier.height(Dimens.ContentGap))
@@ -143,33 +147,14 @@ fun QuestionItem(
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
-          QuestionInlineActions(view = view, swipeTo = ::swipeTo)
+          if (onRevealActions != null) {
+            IconButton(onClick = onRevealActions) {
+              Icon(Icons.Default.MoreVert, contentDescription = "Question actions")
+            }
+          }
         }
       }
     }
   }
 }
 
-@Composable
-private fun QuestionInlineActions(
-  view: QuestionViewMode,
-  swipeTo: (SwipeToDismissBoxValue) -> Unit,
-) {
-  view.startAction?.let { action ->
-    InlineAction(action) { swipeTo(SwipeToDismissBoxValue.StartToEnd) }
-  }
-  // Only Unanswered offers its end action inline; for the other views that
-  // action is the destructive delete, which stays swipe-only.
-  if (view == QuestionViewMode.Unanswered) {
-    view.endAction?.let { action ->
-      InlineAction(action) { swipeTo(SwipeToDismissBoxValue.EndToStart) }
-    }
-  }
-}
-
-@Composable
-private fun InlineAction(action: SwipeAction, onClick: () -> Unit) {
-  IconButton(onClick = onClick) {
-    Icon(action.icon, contentDescription = action.label)
-  }
-}

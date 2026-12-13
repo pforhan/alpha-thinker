@@ -7,20 +7,6 @@ import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.ui.graphics.vector.ImageVector
-
-enum class SwipeActionStyle {
-  AskLater,
-  Ignore,
-  Delete,
-  Unignore,
-}
-
-data class SwipeAction(
-  val label: String,
-  val icon: ImageVector,
-  val style: SwipeActionStyle,
-)
 
 /** A slice of the question list grouped by the phase its questions were asked in. */
 data class PhaseSection(
@@ -31,36 +17,36 @@ data class PhaseSection(
 enum class QuestionViewMode(
   val displayName: String,
   val emptyMessage: String,
-  val startAction: SwipeAction?,
-  val endAction: SwipeAction?,
+  val startAction: SwipeActionSpec?,
+  val endAction: SwipeActionSpec?,
 ) {
   Unanswered(
     "Unanswered",
     "No unanswered questions.",
-    startAction = SwipeAction(
+    startAction = SwipeActionSpec(
       "Ask later",
       Icons.AutoMirrored.Filled.RotateLeft,
       SwipeActionStyle.AskLater
     ),
-    endAction = SwipeAction("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
+    endAction = SwipeActionSpec("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
   ),
   Answered(
     "Answered",
     "No answered questions.",
-    startAction = SwipeAction("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
-    endAction = SwipeAction("Delete answer", Icons.Default.Delete, SwipeActionStyle.Delete),
+    startAction = SwipeActionSpec("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
+    endAction = SwipeActionSpec("Delete answer", Icons.Default.Delete, SwipeActionStyle.Delete),
   ),
   Draft(
     "Drafts",
     "No drafts.",
-    startAction = SwipeAction("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
-    endAction = SwipeAction("Delete answer", Icons.Default.Delete, SwipeActionStyle.Delete),
+    startAction = SwipeActionSpec("Ignore", Icons.Default.VisibilityOff, SwipeActionStyle.Ignore),
+    endAction = SwipeActionSpec("Delete answer", Icons.Default.Delete, SwipeActionStyle.Delete),
   ),
   Ignored(
     "Ignored",
     "No ignored questions.",
-    startAction = SwipeAction("Unignore", Icons.Default.Visibility, SwipeActionStyle.Unignore),
-    endAction = SwipeAction("Unignore", Icons.Default.Visibility, SwipeActionStyle.Unignore),
+    startAction = SwipeActionSpec("Unignore", Icons.Default.Visibility, SwipeActionStyle.Unignore),
+    endAction = SwipeActionSpec("Unignore", Icons.Default.Visibility, SwipeActionStyle.Unignore),
   );
 
   /** Whether [question] belongs in this view, before any ordering. */

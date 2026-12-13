@@ -26,7 +26,8 @@ import alphainterplanetary.thinker.ui.components.QuestionViewMode
 import alphainterplanetary.thinker.ui.components.QuestionViewModeBar
 import alphainterplanetary.thinker.ui.components.ScrollableOverflowText
 import alphainterplanetary.thinker.ui.components.SpinnerLabel
-import alphainterplanetary.thinker.ui.components.SwipeableFrame
+import alphainterplanetary.thinker.ui.components.SwipeRevealFrame
+import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
 import alphainterplanetary.thinker.ui.components.activeTaskSummary
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
@@ -81,7 +82,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -673,40 +673,39 @@ private fun QuestionListRow(
   onAnswerClick: (Question) -> Unit,
   phaseForQuestion: (Question) -> Phase,
 ) {
-  val dismissState = rememberSwipeToDismissBoxState()
+  val revealState = rememberSwipeRevealState()
   val phase = phaseForQuestion(question)
-  SwipeableFrame(
-    state = dismissState,
-    startAction = view.startAction,
-    endAction = view.endAction,
-    onSwipeStart = {
+  val actions = listOfNotNull(
+    view.startAction?.bind {
       when (view) {
         QuestionViewMode.Unanswered -> onAskLater(question.id)
         QuestionViewMode.Answered,
-        QuestionViewMode.Draft,
-          -> onIgnore(question.id)
-
+        QuestionViewMode.Draft -> onIgnore(question.id)
         QuestionViewMode.Ignored -> onUnignore(question.id)
       }
     },
-    onSwipeEnd = {
-      when (view) {
-        QuestionViewMode.Unanswered -> onIgnore(question.id)
-        QuestionViewMode.Answered,
-        QuestionViewMode.Draft,
-          -> onDeleteAnswer(question)
-
-        QuestionViewMode.Ignored -> onUnignore(question.id)
-      }
-    },
-  ) {
+    view.endAction
+      ?.takeIf { it != view.startAction }
+      ?.bind {
+        when (view) {
+          QuestionViewMode.Unanswered -> onIgnore(question.id)
+          QuestionViewMode.Answered,
+          QuestionViewMode.Draft -> onDeleteAnswer(question)
+          QuestionViewMode.Ignored -> onUnignore(question.id)
+        }
+      },
+  )
+  SwipeRevealFrame(
+    state = revealState,
+    actions = actions,
+  ) { toggleReveal, unrevealOrRun ->
     QuestionItem(
       question = question,
       view = view,
-      dismissState = dismissState,
       phase = phase,
       showPhasePill = view == QuestionViewMode.Unanswered && project.currentPhase != phase,
-      onAnswerClick = { onAnswerClick(question) },
+      onRevealActions = toggleReveal?.let { unrevealOrRun(it) },
+      onAnswerClick = unrevealOrRun { onAnswerClick(question) },
     )
   }
 }
