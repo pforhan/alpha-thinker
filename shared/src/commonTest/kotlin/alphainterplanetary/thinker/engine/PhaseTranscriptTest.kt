@@ -83,7 +83,10 @@ class PhaseTranscriptTest {
     assertEquals(base, PhaseTranscript.inputFingerprint("Title", "Synopsis", transcript))
     assertNotEquals(base, PhaseTranscript.inputFingerprint("Other title", "Synopsis", transcript))
     assertNotEquals(base, PhaseTranscript.inputFingerprint("Title", "Other synopsis", transcript))
-    assertNotEquals(base, PhaseTranscript.inputFingerprint("Title", "Synopsis", "$transcript\nQ: More?\nA: no"))
+    assertNotEquals(
+      base,
+      PhaseTranscript.inputFingerprint("Title", "Synopsis", "$transcript\nQ: More?\nA: no")
+    )
   }
 
   private fun answered(

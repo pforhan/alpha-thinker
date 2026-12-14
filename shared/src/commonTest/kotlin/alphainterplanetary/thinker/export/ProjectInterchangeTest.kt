@@ -10,7 +10,6 @@ import alphainterplanetary.thinker.testutil.round
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -45,7 +44,8 @@ class ProjectInterchangeTest {
   fun singleProjectUsesStandardMultiProjectEnvelope() {
     val snapshot = ExportSnapshot.from(project(id = "p1"))
 
-    val envelope = ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 42L, appVersion = "1.2.3")
+    val envelope =
+      ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 42L, appVersion = "1.2.3")
 
     assertEquals(PROJECT_INTERCHANGE_SCHEMA_VERSION, envelope.schemaVersion)
     assertEquals(42L, envelope.exportedAtEpochMs)
@@ -109,7 +109,8 @@ class ProjectInterchangeTest {
       )
     )
 
-    val encoded = ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 7L))
+    val encoded =
+      ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 7L))
     val decoded = ProjectInterchange.decode(encoded)
 
     assertEquals(PROJECT_INTERCHANGE_SCHEMA_VERSION, decoded.schemaVersion)

@@ -6,7 +6,6 @@ import alphainterplanetary.thinker.export.ImportIssueSeverity
 import alphainterplanetary.thinker.export.ImportPlan
 import alphainterplanetary.thinker.export.ImportProjectAction
 import alphainterplanetary.thinker.export.ImportProjectCandidate
-import alphainterplanetary.thinker.export.ImportProjectResult
 import alphainterplanetary.thinker.ui.platform.rememberInterchangeFilePicker
 import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.clickable
@@ -88,7 +87,11 @@ internal fun ImportProjectsSheetContent(chrome: AppChromeState) {
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         error?.let {
-          Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+          Text(
+            it,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium
+          )
         }
         if (pickFiles != null) {
           Button(onClick = { error = null; pickFiles() }, modifier = Modifier.fillMaxWidth()) {
@@ -152,7 +155,8 @@ internal fun ImportProjectsSheetContent(chrome: AppChromeState) {
                 .filter { it.action != ImportProjectAction.Skip && it.importedProjectId != null && it.error == null }
                 .mapNotNull { res ->
                   val id = res.importedProjectId ?: return@mapNotNull null
-                  val title = runCatching { chrome.projects.getProject(id)?.title.orEmpty() }.getOrDefault("")
+                  val title =
+                    runCatching { chrome.projects.getProject(id)?.title.orEmpty() }.getOrDefault("")
                   ImportedProjectRef(id = id, title = title.ifBlank { "Imported project" })
                 }
               phase = ImportPhase.Done(result = result, imported = importedRefs)
@@ -193,6 +197,7 @@ private sealed interface ImportPhase {
     val analyses: List<FileAnalysis>,
     val candidates: List<EditableCandidate>,
   ) : ImportPhase
+
   data object Importing : ImportPhase
   data class Done(
     val result: ImportExecutionResult,
@@ -226,7 +231,8 @@ private fun PreviewContent(
   error: String?,
   onError: (String?) -> Unit,
 ) {
-  val hasImportableSelection = candidates.any { it.candidate.action != ImportProjectAction.Skip && it.candidate.isImportable }
+  val hasImportableSelection =
+    candidates.any { it.candidate.action != ImportProjectAction.Skip && it.candidate.isImportable }
   var showTrashed by remember { mutableStateOf(false) }
 
   analyses.forEach { analysis ->
@@ -298,7 +304,8 @@ private fun PreviewContent(
             onActionChange = { action ->
               onError(null)
               val updated = candidates.toMutableList().also { list ->
-                list[listIndex] = editable.copy(candidate = editable.candidate.copy(action = action))
+                list[listIndex] =
+                  editable.copy(candidate = editable.candidate.copy(action = action))
               }
               onUpdateCandidates(updated)
             },
@@ -391,7 +398,8 @@ private fun CandidateCard(
       if (conflict) {
         Text(
           text = "A local project with the same ID already exists" +
-            (candidate.existingProjectTitle?.takeIf { it.isNotBlank() }?.let { ": \"$it\"" } ?: "."),
+            (candidate.existingProjectTitle?.takeIf { it.isNotBlank() }?.let { ": \"$it\"" }
+              ?: "."),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.primary,
         )

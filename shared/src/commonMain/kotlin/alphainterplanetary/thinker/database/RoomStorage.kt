@@ -182,7 +182,8 @@ class RoomStorage @Inject constructor(private val database: AppDatabase) : Stora
     database.exportArtifactDao().getById(id)?.toModel()
 
   override fun observeExportArtifacts(projectId: String): Flow<List<ExportArtifact>> =
-    database.exportArtifactDao().observeForProject(projectId).map { rows -> rows.map { it.toModel() } }
+    database.exportArtifactDao().observeForProject(projectId)
+      .map { rows -> rows.map { it.toModel() } }
 
   override suspend fun getExportArtifacts(projectId: String): List<ExportArtifact> =
     database.exportArtifactDao().getForProject(projectId).map { it.toModel() }

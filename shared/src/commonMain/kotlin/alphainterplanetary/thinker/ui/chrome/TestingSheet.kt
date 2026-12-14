@@ -210,7 +210,6 @@ private fun SampleProjectsItem(
   }
 }
 
-
 @Composable
 private fun ManualChatLauncherItem(
   llmSupported: Boolean,

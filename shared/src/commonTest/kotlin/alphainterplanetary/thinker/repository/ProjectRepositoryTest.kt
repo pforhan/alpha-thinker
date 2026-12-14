@@ -12,7 +12,6 @@ import alphainterplanetary.thinker.model.RoundOrigin
 import alphainterplanetary.thinker.model.RoundOutcome
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.phases.Phase
-import alphainterplanetary.thinker.repository.EngineRepository
 import alphainterplanetary.thinker.tasks.TaskFailed
 import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.tasks.TaskRunner
@@ -493,7 +492,11 @@ class ProjectRepositoryTest {
     assertFalse(q.isAnswered)
     assertTrue(q.isDraft)
     assertEquals("Edited", q.draftText)
-    assertEquals(2, q.answers.size, "the committed version stays in immutable history alongside the draft snapshot")
+    assertEquals(
+      2,
+      q.answers.size,
+      "the committed version stays in immutable history alongside the draft snapshot"
+    )
     assertTrue(q.answers.any { it.text == "Answer" })
   }
 
@@ -713,7 +716,8 @@ class ProjectRepositoryTest {
     assertEquals(3, draftQuestion.answers.size)
     assertTrue(draftQuestion.answers.any { it.id == "a1" && it.text == "First" })
 
-    val restoredAsAnswer = repository.restoreAnswerRevision("p1", "q1", "a1", restoreAsDraft = false)
+    val restoredAsAnswer =
+      repository.restoreAnswerRevision("p1", "q1", "a1", restoreAsDraft = false)
     assertNotNull(restoredAsAnswer)
     val answeredQuestion = restoredAsAnswer.questions.single()
     assertTrue(answeredQuestion.isAnswered)

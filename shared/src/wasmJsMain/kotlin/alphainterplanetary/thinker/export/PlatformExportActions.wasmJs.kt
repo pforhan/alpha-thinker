@@ -44,12 +44,8 @@ private class WasmPlatformExportActions : PlatformExportActions {
   ): Boolean {
     // Prefer native Web Share (with files) where supported; fall back to download.
     val bytes = content.toJsNumberArray()
-    if (canShareFilesBytes(filename.toJsString(), mimeType.toJsString(), bytes) &&
-      shareFileBytes(filename.toJsString(), mimeType.toJsString(), bytes)
-    ) {
-      return true
-    }
-    return download(filename, mimeType, content)
+    return canShareFilesBytes(filename.toJsString(), mimeType.toJsString(), bytes) &&
+      shareFileBytes(filename.toJsString(), mimeType.toJsString(), bytes) || download(filename, mimeType, content)
   }
 
   override suspend fun open(
@@ -61,12 +57,8 @@ private class WasmPlatformExportActions : PlatformExportActions {
     // Try opening in a new tab/viewer; fall back to download so the user still
     // gets the file with the correct name and MIME type.
     val bytes = content.toJsNumberArray()
-    if (supportsOpen &&
-      openInNewTabBytes(filename.toJsString(), mimeType.toJsString(), bytes)
-    ) {
-      return true
-    }
-    return download(filename, mimeType, content)
+    return supportsOpen &&
+      openInNewTabBytes(filename.toJsString(), mimeType.toJsString(), bytes) || download(filename, mimeType, content)
   }
 
   private fun download(filename: String, mimeType: String, content: ByteArray): Boolean =
@@ -111,7 +103,11 @@ private fun hasWindowOpen(): Boolean = js(
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private fun canShareFilesBytes(filename: JsString, mimeType: JsString, bytes: JsArray<JsNumber>): Boolean = js(
+private fun canShareFilesBytes(
+  filename: JsString,
+  mimeType: JsString,
+  bytes: JsArray<JsNumber>,
+): Boolean = js(
   """(function() {
     try {
       if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false;
@@ -125,7 +121,11 @@ private fun canShareFilesBytes(filename: JsString, mimeType: JsString, bytes: Js
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private fun shareFileBytes(filename: JsString, mimeType: JsString, bytes: JsArray<JsNumber>): Boolean = js(
+private fun shareFileBytes(
+  filename: JsString,
+  mimeType: JsString,
+  bytes: JsArray<JsNumber>,
+): Boolean = js(
   """(function() {
     try {
       var file = new File([new Uint8Array(bytes)], filename, { type: mimeType });
@@ -138,7 +138,11 @@ private fun shareFileBytes(filename: JsString, mimeType: JsString, bytes: JsArra
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private fun openInNewTabBytes(filename: JsString, mimeType: JsString, bytes: JsArray<JsNumber>): Boolean = js(
+private fun openInNewTabBytes(
+  filename: JsString,
+  mimeType: JsString,
+  bytes: JsArray<JsNumber>,
+): Boolean = js(
   """(function() {
     try {
       var blob = new Blob([new Uint8Array(bytes)], { type: mimeType });

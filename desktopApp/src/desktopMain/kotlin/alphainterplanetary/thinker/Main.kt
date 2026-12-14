@@ -44,22 +44,22 @@ fun main() {
         }
       }
     }
-  Window(
-    onCloseRequest = { DesktopCloseCoordinator.requestClose() },
-    title = "Alpha Thinker",
-    state = rememberWindowState(width = 1100.dp, height = 760.dp),
-  ) {
-    LaunchedEffect(Unit) {
-      DesktopCloseCoordinator.closeRequested
-        .drop(1)
-        .collectLatest {
-          if (DesktopCloseCoordinator.hasActiveCloseListeners()) {
-            delay(350)
+    Window(
+      onCloseRequest = { DesktopCloseCoordinator.requestClose() },
+      title = "Alpha Thinker",
+      state = rememberWindowState(width = 1100.dp, height = 760.dp),
+    ) {
+      LaunchedEffect(Unit) {
+        DesktopCloseCoordinator.closeRequested
+          .drop(1)
+          .collectLatest {
+            if (DesktopCloseCoordinator.hasActiveCloseListeners()) {
+              delay(350)
+            }
+            DesktopCloseCoordinator.exitApplication?.invoke()
           }
-          DesktopCloseCoordinator.exitApplication?.invoke()
-        }
+      }
+      App(DesktopPlatformContext())
     }
-    App(DesktopPlatformContext())
-  }
   }
 }

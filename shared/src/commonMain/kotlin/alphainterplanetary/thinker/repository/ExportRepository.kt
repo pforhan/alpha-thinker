@@ -285,7 +285,8 @@ class ExportRepository @Inject constructor(
         }
 
         taskRunner.setProgress(taskId, 0.85f)
-        ProjectExportRenderer(config).render(snapshot, phaseSummaries = summaries).encodeToByteArray()
+        ProjectExportRenderer(config).render(snapshot, phaseSummaries = summaries)
+          .encodeToByteArray()
       }
 
       val ref = exportFileStore.filenameFor(artifactId, current.format.extension)
@@ -357,7 +358,15 @@ class ExportRepository @Inject constructor(
   suspend fun readManagedBytes(ref: String): Result<ByteArray> {
     val bytes = exportFileStore.readBytes(ref)
     return if (bytes != null) Result.success(bytes)
-    else Result.failure(IllegalStateException("Export file is missing or unreadable: ${exportFileStore.resolve(ref)}"))
+    else Result.failure(
+      IllegalStateException(
+        "Export file is missing or unreadable: ${
+          exportFileStore.resolve(
+            ref
+          )
+        }"
+      )
+    )
   }
 
   /** Resolves a managed export ref to an absolute path/location. */

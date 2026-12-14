@@ -819,7 +819,10 @@ class ProjectRepository @Inject constructor(
     return updatedProject
   }
 
-  private fun applyQuestionTextEdit(question: alphainterplanetary.thinker.model.Question, questionText: String?) =
+  private fun applyQuestionTextEdit(
+    question: alphainterplanetary.thinker.model.Question,
+    questionText: String?,
+  ) =
     questionText?.trim()?.takeIf { it.isNotBlank() && it != question.text }?.let { edited ->
       question.copy(text = edited)
     } ?: question
@@ -903,7 +906,8 @@ class ProjectRepository @Inject constructor(
           }
           val existingId = candidate.existingProjectId ?: candidate.snapshot.projectId
           val result = runCatching {
-            val project = ProjectInterchangeImport.toProject(candidate.snapshot, newProjectId = null)
+            val project =
+              ProjectInterchangeImport.toProject(candidate.snapshot, newProjectId = null)
             // Ensure overwrite targets the existing/local project id when matched.
             val toSave = if (project.id != existingId) project.copy(id = existingId) else project
             storage.saveProject(toSave)
@@ -929,7 +933,8 @@ class ProjectRepository @Inject constructor(
             return@forEach
           }
           val result = runCatching {
-            val project = ProjectInterchangeImport.toProject(candidate.snapshot, newProjectId = randomUUID())
+            val project =
+              ProjectInterchangeImport.toProject(candidate.snapshot, newProjectId = randomUUID())
             storage.saveProject(project)
             project.id
           }

@@ -169,7 +169,8 @@ class ProjectListViewModelTest {
       EngineRepository(storage, scope),
       projectWrites,
     )
-    val vm = ProjectListViewModel(repository, runner, projectWrites, CoroutineScope(coroutineContext))
+    val vm =
+      ProjectListViewModel(repository, runner, projectWrites, CoroutineScope(coroutineContext))
     try {
       vm.loadProjects()
       testScheduler.advanceUntilIdle()

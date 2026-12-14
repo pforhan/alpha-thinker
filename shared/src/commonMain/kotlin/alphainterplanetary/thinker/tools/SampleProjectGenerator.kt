@@ -42,7 +42,8 @@ class SampleProjectGenerator @Inject constructor(
     return slots.size
   }
 
-  private fun sampleId(canonicalId: String): String = "$canonicalId-${randomUUID()}" 
+  private fun sampleId(canonicalId: String): String = "$canonicalId-${randomUUID()}"
+
   /** Just starting out — the opening round of the first phase, sparsely answered. */
   private fun scopeProject(): Project {
     val projectId = sampleId(SCOPE_PROJECT_ID)

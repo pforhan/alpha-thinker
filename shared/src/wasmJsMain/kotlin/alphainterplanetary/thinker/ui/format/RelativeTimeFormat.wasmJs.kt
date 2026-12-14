@@ -9,7 +9,10 @@ actual fun formatAbsoluteDate(instant: Instant, style: AbsoluteDateStyle): Strin
     AbsoluteDateStyle.MonthYear -> "monthYear"
     AbsoluteDateStyle.YearOnly -> "year"
   }
-  return formatAbsoluteDateJs(instant.toEpochMilliseconds().toDouble(), styleName.toJsString()).toString()
+  return formatAbsoluteDateJs(
+    instant.toEpochMilliseconds().toDouble(),
+    styleName.toJsString()
+  ).toString()
 }
 
 @OptIn(ExperimentalWasmJsInterop::class)

@@ -314,7 +314,8 @@ fun ProjectDetailScreen(
     val state = uiState
     if (state is ProjectDetailUiState.Success) {
       val nowDialog = remember { Clock.System.now() }
-      val dialogStats = remember(state.project, nowDialog) { state.project.allPhaseContent(nowDialog) }
+      val dialogStats =
+        remember(state.project, nowDialog) { state.project.allPhaseContent(nowDialog) }
       PhaseAdvanceDialog(
         phaseStats = dialogStats,
         completedPhase = state.project.currentPhase,
@@ -480,7 +481,8 @@ private fun ProjectDetailContent(
   modifier: Modifier = Modifier,
 ) {
   var showPhaseOverview by remember { mutableStateOf(false) }
-  val phaseSummaries = remember(project, phaseStatsAll) { project.priorPhaseQuestions(phaseStatsAll) }
+  val phaseSummaries =
+    remember(project, phaseStatsAll) { project.priorPhaseQuestions(phaseStatsAll) }
   // Round → phase resolved once for the whole screen: the sections below and
   // every row's card tint read the same lookup rather than each scanning rounds.
   val phaseForQuestion = remember(project) { project.phaseLookup() }
@@ -688,7 +690,9 @@ private fun QuestionListRow(
       when (view) {
         QuestionViewMode.Unanswered -> onAskLater(question.id)
         QuestionViewMode.Answered,
-        QuestionViewMode.Draft -> onIgnore(question.id)
+        QuestionViewMode.Draft,
+          -> onIgnore(question.id)
+
         QuestionViewMode.Ignored -> onUnignore(question.id)
       }
     },
@@ -698,7 +702,9 @@ private fun QuestionListRow(
         when (view) {
           QuestionViewMode.Unanswered -> onIgnore(question.id)
           QuestionViewMode.Answered,
-          QuestionViewMode.Draft -> onDeleteAnswer(question)
+          QuestionViewMode.Draft,
+            -> onDeleteAnswer(question)
+
           QuestionViewMode.Ignored -> onUnignore(question.id)
         }
       },

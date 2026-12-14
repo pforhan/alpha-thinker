@@ -1,6 +1,5 @@
 package alphainterplanetary.thinker.export
 
-import alphainterplanetary.thinker.model.Answer
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.phases.BuiltInPhase
@@ -57,8 +56,10 @@ class ExportSnapshotTest {
 
   @Test
   fun ordersTraversedPhasesAndQuestionsDeterministically() {
-    val scopeRound = round(id = "r1", projectId = "p1", phase = BuiltInPhase.ScopeGoals, roundNumber = 1)
-    val researchRound = round(id = "r2", projectId = "p1", phase = BuiltInPhase.Research, roundNumber = 2)
+    val scopeRound =
+      round(id = "r1", projectId = "p1", phase = BuiltInPhase.ScopeGoals, roundNumber = 1)
+    val researchRound =
+      round(id = "r2", projectId = "p1", phase = BuiltInPhase.Research, roundNumber = 2)
     val qLate = question(id = "q2", text = "Second", roundId = "r1", timestamp = t2)
     val qEarly = question(id = "q1", text = "First", roundId = "r1", timestamp = t1)
     val qResearch = question(id = "q3", text = "Research Q", roundId = "r2", timestamp = t1)
@@ -70,8 +71,12 @@ class ExportSnapshotTest {
       )
     )
 
-    assertEquals(listOf(BuiltInPhase.ScopeGoals.key, BuiltInPhase.Research.key), snapshot.phases.map { it.phaseKey })
-    assertEquals(listOf(BuiltInPhase.ScopeGoals.order, BuiltInPhase.Research.order), snapshot.phases.map { it.phaseOrder })
+    assertEquals(
+      listOf(BuiltInPhase.ScopeGoals.key, BuiltInPhase.Research.key),
+      snapshot.phases.map { it.phaseKey })
+    assertEquals(
+      listOf(BuiltInPhase.ScopeGoals.order, BuiltInPhase.Research.order),
+      snapshot.phases.map { it.phaseOrder })
     assertEquals(listOf("q1", "q2"), snapshot.phases[0].questions.map { it.id })
     assertEquals(listOf("q3"), snapshot.phases[1].questions.map { it.id })
   }
@@ -133,7 +138,14 @@ class ExportSnapshotTest {
     assertNull(draftSnap.draftText)
     assertNull(draftSnap.draftUpdatedAtEpochMs)
     assertEquals(
-      listOf(ExportAnswerSnapshot("qDraft-draft", "qDraft", "in progress", t3.toEpochMilliseconds())),
+      listOf(
+        ExportAnswerSnapshot(
+          "qDraft-draft",
+          "qDraft",
+          "in progress",
+          t3.toEpochMilliseconds()
+        )
+      ),
       draftSnap.answers,
     )
 

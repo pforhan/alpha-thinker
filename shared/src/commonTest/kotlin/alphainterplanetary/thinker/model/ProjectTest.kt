@@ -61,8 +61,10 @@ class ProjectTest {
 
   @Test
   fun `answerState helpers expose committed vs draft state`() {
-    val committed = Answer(id = "a1", questionId = "q", text = "A", createdAt = Instant.fromEpochMilliseconds(0))
-    val draft = Answer(id = "d1", questionId = "q", text = "D", createdAt = Instant.fromEpochMilliseconds(1))
+    val committed =
+      Answer(id = "a1", questionId = "q", text = "A", createdAt = Instant.fromEpochMilliseconds(0))
+    val draft =
+      Answer(id = "d1", questionId = "q", text = "D", createdAt = Instant.fromEpochMilliseconds(1))
 
     val answered = Question(
       id = "q",
@@ -327,7 +329,10 @@ class ProjectTest {
 
     assertEquals(BuiltInPhase.ScopeGoals, p.phaseForQuestion(p.questions[0]))
     assertEquals(BuiltInPhase.ScopeGoals, p.phaseForQuestion(p.questions[1]))
-    assertEquals(listOf(BuiltInPhase.ScopeGoals, BuiltInPhase.ScopeGoals), p.questions.map(p.phaseLookup()))
+    assertEquals(
+      listOf(BuiltInPhase.ScopeGoals, BuiltInPhase.ScopeGoals),
+      p.questions.map(p.phaseLookup())
+    )
   }
 
   @Test
@@ -581,9 +586,24 @@ class ProjectTest {
 
   @Test
   fun `revisionHistory returns answer snapshots newest-first and marks current`() {
-    val a1 = Answer(id = "a1", questionId = "q1", text = "first", createdAt = Instant.fromEpochMilliseconds(1000))
-    val a2 = Answer(id = "a2", questionId = "q1", text = "second", createdAt = Instant.fromEpochMilliseconds(2000))
-    val a3 = Answer(id = "a3", questionId = "q1", text = "draft", createdAt = Instant.fromEpochMilliseconds(3000))
+    val a1 = Answer(
+      id = "a1",
+      questionId = "q1",
+      text = "first",
+      createdAt = Instant.fromEpochMilliseconds(1000)
+    )
+    val a2 = Answer(
+      id = "a2",
+      questionId = "q1",
+      text = "second",
+      createdAt = Instant.fromEpochMilliseconds(2000)
+    )
+    val a3 = Answer(
+      id = "a3",
+      questionId = "q1",
+      text = "draft",
+      createdAt = Instant.fromEpochMilliseconds(3000)
+    )
     val q = Question(
       id = "q1",
       text = "Q",

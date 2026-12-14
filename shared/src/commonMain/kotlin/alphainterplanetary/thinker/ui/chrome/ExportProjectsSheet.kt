@@ -73,7 +73,8 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
   LaunchedEffect(Unit) {
     runCatching {
       val active = chrome.projects.getAllProjects()
-      val deleted = chrome.projects.getAllProjects(alphainterplanetary.thinker.database.ProjectFilter.Deleted)
+      val deleted =
+        chrome.projects.getAllProjects(alphainterplanetary.thinker.database.ProjectFilter.Deleted)
       active to deleted
     }
       .onSuccess { (active, deleted) ->
@@ -133,10 +134,18 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           style = MaterialTheme.typography.bodyMedium,
         )
         actionMessage?.let {
-          Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+          Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
+          )
         }
         actionError?.let {
-          Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+          Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+          )
         }
         Row(
           horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
@@ -156,7 +165,11 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
               actionError = null
               actionMessage = null
               scope.launch {
-                val ok = chrome.exports.shareManagedExport(result.filename, result.mimeType, result.storageRef)
+                val ok = chrome.exports.shareManagedExport(
+                  result.filename,
+                  result.mimeType,
+                  result.storageRef
+                )
                 if (!ok) actionError = "Sharing isn't available"
               }
             }) { Text("Share") }
@@ -186,12 +199,23 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          TextButton(onClick = { selectedIds = selectedIds + loaded.map { it.id }.toSet() }) { Text("Select all") }
-          TextButton(onClick = { selectedIds = selectedIds - loaded.map { it.id }.toSet() }) { Text("Select none") }
+          TextButton(onClick = { selectedIds = selectedIds + loaded.map { it.id }.toSet() }) {
+            Text(
+              "Select all"
+            )
+          }
+          TextButton(onClick = { selectedIds = selectedIds - loaded.map { it.id }.toSet() }) {
+            Text(
+              "Select none"
+            )
+          }
           Spacer(modifier = Modifier.weight(1f))
           val totalSelectable = loaded.size + if (includeDeleted) deletedProjects.size else 0
           Text(
-            text = "${selectedIds.intersect((loaded + if (includeDeleted) deletedProjects else emptyList()).map { it.id }.toSet()).size}/$totalSelectable selected",
+            text = "${
+              selectedIds.intersect((loaded + if (includeDeleted) deletedProjects else emptyList()).map { it.id }
+                .toSet()).size
+            }/$totalSelectable selected",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -242,7 +266,8 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
             project = project,
             selected = project.id in selectedIds,
             onToggle = {
-              selectedIds = if (project.id in selectedIds) selectedIds - project.id else selectedIds + project.id
+              selectedIds =
+                if (project.id in selectedIds) selectedIds - project.id else selectedIds + project.id
             },
           )
         }
@@ -263,7 +288,8 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
                 project = project,
                 selected = project.id in selectedIds,
                 onToggle = {
-                  selectedIds = if (project.id in selectedIds) selectedIds - project.id else selectedIds + project.id
+                  selectedIds =
+                    if (project.id in selectedIds) selectedIds - project.id else selectedIds + project.id
                 },
                 labelSuffix = " (Trash)",
               )
@@ -272,7 +298,11 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
         }
 
         actionError?.let {
-          Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+          Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+          )
         }
 
         Spacer(modifier = Modifier.height(Dimens.ContentGap))

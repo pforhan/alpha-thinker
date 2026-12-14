@@ -36,9 +36,11 @@ private class AndroidPlatformExportActions(
     return when (handlers.size) {
       0 -> ExportOpenCapability.Unavailable
       1 -> {
-        val label = handlers.first().loadLabel(context.packageManager).toString().takeIf { it.isNotBlank() }
+        val label =
+          handlers.first().loadLabel(context.packageManager).toString().takeIf { it.isNotBlank() }
         ExportOpenCapability.Single(label)
       }
+
       else -> ExportOpenCapability.Multiple(handlers.size)
     }
   }

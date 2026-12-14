@@ -27,7 +27,6 @@ import alphainterplanetary.thinker.util.randomUUID
 import kotlin.time.Instant
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 fun Project.toEntity() = ProjectEntity(
@@ -236,7 +235,10 @@ fun CachedPhaseSummary.toEntity(id: String = randomUUID()): PhaseSummaryCacheEnt
     intent = intent.storageKey,
     engineIdentity = engineIdentity,
     inputFingerprint = inputFingerprint,
-    coveredQuestionIdsJson = cacheJson.encodeToString(stringSetSerializer, coveredQuestionIds.toList()),
+    coveredQuestionIdsJson = cacheJson.encodeToString(
+      stringSetSerializer,
+      coveredQuestionIds.toList()
+    ),
     summaryText = summaryText,
     createdAtEpochMs = createdAtEpochMs,
   )

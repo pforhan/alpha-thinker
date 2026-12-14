@@ -81,7 +81,11 @@ fun ProjectNotesDialog(
             Row(
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = Dimens.CardPadding, top = Dimens.TightGap, bottom = Dimens.TightGap),
+                .padding(
+                  start = Dimens.CardPadding,
+                  top = Dimens.TightGap,
+                  bottom = Dimens.TightGap
+                ),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Text(

@@ -141,7 +141,14 @@ class RoomActivityLoggerTest {
         timestamp = now + 1.days,
       )
     )
-    dao.append(Entry("a2", "failed: model exploded", step = LogStep.Failed, timestamp = now + 1.days))
+    dao.append(
+      Entry(
+        "a2",
+        "failed: model exploded",
+        step = LogStep.Failed,
+        timestamp = now + 1.days
+      )
+    )
 
     val latest = log(db).latestActivity().first()
 

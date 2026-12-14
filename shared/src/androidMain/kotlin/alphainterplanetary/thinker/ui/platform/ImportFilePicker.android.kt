@@ -71,7 +71,13 @@ private fun readPickedFile(context: Context, uri: Uri): PickedImportFile? = runC
 }.getOrNull()
 
 private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
-  context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+  context.contentResolver.query(
+    uri,
+    arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+    null,
+    null,
+    null
+  )
     ?.use { cursor ->
       val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
       if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null

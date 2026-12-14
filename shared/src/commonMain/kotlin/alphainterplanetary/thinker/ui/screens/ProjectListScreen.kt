@@ -50,7 +50,6 @@ import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -210,7 +209,8 @@ fun ProjectListScreen(
             filter = filter,
             selectedIds = selectedVisibleIds,
             onToggleSelected = { id ->
-              selectedTrashIds = if (id in selectedTrashIds) selectedTrashIds - id else selectedTrashIds + id
+              selectedTrashIds =
+                if (id in selectedTrashIds) selectedTrashIds - id else selectedTrashIds + id
             },
             onSelectAll = { selectedTrashIds = ui.projects.map { it.id }.toSet() },
             onUnselectAll = { selectedTrashIds = emptySet() },
@@ -238,7 +238,9 @@ fun ProjectListScreen(
                 viewModel.softDeleteProject(project.id).join()
                 if (uiState is ProjectListUiState.Error) return@launch
                 val result = chrome.showMessage(
-                  text = "\"${project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel }}\" moved to Trash.",
+                  text = "\"${
+                    project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel }
+                  }\" moved to Trash.",
                   actionLabel = "Undo",
                   withDismissAction = true,
                   duration = androidx.compose.material3.SnackbarDuration.Indefinite,

@@ -172,6 +172,7 @@ class ActivityRecord private constructor(
         val message = line.log.removePrefix("failed:").trimStart()
         if (subject != null) "$subject failed: $message" else line.log
       }
+
       else -> null
     }
   }

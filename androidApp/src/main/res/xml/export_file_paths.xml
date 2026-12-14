@@ -2,6 +2,6 @@
 <paths>
   <!-- App-private managed export files (PlatformContext.exportsDirectoryPath -> filesDir/exports). -->
   <files-path
-    name="exports"
-    path="exports/" />
+      name="exports"
+      path="exports/" />
 </paths>

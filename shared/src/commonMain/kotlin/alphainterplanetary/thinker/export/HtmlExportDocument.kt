@@ -199,18 +199,22 @@ class HtmlExportDocument : ExportDocument {
         }
         out.appendLine("        </div>")
       }
+
       ExportAnswerStatus.Draft -> {
         out.appendLine("""        <div class="draft">""")
         out.appendLine("""          <p class="label"><strong>Draft</strong></p>""")
         appendParagraphs(block.draftText.orEmpty().trimEnd(), indent = "          ")
         out.appendLine("        </div>")
       }
+
       ExportAnswerStatus.Unanswered -> {
         out.appendLine("""        <p class="muted"><em>Unanswered</em></p>""")
       }
+
       ExportAnswerStatus.Ignored -> {
         out.appendLine("""        <p class="muted"><em>Ignored</em></p>""")
       }
+
       ExportAnswerStatus.Omitted -> {
         out.appendLine("""        <p class="muted"><em>Answer omitted</em></p>""")
       }

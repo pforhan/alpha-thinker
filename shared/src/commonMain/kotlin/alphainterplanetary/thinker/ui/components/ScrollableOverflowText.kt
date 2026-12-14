@@ -66,7 +66,11 @@ fun ScrollableOverflowText(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     var lineCollapsedHeight by remember(text, collapsedMaxLines) { mutableStateOf(Dp.Unspecified) }
-    var viewportOverflow by remember(text, fillViewportHeight, viewportMaxHeight) { mutableStateOf(false) }
+    var viewportOverflow by remember(text, fillViewportHeight, viewportMaxHeight) {
+      mutableStateOf(
+        false
+      )
+    }
 
     val boundedViewport = viewportMaxHeight != Dp.Infinity && viewportMaxHeight.value.isFinite()
     val scrollable = if (fillViewportHeight) {

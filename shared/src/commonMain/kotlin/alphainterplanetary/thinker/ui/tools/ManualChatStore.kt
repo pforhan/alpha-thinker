@@ -1,7 +1,6 @@
 package alphainterplanetary.thinker.ui.tools
 
 import alphainterplanetary.thinker.engine.core.ChatMessage as LlmChatMessage
-import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.core.PlanningEngineSelector
 import alphainterplanetary.thinker.util.randomUUID
 import kotlinx.coroutines.CoroutineScope
@@ -12,7 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ChatRole { User, Assistant }
+enum class ChatRole {
+  User,
+  Assistant
+}
 
 data class ChatMessage(
   val role: ChatRole,

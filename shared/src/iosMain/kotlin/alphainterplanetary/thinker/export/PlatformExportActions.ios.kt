@@ -129,7 +129,8 @@ internal fun exportUrlWithDisplayName(sourceUrl: NSURL, displayFilename: String)
   )
   if (!created) return sourceUrl
   val destination = "$tempDir/$safeName"
-  val copied = fm.copyItemAtPath(sourceUrl.path ?: return sourceUrl, toPath = destination, error = null)
+  val copied =
+    fm.copyItemAtPath(sourceUrl.path ?: return sourceUrl, toPath = destination, error = null)
   return if (copied) NSURL.fileURLWithPath(destination) else sourceUrl
 }
 

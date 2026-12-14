@@ -14,7 +14,6 @@ import alphainterplanetary.thinker.util.now
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 /**
  * In-memory [alphainterplanetary.thinker.database.Storage] fake for tests.

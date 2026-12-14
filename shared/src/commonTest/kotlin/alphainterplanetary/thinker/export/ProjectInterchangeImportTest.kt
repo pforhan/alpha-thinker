@@ -56,7 +56,13 @@ class ProjectInterchangeImportTest {
     )
     val a1 = answer("q1", "Old", id = "a1", createdAt = t1)
     val a2 = answer("q1", "Current", id = "a2", createdAt = t2)
-    val q1 = question(id = "q1", text = "Question?", roundId = "r1", timestamp = t1, answers = listOf(a2, a1))
+    val q1 = question(
+      id = "q1",
+      text = "Question?",
+      roundId = "r1",
+      timestamp = t1,
+      answers = listOf(a2, a1)
+    )
     val qDraft = question(
       id = "qDraft",
       text = "Draft?",
@@ -70,7 +76,12 @@ class ProjectInterchangeImportTest {
 
   private fun compressedEnvelopeOf(vararg projects: Project): ByteArray {
     val snapshots = projects.map { ExportSnapshot.from(it) }
-    val json = ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshots.toList(), exportedAtEpochMs = 99L))
+    val json = ProjectInterchange.encode(
+      ProjectInterchange.envelopeOf(
+        snapshots.toList(),
+        exportedAtEpochMs = 99L
+      )
+    )
     return gzipCompress(json.encodeToByteArray())
   }
 
@@ -79,7 +90,10 @@ class ProjectInterchangeImportTest {
     val existing = sampleProject(id = "p1").copy(title = "Existing")
     val incoming = sampleProject(id = "p1").copy(title = "Incoming")
 
-    val plan = ProjectInterchangeImport.analyze(compressedEnvelopeOf(incoming), existingProjects = listOf(existing))
+    val plan = ProjectInterchangeImport.analyze(
+      compressedEnvelopeOf(incoming),
+      existingProjects = listOf(existing)
+    )
 
     assertTrue(plan.isReadable)
     assertFalse(plan.hasErrors)
@@ -126,7 +140,8 @@ class ProjectInterchangeImportTest {
   @Test
   fun analyzeAcceptsUncompressedInterchangeJson() {
     val snapshot = ExportSnapshot.from(sampleProject())
-    val json = ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 7L))
+    val json =
+      ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot, exportedAtEpochMs = 7L))
 
     val plan = ProjectInterchangeImport.analyze(json.encodeToByteArray())
 
@@ -166,7 +181,9 @@ class ProjectInterchangeImportTest {
         ),
       ),
     )
-    val bytes = gzipCompress(ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot)).encodeToByteArray())
+    val bytes = gzipCompress(
+      ProjectInterchange.encode(ProjectInterchange.envelopeOf(snapshot)).encodeToByteArray()
+    )
 
     val plan = ProjectInterchangeImport.analyze(bytes)
 
@@ -323,7 +340,8 @@ class ProjectInterchangeImportTest {
 
     assertTrue(plan.isReadable)
     assertFalse(plan.hasErrors)
-    val imported = ProjectInterchangeImport.toProject(plan.projects.single().snapshot, newProjectId = "new")
+    val imported =
+      ProjectInterchangeImport.toProject(plan.projects.single().snapshot, newProjectId = "new")
 
     val answered = imported.questions.first { it.id != "qDraft" && it.id != "qOpen" }
     assertTrue(answered.isAnswered)

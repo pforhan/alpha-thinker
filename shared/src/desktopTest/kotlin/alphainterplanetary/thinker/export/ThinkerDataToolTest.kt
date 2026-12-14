@@ -26,7 +26,11 @@ class ThinkerDataToolTest {
   private fun findRepoRoot(): File {
     var dir = File(System.getProperty("user.dir")).absoluteFile
     repeat(8) {
-      if (File(dir, "tools/test_thinker_data.py").isFile && File(dir, "settings.gradle.kts").isFile) {
+      if (File(dir, "tools/test_thinker_data.py").isFile && File(
+          dir,
+          "settings.gradle.kts"
+        ).isFile
+      ) {
         return dir
       }
       dir = dir.parentFile ?: return dir

@@ -25,10 +25,11 @@ The Kotlin codebase follows these formatting conventions:
 
 - **Indentation:** Two spaces. No tabs.
 - **Imports:**
-  - Use `tools/sort_all_imports.py` to apply these rules in bulk instead of visiting each file individually.
-  - No wildcard (`*`) imports — always import explicitly.
-  - Grouped and alphabetically sorted, with a blank line only between
-    the package declaration and the imports and the imports and code below.
+    - Use `tools/sort_all_imports.py` to apply these rules in bulk instead of visiting each file
+      individually.
+    - No wildcard (`*`) imports — always import explicitly.
+    - Grouped and alphabetically sorted, with a blank line only between
+      the package declaration and the imports and the imports and code below.
 - **Trailing commas:** Include trailing commas in multi-line parameter
   lists, function calls, and data class properties (e.g. `val questions:
   List<QuestionEntity>,`).
@@ -54,8 +55,8 @@ All UI is driven by a single shared Material 3 theme in
 `MaterialTheme` with light + dark `ColorScheme`s (generated from the app
 seed color via material-color-utilities), `Typography`, `Shapes`, a
 `Dimens` object for the spacing/icon-size scale, and an `ExtendedColors`
-composition local for colors that don't map to a standard Material role
-(e.g. swipe-action backgrounds).
+composition local for colors that don't map to a standard Material role (e.g. swipe-action
+backgrounds).
 
 Rules:
 
@@ -71,7 +72,7 @@ Rules:
 
 ## Roadmap
 
-IMPLEMENTATION-PLAN.md contains the project roadmap.  If you mark a row 
-completed and with to add a note, you may add no more than two sentences 
+IMPLEMENTATION-PLAN.md contains the project roadmap. If you mark a row
+completed and with to add a note, you may add no more than two sentences
 of summary text to it. Unless directed by the user, do not rewrite the
 original statement.

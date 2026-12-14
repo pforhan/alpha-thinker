@@ -12,8 +12,10 @@ import alphainterplanetary.thinker.engine.config.RemoteProvider
 enum class EngineReadiness {
   /** The engine runs locally with no setup needed. */
   Local,
+
   /** The engine is configured and ready to use. */
   Ready,
+
   /** The engine needs configuration before it can run. */
   NeedsSetup,
 }

@@ -14,7 +14,10 @@ import alphainterplanetary.thinker.util.randomUUID
 import kotlin.time.Instant
 
 /** Severity of an issue found while parsing/validating an interchange payload. */
-enum class ImportIssueSeverity { Error, Warning }
+enum class ImportIssueSeverity {
+  Error,
+  Warning
+}
 
 /** A single parsing/validation/planning issue. */
 data class ImportIssue(
@@ -27,8 +30,10 @@ data class ImportIssue(
 enum class ImportProjectAction {
   /** Create a distinct imported copy with remapped IDs (default). */
   ImportAsNew,
+
   /** Replace an existing local project with the same source project ID. */
   Overwrite,
+
   /** Do not import this project. */
   Skip,
 }
@@ -67,9 +72,10 @@ data class ImportPlan(
   val projects: List<ImportProjectCandidate> = emptyList(),
 ) {
   val isReadable: Boolean get() = envelope != null
-  val hasErrors: Boolean get() =
-    envelopeIssues.any { it.severity == ImportIssueSeverity.Error } ||
-      projects.any { p -> p.issues.any { it.severity == ImportIssueSeverity.Error } }
+  val hasErrors: Boolean
+    get() =
+      envelopeIssues.any { it.severity == ImportIssueSeverity.Error } ||
+        projects.any { p -> p.issues.any { it.severity == ImportIssueSeverity.Error } }
 }
 
 data class ImportProjectResult(
@@ -203,7 +209,11 @@ object ProjectInterchangeImport {
     // Structural/reference checks.
     val phaseKeys = snapshot.phases.map { it.phaseKey }
     if (phaseKeys.size != phaseKeys.toSet().size) {
-      issues += ImportIssue(ImportIssueSeverity.Warning, "Duplicate phase keys found; later entries may be ambiguous.", index)
+      issues += ImportIssue(
+        ImportIssueSeverity.Warning,
+        "Duplicate phase keys found; later entries may be ambiguous.",
+        index
+      )
     }
     val questionIds = mutableSetOf<String>()
     val roundIds = mutableSetOf<String>()
@@ -218,13 +228,25 @@ object ProjectInterchangeImport {
         unknownPhaseKeys += round.phaseKey
       }
       if (round.roundNumber < 1) {
-        issues += ImportIssue(ImportIssueSeverity.Error, "Round '${round.id}' has invalid round number ${round.roundNumber}.", index)
+        issues += ImportIssue(
+          ImportIssueSeverity.Error,
+          "Round '${round.id}' has invalid round number ${round.roundNumber}.",
+          index
+        )
       }
       if (runCatching { RoundOrigin.valueOf(round.origin) }.isFailure) {
-        issues += ImportIssue(ImportIssueSeverity.Warning, "Round '${round.id}' has unknown origin '${round.origin}'; it will be imported as Initial.", index)
+        issues += ImportIssue(
+          ImportIssueSeverity.Warning,
+          "Round '${round.id}' has unknown origin '${round.origin}'; it will be imported as Initial.",
+          index
+        )
       }
       if (runCatching { RoundOutcome.valueOf(round.outcome) }.isFailure) {
-        issues += ImportIssue(ImportIssueSeverity.Warning, "Round '${round.id}' has unknown outcome '${round.outcome}'; it will be imported as Pending.", index)
+        issues += ImportIssue(
+          ImportIssueSeverity.Warning,
+          "Round '${round.id}' has unknown outcome '${round.outcome}'; it will be imported as Pending.",
+          index
+        )
       }
     }
 
@@ -238,17 +260,33 @@ object ProjectInterchangeImport {
         if (question.id.isBlank()) {
           issues += ImportIssue(ImportIssueSeverity.Error, "A question is missing an id.", index)
         } else if (!questionIds.add(question.id)) {
-          issues += ImportIssue(ImportIssueSeverity.Error, "Duplicate question id '${question.id}'.", index)
+          issues += ImportIssue(
+            ImportIssueSeverity.Error,
+            "Duplicate question id '${question.id}'.",
+            index
+          )
         }
         if (question.roundId.isBlank()) {
-          issues += ImportIssue(ImportIssueSeverity.Warning, "Question '${question.id}' is missing a round id.", index)
+          issues += ImportIssue(
+            ImportIssueSeverity.Warning,
+            "Question '${question.id}' is missing a round id.",
+            index
+          )
         }
         val answerIds = mutableSetOf<String>()
         question.answers.forEach { answer ->
           if (answer.id.isBlank()) {
-            issues += ImportIssue(ImportIssueSeverity.Error, "Question '${question.id}' has an answer with a missing id.", index)
+            issues += ImportIssue(
+              ImportIssueSeverity.Error,
+              "Question '${question.id}' has an answer with a missing id.",
+              index
+            )
           } else if (!answerIds.add(answer.id)) {
-            issues += ImportIssue(ImportIssueSeverity.Error, "Question '${question.id}' has duplicate answer id '${answer.id}'.", index)
+            issues += ImportIssue(
+              ImportIssueSeverity.Error,
+              "Question '${question.id}' has duplicate answer id '${answer.id}'.",
+              index
+            )
           }
           if (answer.questionId.isNotBlank() && answer.questionId != question.id) {
             issues += ImportIssue(
@@ -336,8 +374,10 @@ object ProjectInterchangeImport {
 
     val rounds = snapshot.rounds.map { round ->
       val phase = Phase.fromKeyOrUnassigned(round.phaseKey)
-      val origin = runCatching { RoundOrigin.valueOf(round.origin) }.getOrElse { RoundOrigin.Initial }
-      val outcome = runCatching { RoundOutcome.valueOf(round.outcome) }.getOrElse { RoundOutcome.Pending }
+      val origin =
+        runCatching { RoundOrigin.valueOf(round.origin) }.getOrElse { RoundOrigin.Initial }
+      val outcome =
+        runCatching { RoundOutcome.valueOf(round.outcome) }.getOrElse { RoundOutcome.Pending }
       val safeOutcome = if (outcome == RoundOutcome.Failed && round.outcomeDetail.isNullOrBlank()) {
         RoundOutcome.Pending
       } else {
@@ -414,6 +454,7 @@ object ProjectInterchangeImport {
               }
             }
           }
+
           !q.draftText.isNullOrBlank() -> {
             val draft = Answer(
               id = if (remap) randomUUID() else "${newQuestionId}:draft",
@@ -425,6 +466,7 @@ object ProjectInterchangeImport {
             answers += draft
             draft.id
           }
+
           else -> null
         }
 

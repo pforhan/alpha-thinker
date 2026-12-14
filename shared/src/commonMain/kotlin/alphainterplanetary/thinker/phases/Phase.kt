@@ -52,7 +52,8 @@ object NoPhase : Phase {
   override val key: String = "__unassigned__"
   override val label: String = "Unassigned"
   override val order: Int = Int.MAX_VALUE
-  override val description: String = "Imported content that could not be mapped to a known planning phase."
+  override val description: String =
+    "Imported content that could not be mapped to a known planning phase."
   override val completedDescription: String = description
 }
 

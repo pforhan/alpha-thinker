@@ -11,7 +11,6 @@ import alphainterplanetary.thinker.model.ExportFormat
 import alphainterplanetary.thinker.model.ExportStatus
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.phases.BuiltInPhase
-import alphainterplanetary.thinker.repository.EngineRepository
 import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.tasks.TaskStatus
 import alphainterplanetary.thinker.testutil.FakeExportFileStore
@@ -136,7 +135,8 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
     val h = harness(storage = storage)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val pending =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
 
     assertEquals(ExportStatus.Pending, pending.status)
     assertEquals("Plan.md", pending.filename)
@@ -161,8 +161,10 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
     val h = harness(storage = storage)
 
-    val first = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
-    val second = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val first =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val second =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
     testScheduler.advanceUntilIdle()
 
     assertEquals("Plan.md", first.filename)
@@ -179,7 +181,10 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project(id = "p1")))
     val h = harness(storage = storage)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "Broken", includeSummaries = false))
+    val pending = h.repository.generateExport(
+      "p1",
+      ExportConfig(outputName = "Broken", includeSummaries = false)
+    )
     storage.projects.remove("p1")
     testScheduler.advanceUntilIdle()
 
@@ -197,7 +202,10 @@ class ExportRepositoryTest {
     val engine = FakePlanningEngine(summarizeSupported = false)
     val h = harness(storage = storage, engine = engine)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "NoSummary", includeSummaries = true))
+    val pending = h.repository.generateExport(
+      "p1",
+      ExportConfig(outputName = "NoSummary", includeSummaries = true)
+    )
     testScheduler.advanceUntilIdle()
 
     val completed = storage.getExportArtifact(pending.id)
@@ -212,7 +220,8 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
     val h = harness(storage = storage)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val pending =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
     testScheduler.advanceUntilIdle()
     val ref = storage.getExportArtifact(pending.id)!!.storageRef!!
     h.fileStore.delete(ref)
@@ -230,7 +239,8 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
     val h = harness(storage = storage)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val pending =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
     testScheduler.advanceUntilIdle()
     val canonical = storage.getExportArtifact(pending.id)!!.storageRef
 
@@ -253,7 +263,8 @@ class ExportRepositoryTest {
     val storage = FakeStorage(mutableMapOf("p1" to project()))
     val h = harness(storage = storage)
 
-    val pending = h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
+    val pending =
+      h.repository.generateExport("p1", ExportConfig(outputName = "Plan", includeSummaries = false))
     testScheduler.advanceUntilIdle()
     val ref = storage.getExportArtifact(pending.id)!!.storageRef!!
 

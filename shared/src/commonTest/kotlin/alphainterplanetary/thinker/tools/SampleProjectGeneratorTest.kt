@@ -196,53 +196,59 @@ class SampleProjectGeneratorTest {
   }
 
   @Test
-  fun `generate leaves soft-deleted samples in trash and creates fresh copies with new ids`() = runTest {
-    val storage = FakeStorage()
-    val generator = SampleProjectGenerator(storage, ProjectWrites())
+  fun `generate leaves soft-deleted samples in trash and creates fresh copies with new ids`() =
+    runTest {
+      val storage = FakeStorage()
+      val generator = SampleProjectGenerator(storage, ProjectWrites())
 
-    generator.generate()
-    val original = storage.projectFor("sample-scope")
-    storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
+      generator.generate()
+      val original = storage.projectFor("sample-scope")
+      storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
 
-    generator.generate()
+      generator.generate()
 
-    val trashed = storage.projects.getValue(original.id)
-    assertEquals(original.id, trashed.id)
-    assertTrue(trashed.deletedAt != null, "trashed sample should remain deleted")
+      val trashed = storage.projects.getValue(original.id)
+      assertEquals(original.id, trashed.id)
+      assertTrue(trashed.deletedAt != null, "trashed sample should remain deleted")
 
-    val replacements = storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
-    assertEquals(1, replacements.size)
-    val replacement = replacements.single()
-    assertNotEquals(original.id, replacement.id)
-    assertTrue(replacement.id.startsWith("sample-scope-"))
-    assertEquals(original.title, replacement.title)
-    assertEquals(original.questions.size, replacement.questions.size)
-    assertEquals(original.rounds.size, replacement.rounds.size)
-    assertTrue(replacement.questions.none { it.id in original.questions.map { q -> q.id }.toSet() })
-    assertTrue(replacement.rounds.none { it.id in original.rounds.map { r -> r.id }.toSet() })
+      val replacements =
+        storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
+      assertEquals(1, replacements.size)
+      val replacement = replacements.single()
+      assertNotEquals(original.id, replacement.id)
+      assertTrue(replacement.id.startsWith("sample-scope-"))
+      assertEquals(original.title, replacement.title)
+      assertEquals(original.questions.size, replacement.questions.size)
+      assertEquals(original.rounds.size, replacement.rounds.size)
+      assertTrue(replacement.questions.none {
+        it.id in original.questions.map { q -> q.id }.toSet()
+      })
+      assertTrue(replacement.rounds.none { it.id in original.rounds.map { r -> r.id }.toSet() })
 
-    // Other samples were active and should still be regenerated in place.
-    assertEquals(8, storage.projects.values.count { it.deletedAt == null })
-  }
+      // Other samples were active and should still be regenerated in place.
+      assertEquals(8, storage.projects.values.count { it.deletedAt == null })
+    }
 
   @Test
-  fun `generate replaces active replacement instead of duplicating when canonical sample is trashed`() = runTest {
-    val storage = FakeStorage()
-    val generator = SampleProjectGenerator(storage, ProjectWrites())
+  fun `generate replaces active replacement instead of duplicating when canonical sample is trashed`() =
+    runTest {
+      val storage = FakeStorage()
+      val generator = SampleProjectGenerator(storage, ProjectWrites())
 
-    generator.generate()
-    val original = storage.projectFor("sample-scope")
-    storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
+      generator.generate()
+      val original = storage.projectFor("sample-scope")
+      storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
 
-    generator.generate()
-    generator.generate()
+      generator.generate()
+      generator.generate()
 
-    val trashed = storage.projects.values.filter { it.id == original.id }
-    assertEquals(1, trashed.size)
-    assertTrue(trashed.single().deletedAt != null)
+      val trashed = storage.projects.values.filter { it.id == original.id }
+      assertEquals(1, trashed.size)
+      assertTrue(trashed.single().deletedAt != null)
 
-    val activeReplacements = storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
-    assertEquals(1, activeReplacements.size)
-    assertTrue(activeReplacements.single().id.startsWith("sample-scope-"))
-  }
+      val activeReplacements =
+        storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
+      assertEquals(1, activeReplacements.size)
+      assertTrue(activeReplacements.single().id.startsWith("sample-scope-"))
+    }
 }

@@ -260,6 +260,7 @@ class KoogPlanningEngine(
     val goal = when (this) {
       PhaseSummaryIntent.Compaction ->
         "Summarize what this phase settled, so a later round does not ask again."
+
       PhaseSummaryIntent.Export ->
         "Write a human-readable summary of this phase for a project export."
     }

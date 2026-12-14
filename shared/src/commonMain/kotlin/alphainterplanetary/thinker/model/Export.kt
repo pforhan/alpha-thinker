@@ -27,6 +27,7 @@ data class ExportConfig(
 enum class ExportFormat {
   Markdown,
   Html,
+
   /** Portable, versioned project interchange (`.thinker`, compressed). */
   Interchange;
 

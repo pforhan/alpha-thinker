@@ -46,7 +46,12 @@ class ProjectExportRenderer(
         phase = phase,
         snapshot = phaseSnapshot,
         blocks = phaseSnapshot.questions.mapNotNull { toBlock(it) },
-        summary = resolveSummary(phase, phaseSnapshot.phaseKey, phaseSummaries, phaseSummariesByKey),
+        summary = resolveSummary(
+          phase,
+          phaseSnapshot.phaseKey,
+          phaseSummaries,
+          phaseSummariesByKey
+        ),
       )
     }
 
@@ -113,7 +118,12 @@ class ProjectExportRenderer(
         val revisions = if (config.includeAnswerRevisionHistory) {
           question.answers
             .filter { it.id != current.id }
-            .map { ExportAnswerRevision(text = it.text, createdAt = formatEpochMs(it.createdAtEpochMs)) }
+            .map {
+              ExportAnswerRevision(
+                text = it.text,
+                createdAt = formatEpochMs(it.createdAtEpochMs)
+              )
+            }
         } else {
           emptyList()
         }

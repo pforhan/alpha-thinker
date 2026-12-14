@@ -14,4 +14,4 @@ data class Answer(
 )
 
 val ANSWER_NEWEST_FIRST: Comparator<Answer> =
-      compareByDescending<Answer> { it.createdAt }.thenByDescending { it.id }
+  compareByDescending<Answer> { it.createdAt }.thenByDescending { it.id }

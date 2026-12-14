@@ -102,17 +102,21 @@ class MarkdownExportDocument : ExportDocument {
           }
         }
       }
+
       ExportAnswerStatus.Draft -> {
         out.appendLine("**Draft:**")
         out.appendLine()
         out.appendLine(block.draftText.orEmpty().trimEnd())
       }
+
       ExportAnswerStatus.Unanswered -> {
         out.appendLine("_Unanswered_")
       }
+
       ExportAnswerStatus.Ignored -> {
         out.appendLine("_Ignored_")
       }
+
       ExportAnswerStatus.Omitted -> {
         out.appendLine("_Answer omitted_")
       }

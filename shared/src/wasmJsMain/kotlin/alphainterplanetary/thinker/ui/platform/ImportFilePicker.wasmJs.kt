@@ -45,21 +45,27 @@ private fun decodePickedFilesJson(json: String): List<PickedImportFile> {
   return runCatching {
     val result = mutableListOf<PickedImportFile>()
     var i = 0
-    fun skipWs() { while (i < json.length && json[i].isWhitespace()) i++ }
+    fun skipWs() {
+      while (i < json.length && json[i].isWhitespace()) i++
+    }
     skipWs()
     if (i >= json.length || json[i] != '[') return emptyList()
     i++
     while (i < json.length) {
       skipWs()
       if (i < json.length && json[i] == ']') break
-      if (i < json.length && json[i] == ',') { i++; skipWs() }
+      if (i < json.length && json[i] == ',') {
+        i++; skipWs()
+      }
       if (i >= json.length || json[i] != '{') break
       i++
       var name: String? = null
       var dataB64: String? = null
       while (i < json.length && json[i] != '}') {
         skipWs()
-        if (i < json.length && json[i] == ',') { i++; skipWs(); continue }
+        if (i < json.length && json[i] == ',') {
+          i++; skipWs(); continue
+        }
         val key = readJsonString(json, i).also { i = it.second }.first
         skipWs()
         if (i < json.length && json[i] == ':') i++
@@ -90,8 +96,7 @@ private fun readJsonString(json: String, start: Int): Pair<String, Int> {
   i++ // opening quote
   val sb = StringBuilder()
   while (i < json.length) {
-    val c = json[i++]
-    when (c) {
+    when (val c = json[i++]) {
       '"' -> return sb.toString() to i
       '\\' -> {
         if (i >= json.length) break
@@ -109,9 +114,11 @@ private fun readJsonString(json: String, start: Int): Pair<String, Int> {
               i += 4
             }
           }
+
           else -> sb.append(esc)
         }
       }
+
       else -> sb.append(c)
     }
   }

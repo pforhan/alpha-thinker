@@ -126,7 +126,8 @@ private fun ExportArtifactRow(
     key2 = artifact.status,
     key3 = showOpen,
   ) {
-    value = if (showOpen && isCompleted) openCapability(artifact) else ExportOpenCapability.Unavailable
+    value =
+      if (showOpen && isCompleted) openCapability(artifact) else ExportOpenCapability.Unavailable
   }.value
 
   Surface(
@@ -217,6 +218,7 @@ private fun openHint(capability: ExportOpenCapability): String? = when (capabili
     val appLabel = capability.appLabel.orEmpty().trim()
     if (appLabel.isNotEmpty()) appLabel else "Default viewer"
   }
+
   is ExportOpenCapability.Multiple ->
     if (capability.count > 1) "(${capability.count} viewers)" else "Select viewer"
 }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -106,7 +105,10 @@ fun SwipeRevealFrame(
   val defaultWidth = with(density) {
     (if (showLabel) Dimens.SwipeRevealActionWidth else Dimens.SwipeRevealIconActionWidth).toPx()
   }
-  var revealWidthPx by remember(actions, showLabel) { mutableStateOf(defaultWidth * actions.size.coerceAtLeast(1)) }
+  var revealWidthPx by remember(
+    actions,
+    showLabel
+  ) { mutableStateOf(defaultWidth * actions.size.coerceAtLeast(1)) }
 
   fun settleTarget(current: Float): Float = swipeRevealSettleTarget(current, revealWidthPx)
 
@@ -217,7 +219,9 @@ private fun RevealActionButton(
   val contentColor = LocalExtendedColors.current.swipeActionContent
   val shape = CardDefaults.shape
   TooltipBox(
-    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+      SpacingBetweenTooltipAndAnchor
+    ),
     tooltip = { PlainTooltip { Text(action.label) } },
     state = rememberTooltipState(),
   ) {
