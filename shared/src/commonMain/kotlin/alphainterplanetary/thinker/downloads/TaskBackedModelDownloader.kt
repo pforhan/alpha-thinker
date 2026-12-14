@@ -1,8 +1,8 @@
 package alphainterplanetary.thinker.downloads
 
 import alphainterplanetary.thinker.activitylog.ActivityLogger
-import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.tasks.ConcurrencyGroup
 import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.tasks.TaskRunner

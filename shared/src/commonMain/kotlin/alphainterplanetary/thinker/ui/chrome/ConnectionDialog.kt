@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.DialogProperties
 import kotlin.time.Duration.Companion.milliseconds
@@ -95,6 +98,7 @@ internal fun ConnectionDialog(
           label = { Text("Name") },
           modifier = Modifier.fillMaxWidth(),
           singleLine = true,
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
         Spacer(modifier = Modifier.height(Dimens.FormGap))
         RemoteConnectionFields(
@@ -186,6 +190,10 @@ internal fun RemoteConnectionFields(
       modifier = Modifier.fillMaxWidth(),
       singleLine = true,
       isError = baseUrl.isBlank(),
+      keyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.None,
+        keyboardType = KeyboardType.Uri,
+      ),
       supportingText = {
         if (!allowsCleartextRemoteHttp && baseUrl.trim()
             .startsWith("http://", ignoreCase = true)
@@ -214,6 +222,10 @@ internal fun RemoteConnectionFields(
       modifier = Modifier.fillMaxWidth(),
       singleLine = true,
       visualTransformation = PasswordVisualTransformation(),
+      keyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.None,
+        keyboardType = KeyboardType.Password,
+      ),
       supportingText = {
         Text(
           if (provider.requiresApiKey) {
@@ -239,6 +251,7 @@ internal fun RemoteConnectionFields(
     modifier = Modifier.fillMaxWidth(),
     singleLine = true,
     isError = model.isBlank(),
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
   )
   Spacer(modifier = Modifier.height(Dimens.ContentGap))
   ModelBrowser(
@@ -259,6 +272,7 @@ internal fun RemoteConnectionFields(
     modifier = Modifier.fillMaxWidth(),
     singleLine = true,
     isError = contextTokens.toIntOrNull()?.let { it > 0 } != true,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     supportingText = {
       Text(
         "Each generation fills up to ${PlanningContext.TranscriptSharePercent}% of " +

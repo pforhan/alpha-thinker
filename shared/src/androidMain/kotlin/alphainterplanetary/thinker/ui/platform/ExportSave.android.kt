@@ -1,5 +1,7 @@
 package alphainterplanetary.thinker.ui.platform
 
+import alphainterplanetary.thinker.model.ExportArtifact
+import alphainterplanetary.thinker.repository.ExportRepository
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -13,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import alphainterplanetary.thinker.model.ExportArtifact
-import alphainterplanetary.thinker.repository.ExportRepository
 import kotlinx.coroutines.launch
 
 @Composable

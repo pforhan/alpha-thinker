@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.coroutines.launch
 
 /**
@@ -387,6 +389,7 @@ private fun ChatInput(
             enabled = llmSupported && !sending,
             minLines = 2,
             maxLines = 6,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
           )
           sendButton()
         }
@@ -403,6 +406,7 @@ private fun ChatInput(
             enabled = llmSupported && !sending,
             minLines = 2,
             maxLines = 6,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
           )
           Row(
             modifier = Modifier.fillMaxWidth(),

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -202,6 +204,7 @@ internal fun ExportProjectsSheetContent(chrome: AppChromeState) {
           supportingText = { Text("Base name; .thinker is added automatically.") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
 
         if (deletedProjects.isNotEmpty()) {

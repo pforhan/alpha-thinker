@@ -1,12 +1,12 @@
 package alphainterplanetary.thinker.export
 
+import alphainterplanetary.thinker.model.Project
+import alphainterplanetary.thinker.model.RoundOrigin
+import alphainterplanetary.thinker.model.RoundOutcome
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.testutil.answer
 import alphainterplanetary.thinker.testutil.question
 import alphainterplanetary.thinker.testutil.round
-import alphainterplanetary.thinker.model.Project
-import alphainterplanetary.thinker.model.RoundOrigin
-import alphainterplanetary.thinker.model.RoundOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

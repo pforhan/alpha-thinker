@@ -2,12 +2,12 @@ package alphainterplanetary.thinker.engine
 
 import alphainterplanetary.thinker.engine.core.PhaseTranscript
 import alphainterplanetary.thinker.engine.core.PlanningContext
-import alphainterplanetary.thinker.util.TokenEstimator
 import alphainterplanetary.thinker.model.PhaseQuestions
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.testutil.answer
 import alphainterplanetary.thinker.testutil.defaultTestInstant
 import alphainterplanetary.thinker.testutil.question
+import alphainterplanetary.thinker.util.TokenEstimator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

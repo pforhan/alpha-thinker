@@ -1,8 +1,8 @@
 package alphainterplanetary.thinker.engine.runtime
 
 import alphainterplanetary.thinker.activitylog.ActivityLogger
-import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogScope
+import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.engine.core.ChatMessage
 import alphainterplanetary.thinker.engine.core.ForwardingPlanningEngine
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent

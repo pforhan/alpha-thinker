@@ -1,7 +1,7 @@
 package alphainterplanetary.thinker.tasks
 
-import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.testutil.RecordingActivityLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals

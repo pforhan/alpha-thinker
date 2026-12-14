@@ -6,9 +6,9 @@ import alphainterplanetary.thinker.ui.chrome.OpenPickerOnFirstRun
 import alphainterplanetary.thinker.ui.chrome.rememberAppChromeState
 import alphainterplanetary.thinker.ui.components.GenerationTaskBar
 import alphainterplanetary.thinker.ui.screens.ActivityLogScreen
+import alphainterplanetary.thinker.ui.screens.ManualChatScreen
 import alphainterplanetary.thinker.ui.screens.ProjectDetailScreen
 import alphainterplanetary.thinker.ui.screens.ProjectListScreen
-import alphainterplanetary.thinker.ui.screens.ManualChatScreen
 import alphainterplanetary.thinker.ui.screens.SimulatorScreen
 import alphainterplanetary.thinker.ui.screens.TaskManagerScreen
 import alphainterplanetary.thinker.ui.theme.Dimens

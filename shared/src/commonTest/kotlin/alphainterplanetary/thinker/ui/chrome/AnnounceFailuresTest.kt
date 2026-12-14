@@ -1,10 +1,10 @@
 package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.activitylog.ActivityRecord
-import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogEntry
-import alphainterplanetary.thinker.activitylog.LogStep
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.activitylog.LogStep
+import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.util.now
 import kotlin.test.Test

@@ -1,7 +1,7 @@
 package alphainterplanetary.thinker.ui.viewmodel
 
-import alphainterplanetary.thinker.downloads.DownloadState
 import alphainterplanetary.thinker.downloads.DownloadProgress
+import alphainterplanetary.thinker.downloads.DownloadState
 import alphainterplanetary.thinker.downloads.ModelDownloader
 import alphainterplanetary.thinker.engine.config.EngineAvailability
 import alphainterplanetary.thinker.engine.config.EngineCatalogEntry

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -98,6 +100,7 @@ internal fun CompactLandscapeAnswerDialog(
               modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
+              keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
           } else {
             ScrollableOverflowText(
@@ -169,6 +172,7 @@ internal fun CompactLandscapeAnswerDialog(
                   .focusRequester(focusRequester),
                 minLines = 3,
                 maxLines = 8,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
               )
 
               if (answerText.isNotEmpty() && !question.isIgnored) {

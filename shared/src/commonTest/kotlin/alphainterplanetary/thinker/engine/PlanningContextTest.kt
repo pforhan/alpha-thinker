@@ -3,7 +3,6 @@ package alphainterplanetary.thinker.engine
 import alphainterplanetary.thinker.engine.core.PhaseSummarization
 import alphainterplanetary.thinker.engine.core.PlanningContext
 import alphainterplanetary.thinker.engine.core.SummarizedPhase
-import alphainterplanetary.thinker.util.TokenEstimator
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.model.Round
@@ -13,6 +12,7 @@ import alphainterplanetary.thinker.testutil.answer
 import alphainterplanetary.thinker.testutil.defaultTestInstant
 import alphainterplanetary.thinker.testutil.question
 import alphainterplanetary.thinker.testutil.round
+import alphainterplanetary.thinker.util.TokenEstimator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

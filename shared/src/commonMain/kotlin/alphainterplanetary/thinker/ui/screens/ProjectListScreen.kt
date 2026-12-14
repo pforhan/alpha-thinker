@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.ui.screens
 
+import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.di.AppComponent
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.tasks.GenerationTask
@@ -21,7 +22,6 @@ import alphainterplanetary.thinker.ui.components.SwipeRevealFrame
 import alphainterplanetary.thinker.ui.components.activeTaskSummary
 import alphainterplanetary.thinker.ui.components.generationProblemKind
 import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
-import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.navigation.PlatformBackHandler
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
@@ -41,8 +41,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -74,7 +72,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

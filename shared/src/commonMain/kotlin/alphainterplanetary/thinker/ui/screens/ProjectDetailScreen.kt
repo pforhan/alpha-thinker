@@ -13,7 +13,6 @@ import alphainterplanetary.thinker.ui.components.AnswerDialog
 import alphainterplanetary.thinker.ui.components.AnswerDialogResult
 import alphainterplanetary.thinker.ui.components.ContextCompactionDialog
 import alphainterplanetary.thinker.ui.components.EditProjectDialog
-import alphainterplanetary.thinker.ui.components.ProjectNotesDialog
 import alphainterplanetary.thinker.ui.components.EmptyState
 import alphainterplanetary.thinker.ui.components.ExportConfigDialog
 import alphainterplanetary.thinker.ui.components.ExportLibraryDialog
@@ -21,14 +20,15 @@ import alphainterplanetary.thinker.ui.components.PhaseAdvanceDialog
 import alphainterplanetary.thinker.ui.components.PhaseBadgeCell
 import alphainterplanetary.thinker.ui.components.PhasePill
 import alphainterplanetary.thinker.ui.components.PhaseSectionHeader
+import alphainterplanetary.thinker.ui.components.ProjectNotesDialog
 import alphainterplanetary.thinker.ui.components.QuestionItem
 import alphainterplanetary.thinker.ui.components.QuestionViewMode
 import alphainterplanetary.thinker.ui.components.QuestionViewModeBar
 import alphainterplanetary.thinker.ui.components.ScrollableOverflowText
 import alphainterplanetary.thinker.ui.components.SpinnerLabel
 import alphainterplanetary.thinker.ui.components.SwipeRevealFrame
-import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
 import alphainterplanetary.thinker.ui.components.activeTaskSummary
+import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
 import alphainterplanetary.thinker.ui.theme.Dimens

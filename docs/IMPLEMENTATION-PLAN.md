@@ -34,8 +34,8 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [x] active / trash switcher is poorly placed and takes up too much room -- show as links on title line? There may not be space on narrow devices.  Or could we collapse onto one icon? **Done — Replaced the filter chips with a top-bar trash `IconToggleButton` (selected/filled in Trash) showing a single-digit badge (capped at 9); Trash uses a "Trash" title and the scaffold back affordance to return to Active.**
 - [x] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes. **Done — The edit dialog now shows wipe options only when the synopsis changes and adds a third option to remove all questions and answers.**
 - [x] Testing > Generate Projects should not bring projects out of trash -- even if there are duplicates there.  So, only match a project's ID if it is not deleted. 
+- [x] use sentence casing hints for all edit texts throughout the app.
 - [ ] We have a couple indicators about project size, we should revisit if they're effective.  Should we do word count, or KB, or something like context size we use for question summaries?
-- [ ] use sentence casing hints for all edit texts throughout the app.
 
 ### 5C. Project Detail & Question Workflow
 - [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.

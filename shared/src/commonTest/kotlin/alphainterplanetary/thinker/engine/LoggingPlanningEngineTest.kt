@@ -1,8 +1,8 @@
 package alphainterplanetary.thinker.engine
 
 import alphainterplanetary.thinker.activitylog.ActivityRecord
-import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.LogSource
+import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.activitylog.logRequest
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
 import alphainterplanetary.thinker.engine.core.PlanningContext

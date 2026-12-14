@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.window.DialogProperties
 
 enum class ProjectDialogMode {
@@ -128,6 +130,7 @@ private fun ProjectDialog(
             onValueChange = onTitleChange,
             label = { Text("Title") },
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
           )
           Spacer(modifier = Modifier.height(Dimens.FormGap))
         }
@@ -140,6 +143,7 @@ private fun ProjectDialog(
             .fillMaxWidth()
             .focusRequester(synopsisFocusRequester),
           maxLines = 5,
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
 
         if (showUpdateOptions) {
