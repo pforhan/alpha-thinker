@@ -585,6 +585,50 @@ class ProjectTest {
   }
 
   @Test
+  fun `estimatedContentTokens counts title synopsis questions answers drafts and notes`() {
+    val p = Project(
+      id = "p",
+      synopsis = "syn",
+      title = "ttl",
+      status = "Draft",
+      questions = listOf(
+        answeredQuestion("q1"), // text "q1", answer "a"
+        draftQuestion("q2"),    // text "q2", draft "draft"
+        question("q3"),         // text "q3", unanswered
+      ),
+      notes = "note",
+      createdAt = Instant.fromEpochMilliseconds(0),
+      updatedAt = Instant.fromEpochMilliseconds(0),
+    )
+
+    val chars = "ttl".length + 1 + "syn".length +
+      1 + "q1".length + 1 + "a".length +
+      1 + "q2".length + 1 + "draft".length +
+      1 + "q3".length +
+      1 + "note".length
+
+    assertEquals((chars + 3) / 4, p.estimatedContentTokens)
+  }
+
+  @Test
+  fun `estimatedContentTokens ignores blank notes`() {
+    val p = Project(
+      id = "p",
+      synopsis = "syn",
+      title = "ttl",
+      status = "Draft",
+      questions = listOf(question("q1")),
+      notes = "   ",
+      createdAt = Instant.fromEpochMilliseconds(0),
+      updatedAt = Instant.fromEpochMilliseconds(0),
+    )
+
+    val chars = "ttl".length + 1 + "syn".length + 1 + "q1".length
+
+    assertEquals((chars + 3) / 4, p.estimatedContentTokens)
+  }
+
+  @Test
   fun `revisionHistory returns answer snapshots newest-first and marks current`() {
     val a1 = Answer(
       id = "a1",

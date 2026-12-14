@@ -28,6 +28,7 @@ import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.viewmodel.ProjectListUiState
 import alphainterplanetary.thinker.ui.viewmodel.ProjectListViewModel
+import alphainterplanetary.thinker.util.formatTokens
 import alphainterplanetary.thinker.util.normalizeWhitespace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -410,10 +411,13 @@ private fun ProjectListItem(
             overflow = TextOverflow.Ellipsis,
           )
           Spacer(modifier = Modifier.width(Dimens.LabelChipGap))
-          PhaseBadge(phase = project.currentPhase)
+          PhaseBadge(
+            phase = project.currentPhase,
+            progressPercent = project.currentPhaseCompletionPercent,
+          )
           Spacer(modifier = Modifier.width(Dimens.LabelChipGap))
           Text(
-            text = "${project.currentPhaseCompletionPercent}%",
+            text = "≈" + formatTokens(project.estimatedContentTokens),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

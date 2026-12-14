@@ -2,6 +2,7 @@ package alphainterplanetary.thinker.model
 
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.phases.Phase
+import alphainterplanetary.thinker.util.TokenEstimator
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -147,6 +148,30 @@ data class Project(
   /** The current phase's completion as a whole percent, rounded to the nearest percent (0 if no questions). */
   val currentPhaseCompletionPercent: Int
     get() = currentPhaseContent.completionPercent
+
+  /**
+   * Rough token estimate of the project's content (title, synopsis, questions,
+   * answers/drafts, notes). Counts chars and applies the same ~4 chars/token
+   * heuristic as [TokenEstimator] without allocating a rendered transcript.
+   */
+  val estimatedContentTokens: Int
+    get() {
+      var chars = title.length + 1 + synopsis.length
+      for (q in questions) {
+        chars += 1 + q.text.length
+        val answer = q.currentAnswer
+        if (answer != null) {
+          chars += 1 + answer.text.length
+        } else {
+          val draft = q.draftText
+          if (q.isDraft && draft != null) {
+            chars += 1 + draft.length
+          }
+        }
+      }
+      if (!notes.isNullOrBlank()) chars += 1 + notes.length
+      return TokenEstimator.estimateTokens(chars)
+    }
 
   val unansweredQuestions: List<Question>
     get() = questions.filter { it.isUnanswered }

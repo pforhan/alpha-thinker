@@ -27,12 +27,12 @@ import alphainterplanetary.thinker.util.TokenEstimator
  * document rather than these terse [line]s.
  *
  * Edge models have small context windows and answers run long, so a transcript
- * is measured against a budget ([estimateTokens], ~1 token ≈ [TokenEstimator.CHARS_PER_TOKEN]
- * chars) and [trim]med down to fit before it is ever sent. Trimming drops
- * answers while keeping question text — the questions still have to be
- * recognized as asked — and does it phase by phase from the earliest, since the
- * project has already moved past those, never touching the current phase. What
- * it drops it marks [Question.compacted], so the transcript reads
+ * is measured against a budget ([estimateTokens], See [TokenEstimator] for the
+ * char to token conversion) and [trim]med down to fit before it is ever sent.
+ * Trimming drops answers while keeping question text — the questions still have
+ * to be recognized as asked — and does it phase by phase from the earliest, since
+ * the project has already moved past those, never touching the current phase.
+ * What it drops it marks [Question.compacted], so the transcript reads
  * [OmittedNote] rather than implying the user never gave an answer.
  *
  * Dropping is lossy, so a project that has grown enough to need it can do
