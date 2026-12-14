@@ -40,6 +40,7 @@ fun EditProjectDialog(
   var title by remember { mutableStateOf(project.title) }
   var synopsis by remember { mutableStateOf(project.synopsis) }
   var updateMode by remember { mutableStateOf(ProjectUpdateMode.KEEP) }
+  val synopsisChanged = synopsis.trim() != project.synopsis.trim()
 
   ProjectDialog(
     mode = ProjectDialogMode.Edit,
@@ -49,11 +50,18 @@ fun EditProjectDialog(
     onSynopsisChange = { synopsis = it },
     updateMode = updateMode,
     onUpdateModeChange = { updateMode = it },
+    showUpdateOptions = synopsisChanged,
     showTitleField = true,
     onToggleTitleField = {},
     confirmLabel = "Save",
     onDismiss = onDismiss,
-    onConfirm = { onSave(title.trim(), synopsis.trim(), updateMode) },
+    onConfirm = {
+      onSave(
+        title.trim(),
+        synopsis.trim(),
+        if (synopsisChanged) updateMode else ProjectUpdateMode.KEEP,
+      )
+    },
   )
 }
 
@@ -74,6 +82,7 @@ fun CreateProjectDialog(
     onSynopsisChange = { synopsis = it },
     updateMode = ProjectUpdateMode.KEEP,
     onUpdateModeChange = {},
+    showUpdateOptions = false,
     showTitleField = showTitleField,
     onToggleTitleField = { showTitleField = !showTitleField },
     confirmLabel = "Create",
@@ -91,6 +100,7 @@ private fun ProjectDialog(
   onSynopsisChange: (String) -> Unit,
   updateMode: ProjectUpdateMode,
   onUpdateModeChange: (ProjectUpdateMode) -> Unit,
+  showUpdateOptions: Boolean,
   showTitleField: Boolean,
   onToggleTitleField: () -> Unit,
   confirmLabel: String,
@@ -132,9 +142,9 @@ private fun ProjectDialog(
           maxLines = 5,
         )
 
-        if (isEdit) {
+        if (showUpdateOptions) {
           Spacer(modifier = Modifier.height(Dimens.FormGap))
-          Text("Handling prior answers:")
+          Text("Synopsis changed. How should existing work be handled?")
           RadioButtonList(
             selectedMode = updateMode,
             onModeSelected = onUpdateModeChange,
@@ -166,7 +176,7 @@ private fun RadioButtonList(
         selected = selectedMode == ProjectUpdateMode.KEEP,
         onClick = { onModeSelected(ProjectUpdateMode.KEEP) },
       )
-      Text("Keep existing answers")
+      Text("Keep existing questions and answers")
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -174,7 +184,15 @@ private fun RadioButtonList(
         selected = selectedMode == ProjectUpdateMode.CLEAR,
         onClick = { onModeSelected(ProjectUpdateMode.CLEAR) },
       )
-      Text("Clear all answers")
+      Text("Keep questions but clear answers")
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      RadioButton(
+        selected = selectedMode == ProjectUpdateMode.CLEAR_QUESTIONS,
+        onClick = { onModeSelected(ProjectUpdateMode.CLEAR_QUESTIONS) },
+      )
+      Text("Remove all questions and answers")
     }
   }
 }

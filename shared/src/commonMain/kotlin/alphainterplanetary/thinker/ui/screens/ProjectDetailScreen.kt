@@ -286,7 +286,7 @@ fun ProjectDetailScreen(
           viewModel.updateProject(projectId, title, synopsis, mode)
           showEditDialog = false
           viewModel.loadProject(projectId)
-          if (mode == ProjectUpdateMode.CLEAR) {
+          if (mode == ProjectUpdateMode.CLEAR || mode == ProjectUpdateMode.CLEAR_QUESTIONS) {
             selectedView = QuestionViewMode.Unanswered
           }
         }

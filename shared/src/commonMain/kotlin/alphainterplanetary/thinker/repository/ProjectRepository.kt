@@ -333,6 +333,8 @@ class ProjectRepository @Inject constructor(
     val updatedQuestions = when (mode) {
       ProjectUpdateMode.CLEAR -> project.questions.map { it.resetState() }
 
+      ProjectUpdateMode.CLEAR_QUESTIONS -> emptyList()
+
       ProjectUpdateMode.REVALIDATE -> {
         // TODO: AI revalidation logic
         project.questions
@@ -343,9 +345,9 @@ class ProjectRepository @Inject constructor(
 
     val updatedProject = project.copy(
       synopsis = synopsis.trim(),
-      title = title.trim().substring(0, title.trim().length.coerceAtMost(30)),
+      title = title.trim().take(TITLE_LIMIT),
       questions = updatedQuestions,
-      updatedAt = now
+      updatedAt = now,
     )
     projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject

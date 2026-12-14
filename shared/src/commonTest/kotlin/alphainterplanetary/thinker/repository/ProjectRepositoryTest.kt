@@ -314,6 +314,36 @@ class ProjectRepositoryTest {
   }
 
   @Test
+  fun `updateProject CLEAR_QUESTIONS removes all questions`() = runTest {
+    val original = Project(
+      id = "p1",
+      synopsis = "old synopsis",
+      title = "old title",
+      status = "Draft",
+      questions = listOf(
+        question("q1", answers = listOf(answer("q1", "Answer", id = "1"))),
+        question("q2", ignoredAt = now),
+      ),
+      createdAt = now,
+      updatedAt = now,
+    )
+    val storage = FakeStorage(mutableMapOf("p1" to original))
+    val repository = repo(storage = storage)
+
+    val updated = repository.updateProject(
+      id = "p1",
+      title = "New Title",
+      synopsis = "New Synopsis",
+      mode = ProjectUpdateMode.CLEAR_QUESTIONS,
+    )
+
+    assertNotNull(updated)
+    assertEquals("New Title", updated.title)
+    assertEquals("New Synopsis", updated.synopsis)
+    assertTrue(updated.questions.isEmpty())
+  }
+
+  @Test
   fun `updateProject returns null for missing project`() = runTest {
     val repository = repo()
 
