@@ -65,11 +65,9 @@ class ToolsViewModelTest {
       ToolsUiState.Success("Populated 8 sample projects."),
       vm.uiState.value
     )
-    assertTrue(
-      storage.projects.keys.containsAll(
-        setOf("sample-scope", "sample-done", "sample-stress"),
-      ),
-    )
+    assertTrue(storage.projects.keys.any { it.startsWith("sample-scope-") })
+    assertTrue(storage.projects.keys.any { it.startsWith("sample-done-") })
+    assertTrue(storage.projects.keys.any { it.startsWith("sample-stress-") })
   }
 
   @Test

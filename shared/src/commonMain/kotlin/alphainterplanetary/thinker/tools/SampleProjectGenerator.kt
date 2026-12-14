@@ -20,39 +20,36 @@ class SampleProjectGenerator @Inject constructor(
   private val projectWrites: ProjectWrites,
 ) {
 
-  private val allIds = listOf(
-    SCOPE_PROJECT_ID,
-    RESEARCH_PROJECT_ID,
-    DESIGN_PROJECT_ID,
-    EXECUTION_PROJECT_ID,
-    VALIDATION_PROJECT_ID,
-    DOD_PROJECT_ID,
-    DONE_PROJECT_ID,
-    STRESS_PROJECT_ID,
-  )
-
   suspend fun generate(): Int {
-    allIds.forEach { id ->
-      storage.deleteProject(id)
+    val slots = listOf(
+      SCOPE_PROJECT_ID to scopeProject(),
+      RESEARCH_PROJECT_ID to researchProject(),
+      DESIGN_PROJECT_ID to designProject(),
+      EXECUTION_PROJECT_ID to executionProject(),
+      VALIDATION_PROJECT_ID to validationProject(),
+      DOD_PROJECT_ID to dodProject(),
+      DONE_PROJECT_ID to doneProject(),
+      STRESS_PROJECT_ID to stressProject(),
+    )
+    val activeIds = storage.getAllProjects().map { it.id }
+    slots.forEach { (canonicalId, project) ->
+      activeIds
+        .filter { it == canonicalId || it.startsWith("$canonicalId-") }
+        .forEach { storage.deleteProject(it) }
+      storage.saveProject(project)
     }
-    storage.saveProject(scopeProject())
-    storage.saveProject(researchProject())
-    storage.saveProject(designProject())
-    storage.saveProject(executionProject())
-    storage.saveProject(validationProject())
-    storage.saveProject(dodProject())
-    storage.saveProject(doneProject())
-    storage.saveProject(stressProject())
     projectWrites.announce()
-    return allIds.size
+    return slots.size
   }
 
+  private fun sampleId(canonicalId: String): String = "$canonicalId-${randomUUID()}" 
   /** Just starting out — the opening round of the first phase, sparsely answered. */
   private fun scopeProject(): Project {
+    val projectId = sampleId(SCOPE_PROJECT_ID)
     val created = daysAgo(9)
-    val roundId = "${SCOPE_PROJECT_ID}-r1"
+    val roundId = "${projectId}-r1"
     return Project(
-      id = SCOPE_PROJECT_ID,
+      id = projectId,
       synopsis = "A no-fuss method for making cold brew coffee concentrate at home.",
       title = "Cold brew",
       status = "Draft",
@@ -157,7 +154,7 @@ class SampleProjectGenerator @Inject constructor(
       ),
       rounds = listOf(
         sampleRound(
-          projectId = SCOPE_PROJECT_ID,
+          projectId = projectId,
           roundId = roundId,
           phase = BuiltInPhase.ScopeGoals,
           roundNumber = 1,
@@ -171,9 +168,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Early research — scope wrapped up, the Research round is partway through. */
   private fun researchProject(): Project {
+    val projectId = sampleId(RESEARCH_PROJECT_ID)
     val created = daysAgo(14)
     return Project(
-      id = RESEARCH_PROJECT_ID,
+      id = projectId,
       synopsis = "Cook more plant-based dinners the whole family actually eats, without " +
         "reaching for pricey meat substitutes or landing on cheese-heavy standbys. I want " +
         "a short list of reliable, fast recipes before committing to it as a habit.",
@@ -183,7 +181,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "research-r1-q1",
-          roundId = "${RESEARCH_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "We reach for meat out of habit and my plant-based standbys are all " +
@@ -193,7 +191,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "research-r1-q2",
-          roundId = "${RESEARCH_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "My family of five — two adults and three kids — plus me as the cook. " +
@@ -202,7 +200,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "research-r1-q3",
-          roundId = "${RESEARCH_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = created,
           answerText = "Cook plant-based at least five nights a week by September, using a " +
@@ -212,14 +210,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "research-r1-q4",
-          roundId = "${RESEARCH_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What assumptions are you making?",
           timestamp = created,
           ignoredAt = daysAgo(11),
         ),
         answeredQuestion(
           id = "research-r2-q5",
-          roundId = "${RESEARCH_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(9),
           answerText = "Meal-planning apps like Mealime and Plant Jammer, plus a few vegan " +
@@ -228,7 +226,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "research-r2-q6",
-          roundId = "${RESEARCH_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(9),
           answerText = "They stretch for novelty — zucchini-noodle everything — instead of " +
@@ -238,7 +236,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "research-r2-q7",
-          roundId = "${RESEARCH_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What is the fastest way to sanity-check this idea before building anything?",
           timestamp = daysAgo(8),
           answerText = "Cook one candidate recipe a week for three weeks and get the kids to " +
@@ -249,17 +247,17 @@ class SampleProjectGenerator @Inject constructor(
           id = "research-r2-q8",
           text = "What makes your approach different?",
           timestamp = daysAgo(7),
-          roundId = "${RESEARCH_PROJECT_ID}-r2"
+          roundId = "${projectId}-r2"
         ),
         sampleQuestion(
           id = "research-r2-q9",
           text = "What have others already learned in this space that you can borrow?",
           timestamp = daysAgo(6),
-          roundId = "${RESEARCH_PROJECT_ID}-r2"
+          roundId = "${projectId}-r2"
         ),
         draftQuestion(
           id = "research-r2-q10",
-          roundId = "${RESEARCH_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "Who is already solving this for a slightly different audience?",
           timestamp = daysAgo(4),
           draftText = "Budget-meal blogs for large families — their 'make it on Sunday for " +
@@ -268,14 +266,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "research-r2-q11",
-          roundId = "${RESEARCH_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What is the most surprising thing about your users?",
           timestamp = daysAgo(3),
           ignoredAt = daysAgo(1),
         ),
       ),
       rounds = roundsFor(
-        RESEARCH_PROJECT_ID,
+        projectId,
         listOf(daysAgo(14) to daysAgo(10), daysAgo(10) to null),
       ),
       createdAt = created,
@@ -285,9 +283,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Midway — scope and research wrapped up, the Design round is being worked. */
   private fun designProject(): Project {
+    val projectId = sampleId(DESIGN_PROJECT_ID)
     val created = daysAgo(21)
     return Project(
-      id = DESIGN_PROJECT_ID,
+      id = projectId,
       synopsis = "A tiny, no-pressure language-learning app for my trip to Lisbon — " +
         "one short travel-phrase lesson a day, decent pronunciation audio, and no streaks " +
         "or subscription guilt. I want to hold a stumbling real conversation, not finish " +
@@ -298,7 +297,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "design-r1-q1",
-          roundId = "${DESIGN_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "Every language app I've tried turns into an obligation — streaks, " +
@@ -308,7 +307,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "design-r1-q2",
-          roundId = "${DESIGN_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "Me first — I'm learning Portuguese for a two-week trip — then my " +
@@ -317,7 +316,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "design-r1-q3",
-          roundId = "${DESIGN_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = created,
           answerText = "Hold a real, if stumbling, conversation by the trip in six months — " +
@@ -326,14 +325,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "design-r1-q4",
-          roundId = "${DESIGN_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What assumptions are you making?",
           timestamp = created,
           ignoredAt = daysAgo(17),
         ),
         answeredQuestion(
           id = "design-r2-q5",
-          roundId = "${DESIGN_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(16),
           answerText = "Duolingo (gamey and broad), Anki (powerful but cold), and Clozemaster " +
@@ -343,7 +342,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "design-r2-q6",
-          roundId = "${DESIGN_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(15),
           answerText = "They drill vocabulary in isolation and never let me just converse. " +
@@ -352,14 +351,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "design-r2-q7",
-          roundId = "${DESIGN_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What makes your approach different?",
           timestamp = daysAgo(14),
           ignoredAt = daysAgo(13),
         ),
         answeredQuestion(
           id = "design-r3-q8",
-          roundId = "${DESIGN_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the key features?",
           timestamp = daysAgo(10),
           answerText = "A daily deck of ten travel-phrase cards with text-to-speech, a " +
@@ -369,7 +368,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "design-r3-q9",
-          roundId = "${DESIGN_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the one thing that must just work?",
           timestamp = daysAgo(10),
           answerText = "The pronunciation audio — if I can't hear how a phrase should sound, " +
@@ -378,7 +377,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "design-r3-q10",
-          roundId = "${DESIGN_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the core workflow?",
           timestamp = daysAgo(9),
           answerText = "Open the app, ten cards, swipe right if I'd say it out loud, left " +
@@ -387,7 +386,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         draftQuestion(
           id = "design-r3-q11",
-          roundId = "${DESIGN_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the hook that makes a first-time user sit up?",
           timestamp = daysAgo(6),
           draftText = "Your very first card is a question you'll likely actually need: " +
@@ -398,24 +397,24 @@ class SampleProjectGenerator @Inject constructor(
           id = "design-r3-q12",
           text = "What is the smallest demo that shows the core idea moving?",
           timestamp = daysAgo(5),
-          roundId = "${DESIGN_PROJECT_ID}-r3"
+          roundId = "${projectId}-r3"
         ),
         sampleQuestion(
           id = "design-r3-q13",
           text = "What is the part you will iterate on most?",
           timestamp = daysAgo(4),
-          roundId = "${DESIGN_PROJECT_ID}-r3"
+          roundId = "${projectId}-r3"
         ),
         ignoredQuestion(
           id = "design-r3-q14",
-          roundId = "${DESIGN_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is one feature you are excited about?",
           timestamp = daysAgo(4),
           ignoredAt = daysAgo(1),
         ),
       ),
       rounds = roundsFor(
-        DESIGN_PROJECT_ID,
+        projectId,
         listOf(daysAgo(21) to daysAgo(16), daysAgo(16) to daysAgo(11), daysAgo(11) to null),
       ),
       createdAt = created,
@@ -425,9 +424,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Maturing — three phases wrapped up, the Execution Plan round is well underway. */
   private fun executionProject(): Project {
+    val projectId = sampleId(EXECUTION_PROJECT_ID)
     val created = daysAgo(30)
     return Project(
-      id = EXECUTION_PROJECT_ID,
+      id = projectId,
       synopsis = "Offering home energy audits as a side business: walk through drafty " +
         "houses, take measurements, and hand owners one prioritized sheet of upgrades. " +
         "Right now the open question is the launch plan — tools, pricing, scheduling, and " +
@@ -438,7 +438,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "exec-r1-q1",
-          roundId = "${EXECUTION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "Homeowners get audited and handed a giant binder of upgrades stuck " +
@@ -448,7 +448,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r1-q2",
-          roundId = "${EXECUTION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "Homeowners aged 35-65 in old, drafty houses who suspect they're " +
@@ -457,7 +457,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r1-q3",
-          roundId = "${EXECUTION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = created,
           answerText = "Do ten paid audits in the first year, with every client leaving " +
@@ -466,14 +466,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "exec-r1-q4",
-          roundId = "${EXECUTION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What assumptions are you making?",
           timestamp = created,
           ignoredAt = daysAgo(26),
         ),
         answeredQuestion(
           id = "exec-r2-q5",
-          roundId = "${EXECUTION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(23),
           answerText = "A few local energy auditors charge $200-400 and hand over a " +
@@ -483,7 +483,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r2-q6",
-          roundId = "${EXECUTION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(22),
           answerText = "The reports read like regulatory filings. Nobody leaves with 'do " +
@@ -492,7 +492,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r2-q7",
-          roundId = "${EXECUTION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What is the fastest way to sanity-check this idea before building anything?",
           timestamp = daysAgo(21),
           answerText = "Do a free practice audit on a neighbor's house, time it, and ask one " +
@@ -501,14 +501,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "exec-r2-q8",
-          roundId = "${EXECUTION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What makes your approach different?",
           timestamp = daysAgo(20),
           ignoredAt = daysAgo(19),
         ),
         answeredQuestion(
           id = "exec-r3-q9",
-          roundId = "${EXECUTION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the key features?",
           timestamp = daysAgo(17),
           answerText = "A 90-minute walk-through checklist, a thermal pass of the envelope, " +
@@ -517,7 +517,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r3-q10",
-          roundId = "${EXECUTION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the core workflow?",
           timestamp = daysAgo(16),
           answerText = "Owner books online, I show up and measure, report emailed within " +
@@ -526,14 +526,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "exec-r3-q11",
-          roundId = "${EXECUTION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the value proposition?",
           timestamp = daysAgo(15),
           ignoredAt = daysAgo(14),
         ),
         answeredQuestion(
           id = "exec-r4-q12",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the very first step you need to take?",
           timestamp = daysAgo(11),
           answerText = "Do the free neighbor practice audit, buy the thermal camera, and " +
@@ -542,7 +542,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q13",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What resources (time, money, tools) are currently available?",
           timestamp = daysAgo(11),
           answerText = "Weekday evenings plus Saturdays, about $800 to start (camera and " +
@@ -551,7 +551,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q14",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the estimated timeline?",
           timestamp = daysAgo(10),
           answerText = "Practice audit in March, friends-and-family audits in April to tune " +
@@ -560,7 +560,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q15",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the quickest path to value?",
           timestamp = daysAgo(10),
           answerText = "Skip the website — post in the two neighborhood Facebook groups and " +
@@ -569,7 +569,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q16",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What technologies would you like to use?",
           timestamp = daysAgo(8),
           answerText = "A FLIR compact camera, a scheduling tool like Calendly, and a " +
@@ -578,7 +578,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q17",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What are three key milestones for the first month?",
           timestamp = daysAgo(6),
           answerText = "Finish the neighbor practice audit, order the thermal camera, and " +
@@ -587,7 +587,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "exec-r4-q18",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the estimated total budget?",
           timestamp = daysAgo(5),
           answerText = "About $800 to start — roughly $600 for the thermal camera, $150 for " +
@@ -596,14 +596,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "exec-r4-q19",
-          roundId = "${EXECUTION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the fallback if everything breaks?",
           timestamp = daysAgo(4),
           ignoredAt = daysAgo(2),
         ),
       ),
       rounds = roundsFor(
-        EXECUTION_PROJECT_ID,
+        projectId,
         listOf(
           daysAgo(30) to daysAgo(24),
           daysAgo(24) to daysAgo(18),
@@ -618,9 +618,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Deep — four phases wrapped up, the Validation Plan round is mostly resolved. */
   private fun validationProject(): Project {
+    val projectId = sampleId(VALIDATION_PROJECT_ID)
     val created = daysAgo(45)
     return Project(
-      id = VALIDATION_PROJECT_ID,
+      id = projectId,
       synopsis = "Starting a small community garden on the empty lot our block rents from " +
         "the city. The plan is to prove it's worth continuing next season: how many " +
         "households actually tend plots, how much food comes out, and whether volunteers " +
@@ -631,7 +632,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "val-r1-q1",
-          roundId = "${VALIDATION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "Our block's empty lot sits fenced and unused, and past garden " +
@@ -640,7 +641,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r1-q2",
-          roundId = "${VALIDATION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "The households on our block — families who want fresh produce, " +
@@ -650,7 +651,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r1-q3",
-          roundId = "${VALIDATION_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = created,
           answerText = "Get ten households actively tending beds by the end of the season " +
@@ -659,7 +660,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r2-q4",
-          roundId = "${VALIDATION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(36),
           answerText = "Two neighborhood gardens that thrived and one that petered out; both " +
@@ -668,7 +669,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r2-q5",
-          roundId = "${VALIDATION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(35),
           answerText = "Most start too big — thirty beds nobody can fill, then a volunteer " +
@@ -678,7 +679,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r2-q6",
-          roundId = "${VALIDATION_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What is the fastest way to sanity-check this idea before building anything?",
           timestamp = daysAgo(34),
           answerText = "A sign-up sheet taped to the lot's fence for two weeks. If fewer than " +
@@ -687,7 +688,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r3-q7",
-          roundId = "${VALIDATION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the key features?",
           timestamp = daysAgo(29),
           answerText = "Ten 4x8 raised beds, one wheelchair-accessible bed, a rain barrel, a " +
@@ -696,7 +697,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r3-q8",
-          roundId = "${VALIDATION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the core workflow?",
           timestamp = daysAgo(28),
           answerText = "Spring sign-up, plot assignment by lottery, monthly work-and-learn " +
@@ -705,14 +706,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "val-r3-q9",
-          roundId = "${VALIDATION_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the non-negotiable features?",
           timestamp = daysAgo(27),
           ignoredAt = daysAgo(26),
         ),
         answeredQuestion(
           id = "val-r4-q10",
-          roundId = "${VALIDATION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the very first step you need to take?",
           timestamp = daysAgo(22),
           answerText = "Get the city's lease letter in writing and the liability waiver " +
@@ -721,7 +722,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r4-q11",
-          roundId = "${VALIDATION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What resources are still needed?",
           timestamp = daysAgo(21),
           answerText = "Soil and lumber eat most of the budget; tools are donated, there's a " +
@@ -730,7 +731,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r4-q12",
-          roundId = "${VALIDATION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What are three key milestones for the first month?",
           timestamp = daysAgo(20),
           answerText = "Lease signed, ten beds built, eight households signed.",
@@ -738,14 +739,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "val-r4-q13",
-          roundId = "${VALIDATION_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the fallback if everything breaks?",
           timestamp = daysAgo(19),
           ignoredAt = daysAgo(18),
         ),
         answeredQuestion(
           id = "val-r5-q14",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "How will you measure progress?",
           timestamp = daysAgo(16),
           answerText = "Two numbers a month: plots actively tended and harvest pounds logged, " +
@@ -754,7 +755,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q15",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What feedback will you gather?",
           timestamp = daysAgo(15),
           answerText = "A magnet board by the gate — one column 'working', one 'stuck' — plus " +
@@ -763,7 +764,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q16",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What are the top three risks to success?",
           timestamp = daysAgo(14),
           answerText = "1) Interest that doesn't survive July heat. 2) One or two aggressive " +
@@ -773,7 +774,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q17",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What could go wrong?",
           timestamp = daysAgo(13),
           answerText = "Water access dies — the building's hose spigot is ancient and the " +
@@ -782,7 +783,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q18",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "Who is the first person you will show this to?",
           timestamp = daysAgo(12),
           answerText = "My neighbor Fran, who's run our block's flower boxes for four seasons — " +
@@ -791,7 +792,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q19",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What would convince a skeptic this works?",
           timestamp = daysAgo(9),
           answerText = "Eight different households — not the same three — show up to a " +
@@ -800,7 +801,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q20",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What would you measure to know it is good, not just done?",
           timestamp = daysAgo(8),
           answerText = "Actively tended plots stay above six through September rather than " +
@@ -809,7 +810,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "val-r5-q21",
-          roundId = "${VALIDATION_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What is the smallest test that proves the core idea?",
           timestamp = daysAgo(7),
           answerText = "Three shared beds in a corner this spring — if casual neighbors tend " +
@@ -818,7 +819,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
       ),
       rounds = roundsFor(
-        VALIDATION_PROJECT_ID,
+        projectId,
         listOf(
           daysAgo(45) to daysAgo(38),
           daysAgo(38) to daysAgo(31),
@@ -834,9 +835,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Nearly done — all five earlier phases wrapped up, the Definition of Done round is open. */
   private fun dodProject(): Project {
+    val projectId = sampleId(DOD_PROJECT_ID)
     val created = daysAgo(60)
     return Project(
-      id = DOD_PROJECT_ID,
+      id = projectId,
       synopsis = "A small open-source command-line tool that turns a folder of photos into " +
         "a print-ready zine PDF. It builds locally and I use it myself, but it needs to be " +
         "good enough that a stranger can install and run it — so the current focus is " +
@@ -847,7 +849,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "dod-r1-q1",
-          roundId = "${DOD_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "Turning phone photos into printable zines is fiddly — resize, " +
@@ -857,7 +859,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r1-q2",
-          roundId = "${DOD_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "Indie zine makers and photo teachers with a laptop and no InDesign " +
@@ -866,7 +868,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r1-q3",
-          roundId = "${DOD_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = created,
           answerText = "A CLI that turns a folder of images into a print-ready PDF in three " +
@@ -875,7 +877,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r2-q4",
-          roundId = "${DOD_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(50),
           answerText = "BookletCreator, LibreOffice's print-to-booklet, and a couple of " +
@@ -884,7 +886,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r2-q5",
-          roundId = "${DOD_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(49),
           answerText = "They ignore real-world print specs — bleed, page counts in multiples " +
@@ -893,7 +895,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r3-q6",
-          roundId = "${DOD_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the key features?",
           timestamp = daysAgo(42),
           answerText = "One command, a simple TOML config, automatic booklet ordering, and a " +
@@ -902,7 +904,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r3-q7",
-          roundId = "${DOD_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the one thing that must just work?",
           timestamp = daysAgo(41),
           answerText = "Getting a PDF to a 2-up / 4-up booklet at a print shop without rework.",
@@ -910,14 +912,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "dod-r3-q8",
-          roundId = "${DOD_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the core workflow?",
           timestamp = daysAgo(40),
           ignoredAt = daysAgo(39),
         ),
         answeredQuestion(
           id = "dod-r4-q9",
-          roundId = "${DOD_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the very first step you need to take?",
           timestamp = daysAgo(34),
           answerText = "Get the layout math right on paper — the page-shuffle formula — " +
@@ -926,7 +928,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r4-q10",
-          roundId = "${DOD_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What resources (time, money, tools) are currently available?",
           timestamp = daysAgo(33),
           answerText = "A couple evenings a week, zero budget, a decade of Kotlin, and three " +
@@ -935,7 +937,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r4-q11",
-          roundId = "${DOD_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the estimated timeline?",
           timestamp = daysAgo(32),
           answerText = "Layout math plus core layout in six weeks, then a docs pass, then the " +
@@ -944,7 +946,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r5-q12",
-          roundId = "${DOD_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "How will you measure progress?",
           timestamp = daysAgo(26),
           answerText = "A single acceptance script that renders a fixture folder and fails if " +
@@ -953,7 +955,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r5-q13",
-          roundId = "${DOD_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What is your biggest technical risk?",
           timestamp = daysAgo(25),
           answerText = "PDF generation libraries do 90% of the work but the last 10% — exact " +
@@ -962,7 +964,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r5-q14",
-          roundId = "${DOD_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What feedback will you gather?",
           timestamp = daysAgo(24),
           answerText = "Give two local zine makers a real PDF and time how long it takes them " +
@@ -971,7 +973,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r6-q15",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "How will you know if the project is successful?",
           timestamp = daysAgo(19),
           answerText = "A stranger installs it, runs one command, and produces a printable " +
@@ -980,7 +982,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r6-q16",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "How will you know you are done?",
           timestamp = daysAgo(18),
           answerText = "The acceptance script passes, two strangers get through the README " +
@@ -989,7 +991,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r6-q17",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What milestones define completion?",
           timestamp = daysAgo(17),
           answerText = "1) Layout math tests green, 2) dry-run blueprint mode, 3) two of three " +
@@ -998,7 +1000,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r6-q18",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What has to be true before you call it shipped?",
           timestamp = daysAgo(16),
           answerText = "Nobody should need me — install, docs, and one example folder should " +
@@ -1007,7 +1009,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "dod-r6-q19",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What is the final deliverable a teammate could pick up and use?",
           timestamp = daysAgo(15),
           answerText = "A signed installer plus a one-page quickstart, and the acceptance " +
@@ -1016,7 +1018,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         draftQuestion(
           id = "dod-r6-q20",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What will you promote or distribute the final result?",
           timestamp = daysAgo(14),
           draftText = "Post to two or three zine-maker forums and one photo-teacher mailing " +
@@ -1025,21 +1027,21 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "dod-r6-q21",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What is your go-to-market story?",
           timestamp = daysAgo(13),
           ignoredAt = daysAgo(4),
         ),
         ignoredQuestion(
           id = "dod-r6-q22",
-          roundId = "${DOD_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What does done explicitly not include?",
           timestamp = daysAgo(12),
           ignoredAt = daysAgo(2),
         ),
       ),
       rounds = roundsFor(
-        DOD_PROJECT_ID,
+        projectId,
         listOf(
           daysAgo(60) to daysAgo(52),
           daysAgo(52) to daysAgo(44),
@@ -1056,9 +1058,10 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Finished — all six phases walked, and every open question in the final round is resolved. */
   private fun doneProject(): Project {
+    val projectId = sampleId(DONE_PROJECT_ID)
     val created = daysAgo(35)
     return Project(
-      id = DONE_PROJECT_ID,
+      id = projectId,
       synopsis = "A small mobile puzzle game I have been designing in my head for months. " +
         "I want to ship a polished MVP on the Play Store within the next two quarters while " +
         "keeping my day job, using weekend time and a small budget. The biggest challenge is " +
@@ -1069,7 +1072,7 @@ class SampleProjectGenerator @Inject constructor(
       questions = listOf(
         answeredQuestion(
           id = "done-r1-q1",
-          roundId = "${DONE_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the primary problem this project solves?",
           timestamp = created,
           answerText = "Players looking for a quick, thoughtful break get a bite-sized puzzle " +
@@ -1080,7 +1083,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r1-q2",
-          roundId = "${DONE_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "Who is the ideal user or beneficiary?",
           timestamp = created,
           answerText = "Busy commuters in their late 20s to 40s who enjoy casual mobile games " +
@@ -1090,7 +1093,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r1-q3",
-          roundId = "${DONE_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What is the single most important goal?",
           timestamp = daysAgo(34),
           answerText = "Launch a playable, polished MVP on the Play Store within the next two " +
@@ -1100,14 +1103,14 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "done-r1-q4",
-          roundId = "${DONE_PROJECT_ID}-r1",
+          roundId = "${projectId}-r1",
           text = "What are the long-term goals?",
           timestamp = daysAgo(33),
           ignoredAt = daysAgo(32),
         ),
         answeredQuestion(
           id = "done-r2-q5",
-          roundId = "${DONE_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What similar projects or competitors have you looked at?",
           timestamp = daysAgo(30),
           answerText = "Glanced at the match-3 giants and the small-but-beloved puzzlers; most " +
@@ -1117,7 +1120,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r2-q6",
-          roundId = "${DONE_PROJECT_ID}-r2",
+          roundId = "${projectId}-r2",
           text = "What do existing solutions do badly that you could improve on?",
           timestamp = daysAgo(29),
           answerText = "The giants drown you in currencies and time-gates; the nice ones " +
@@ -1127,7 +1130,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r3-q7",
-          roundId = "${DONE_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What are the key features?",
           timestamp = daysAgo(25),
           answerText = "The core loop is sliding a single piece across a 5x5 board to match " +
@@ -1138,7 +1141,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r3-q8",
-          roundId = "${DONE_PROJECT_ID}-r3",
+          roundId = "${projectId}-r3",
           text = "What is the minimum viable product (MVP) version?",
           timestamp = daysAgo(24),
           answerText = "One mechanic, 60 levels, a level-select screen, local high-score " +
@@ -1148,7 +1151,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r4-q9",
-          roundId = "${DONE_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the target completion date?",
           timestamp = daysAgo(20),
           answerText = "June 30 for the Play Store release. Level design finished by end of " +
@@ -1158,7 +1161,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r4-q10",
-          roundId = "${DONE_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What resources (time, money, tools) are currently available?",
           timestamp = daysAgo(19),
           answerText = "About eight hours a week of free time (Saturdays plus two weekday " +
@@ -1169,7 +1172,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r4-q11",
-          roundId = "${DONE_PROJECT_ID}-r4",
+          roundId = "${projectId}-r4",
           text = "What is the very first step you need to take?",
           timestamp = daysAgo(18),
           answerText = "Build a three-level vertical slice of the swipe mechanic with real " +
@@ -1179,7 +1182,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r5-q12",
-          roundId = "${DONE_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What are the top three risks to success?",
           timestamp = daysAgo(14),
           answerText = "1) Scope creep: I keep wanting to add mechanics, so the game could " +
@@ -1190,7 +1193,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r5-q13",
-          roundId = "${DONE_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What is your biggest technical risk?",
           timestamp = daysAgo(13),
           answerText = "The swipe-to-move gesture was the worry, but the vertical-slice test " +
@@ -1199,7 +1202,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r5-q14",
-          roundId = "${DONE_PROJECT_ID}-r5",
+          roundId = "${projectId}-r5",
           text = "What feedback will you gather?",
           timestamp = daysAgo(12),
           answerText = "A closed beta with a group of casual-playing friends; I log time-to-" +
@@ -1208,7 +1211,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r6-q15",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "How will you know if the project is successful?",
           timestamp = daysAgo(8),
           answerText = "1,000+ installs in the first month, an average rating above 4.2, and " +
@@ -1218,7 +1221,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r6-q16",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "How will you know you are done?",
           timestamp = daysAgo(8),
           answerText = "The store listing is live, the last beta bug (a save-file crash) is " +
@@ -1227,7 +1230,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r6-q17",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What milestones define completion?",
           timestamp = daysAgo(7),
           answerText = "Launch build championed, store pages approved, 100 organic installs in " +
@@ -1236,7 +1239,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r6-q18",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What has to be true before you call it shipped?",
           timestamp = daysAgo(7),
           answerText = "All 60 levels playable start to finish with no known blockers, the " +
@@ -1245,7 +1248,7 @@ class SampleProjectGenerator @Inject constructor(
         ),
         answeredQuestion(
           id = "done-r6-q19",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "Who signs off on done?",
           timestamp = daysAgo(6),
           answerText = "Me, after my beta testers' last pass — they're the closest thing to " +
@@ -1254,21 +1257,21 @@ class SampleProjectGenerator @Inject constructor(
         ),
         ignoredQuestion(
           id = "done-r6-q20",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What is your go-to-market story?",
           timestamp = daysAgo(5),
           ignoredAt = daysAgo(4),
         ),
         ignoredQuestion(
           id = "done-r6-q21",
-          roundId = "${DONE_PROJECT_ID}-r6",
+          roundId = "${projectId}-r6",
           text = "What is the story you will tell at the end?",
           timestamp = daysAgo(5),
           ignoredAt = daysAgo(3),
         ),
       ),
       rounds = roundsFor(
-        DONE_PROJECT_ID,
+        projectId,
         listOf(
           daysAgo(35) to daysAgo(30),
           daysAgo(30) to daysAgo(25),
@@ -1285,11 +1288,12 @@ class SampleProjectGenerator @Inject constructor(
 
   /** Extreme-text fixture — very long lorem ipsum everywhere, to stretch the UI. */
   private fun stressProject(): Project {
+    val projectId = sampleId(STRESS_PROJECT_ID)
     val created = daysAgo(3)
     val updated = daysAgo(0, 120)
-    val roundId = "${STRESS_PROJECT_ID}-r1"
+    val roundId = "${projectId}-r1"
     return Project(
-      id = STRESS_PROJECT_ID,
+      id = projectId,
       synopsis = lipsum(5),
       title = lipsum(1),
       status = "Draft",
@@ -1359,7 +1363,7 @@ class SampleProjectGenerator @Inject constructor(
       ),
       rounds = listOf(
         sampleRound(
-          projectId = STRESS_PROJECT_ID,
+          projectId = projectId,
           roundId = roundId,
           phase = BuiltInPhase.ScopeGoals,
           roundNumber = 1,
@@ -1449,24 +1453,26 @@ class SampleProjectGenerator @Inject constructor(
     draftText: String? = null,
     draftUpdatedAt: Instant? = null,
   ): Question {
+    val questionId = randomUUID()
     val draftAnswer = if (draftText != null) {
       Answer(
         id = randomUUID(),
-        questionId = id,
+        questionId = questionId,
         text = draftText,
         createdAt = draftUpdatedAt ?: timestamp,
       )
     } else {
       null
     }
-    val allAnswers = if (draftAnswer != null) listOf(draftAnswer) + answers else answers
+    val allAnswers = (if (draftAnswer != null) listOf(draftAnswer) + answers else answers)
+      .map { it.copy(questionId = questionId) }
     val answerState = when {
       draftAnswer != null -> AnswerState.Draft
       allAnswers.isNotEmpty() -> AnswerState.Answered
       else -> AnswerState.Unanswered
     }
     return Question(
-      id = id,
+      id = questionId,
       text = text,
       timestamp = timestamp,
       roundId = roundId,

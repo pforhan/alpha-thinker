@@ -1,10 +1,12 @@
 package alphainterplanetary.thinker.tools
 
+import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.repository.ProjectWrites
 import alphainterplanetary.thinker.testutil.FakeStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -14,6 +16,9 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class SampleProjectGeneratorTest {
 
+  private fun FakeStorage.projectFor(canonicalId: String): Project =
+    projects.values.single { it.deletedAt == null && it.id.startsWith("$canonicalId-") }
+
   @Test
   fun `generate creates all eight sample projects with the expected ids`() = runTest {
     val storage = FakeStorage()
@@ -21,19 +26,20 @@ class SampleProjectGeneratorTest {
 
     generator.generate()
 
-    assertEquals(
-      setOf(
-        "sample-scope",
-        "sample-research",
-        "sample-design",
-        "sample-execution",
-        "sample-validation",
-        "sample-dod",
-        "sample-done",
-        "sample-stress",
-      ),
-      storage.projects.keys,
+    val canonicalIds = listOf(
+      "sample-scope",
+      "sample-research",
+      "sample-design",
+      "sample-execution",
+      "sample-validation",
+      "sample-dod",
+      "sample-done",
+      "sample-stress",
     )
+    assertEquals(8, storage.projects.size)
+    canonicalIds.forEach { canonicalId ->
+      assertEquals(1, storage.projects.keys.count { it.startsWith("$canonicalId-") }, canonicalId)
+    }
   }
 
   @Test
@@ -44,7 +50,7 @@ class SampleProjectGeneratorTest {
 
       generator.generate()
 
-      val scope = storage.projects.getValue("sample-scope")
+      val scope = storage.projectFor("sample-scope")
       assertTrue(scope.synopsis.length < 200)
       assertEquals(BuiltInPhase.ScopeGoals, scope.currentPhase)
       assertEquals(7, scope.questions.size)
@@ -66,7 +72,7 @@ class SampleProjectGeneratorTest {
       "sample-execution" to BuiltInPhase.ExecutionPlan,
       "sample-validation" to BuiltInPhase.ValidationPlan,
       "sample-dod" to BuiltInPhase.DefinitionOfDone,
-    ).associate { (id, _) -> id to storage.projects.getValue(id) }
+    ).associate { (id, _) -> id to storage.projectFor(id) }
 
     BuiltInPhase.entries.forEach { phase ->
       val project = byId.entries.first { it.value.currentPhase == phase }
@@ -90,7 +96,7 @@ class SampleProjectGeneratorTest {
     generator.generate()
 
     listOf("sample-execution", "sample-validation").forEach { id ->
-      val project = storage.projects.getValue(id)
+      val project = storage.projectFor(id)
       assertTrue(
         project.currentPhaseQuestions.none { it.isUnanswered },
         "$id should have no unanswered questions in the current phase",
@@ -105,7 +111,7 @@ class SampleProjectGeneratorTest {
 
     generator.generate()
 
-    val done = storage.projects.getValue("sample-done")
+    val done = storage.projectFor("sample-done")
     assertEquals(BuiltInPhase.DefinitionOfDone, done.currentPhase)
     assertEquals(6, done.rounds.size)
     assertEquals(5, done.rounds.count { it.isCompleted })
@@ -125,7 +131,7 @@ class SampleProjectGeneratorTest {
 
     generator.generate()
 
-    val stress = storage.projects.getValue("sample-stress")
+    val stress = storage.projectFor("sample-stress")
     assertTrue(stress.title.length > 100, "stress title should be very long")
     assertTrue(stress.synopsis.length > 1000, "stress synopsis should be very long")
     assertTrue(
@@ -187,5 +193,56 @@ class SampleProjectGeneratorTest {
       .flatMap { it.answers }
       .map { it.id }
     assertEquals(answerIds.size, answerIds.toSet().size)
+  }
+
+  @Test
+  fun `generate leaves soft-deleted samples in trash and creates fresh copies with new ids`() = runTest {
+    val storage = FakeStorage()
+    val generator = SampleProjectGenerator(storage, ProjectWrites())
+
+    generator.generate()
+    val original = storage.projectFor("sample-scope")
+    storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
+
+    generator.generate()
+
+    val trashed = storage.projects.getValue(original.id)
+    assertEquals(original.id, trashed.id)
+    assertTrue(trashed.deletedAt != null, "trashed sample should remain deleted")
+
+    val replacements = storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
+    assertEquals(1, replacements.size)
+    val replacement = replacements.single()
+    assertNotEquals(original.id, replacement.id)
+    assertTrue(replacement.id.startsWith("sample-scope-"))
+    assertEquals(original.title, replacement.title)
+    assertEquals(original.questions.size, replacement.questions.size)
+    assertEquals(original.rounds.size, replacement.rounds.size)
+    assertTrue(replacement.questions.none { it.id in original.questions.map { q -> q.id }.toSet() })
+    assertTrue(replacement.rounds.none { it.id in original.rounds.map { r -> r.id }.toSet() })
+
+    // Other samples were active and should still be regenerated in place.
+    assertEquals(8, storage.projects.values.count { it.deletedAt == null })
+  }
+
+  @Test
+  fun `generate replaces active replacement instead of duplicating when canonical sample is trashed`() = runTest {
+    val storage = FakeStorage()
+    val generator = SampleProjectGenerator(storage, ProjectWrites())
+
+    generator.generate()
+    val original = storage.projectFor("sample-scope")
+    storage.softDeleteProject(original.id, original.updatedAt.toEpochMilliseconds())
+
+    generator.generate()
+    generator.generate()
+
+    val trashed = storage.projects.values.filter { it.id == original.id }
+    assertEquals(1, trashed.size)
+    assertTrue(trashed.single().deletedAt != null)
+
+    val activeReplacements = storage.projects.values.filter { it.title == "Cold brew" && it.deletedAt == null }
+    assertEquals(1, activeReplacements.size)
+    assertTrue(activeReplacements.single().id.startsWith("sample-scope-"))
   }
 }
