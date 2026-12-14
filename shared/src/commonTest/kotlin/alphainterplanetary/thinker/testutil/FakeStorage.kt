@@ -50,6 +50,8 @@ class FakeStorage(
 
   override suspend fun hasDeletedProjects(): Boolean = projects.values.any { it.deletedAt != null }
 
+  override suspend fun deletedProjectCount(): Int = projects.values.count { it.deletedAt != null }
+
   override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
     val current = projects[id] ?: return
     if (current.deletedAt != null) return

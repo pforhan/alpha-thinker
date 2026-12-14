@@ -35,6 +35,9 @@ class ProjectListViewModel(
   private val _filter = MutableStateFlow(ProjectFilter.Active)
   val filter: StateFlow<ProjectFilter> = _filter.asStateFlow()
 
+  private val _deletedProjectCount = MutableStateFlow(0)
+  val deletedProjectCount: StateFlow<Int> = _deletedProjectCount.asStateFlow()
+
   private val _hasDeletedProjects = MutableStateFlow(false)
   val hasDeletedProjects: StateFlow<Boolean> = _hasDeletedProjects.asStateFlow()
 
@@ -86,7 +89,9 @@ class ProjectListViewModel(
     vmScope.launch {
       try {
         val projects = repository.getAllProjects(_filter.value)
-        _hasDeletedProjects.value = repository.hasDeletedProjects()
+        val deletedCount = repository.deletedProjectCount()
+        _deletedProjectCount.value = deletedCount
+        _hasDeletedProjects.value = deletedCount > 0
         _uiState.value = ProjectListUiState.Success(projects)
       } catch (e: Exception) {
         _uiState.value = ProjectListUiState.Error(

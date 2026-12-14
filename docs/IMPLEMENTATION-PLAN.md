@@ -31,8 +31,11 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [x] (found on an old build, probably fixed) if a background task is operating on a project but that project has an error from a prior task the problem can reappear when the new task succeeds. this may have been fixed recently with our common project refresh logic
 - [x] Notes link should indicate size of contents or number of words etc **Done — The notes action now shows a word count (e.g. "Edit notes · 42 words") when notes exist.**
 - [x] Move all projects to trash should allow selection (ie, turns into multi-select delete) **Done — Tools sheet now opens a selection popup listing active projects; only the selected projects are moved to Trash.**
-- [ ] active / trash switcher is poorly placed and takes up too much room -- show as links on title line? There may not be space on narrow devices.  Or could we collapse onto one icon?
+- [x] active / trash switcher is poorly placed and takes up too much room -- show as links on title line? There may not be space on narrow devices.  Or could we collapse onto one icon? **Done — Replaced the filter chips with a top-bar trash `IconToggleButton` (selected/filled in Trash) showing a single-digit badge (capped at 9); Trash uses a "Trash" title and the scaffold back affordance to return to Active.**
 - [ ] **Edit Project dialog: synopsis-change options:** When the synopsis changes, offer to wipe *questions*, not just answers, or make that a third option. Only offer the wipe options when the synopsis actually changes.
+- [ ] Testing > Generate Projects should not bring projects out of trash -- even if there are duplicates there.  So, only match a project's ID if it is not deleted. 
+- [ ] We have a couple indicators about project size, we should revisit if they're effective.  Should we do word count, or KB, or something like context size we use for question summaries?
+- [ ] use sentence casing hints for all edit texts throughout the app.
 
 ### 5C. Project Detail & Question Workflow
 - [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.
@@ -54,7 +57,9 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [ ] Remove ask later / shuffle actions and swipes when all unanswered questions are visible.
 - [ ] can't scroll to bottom row of buttons of answer dialog when keyboard is up and question is long
 - [ ] **explain this question** give more context on a question in a "what do you mean" sort of way.  probably uses same summarized project context as generate questions but asks about a question in particular
-- [ ] Mark questions as stock research or can be answered by a web or ai query.  questions like "what challenges do small businesses face with ..." are somewhat generic and may not be the main focus of the project
+- [ ] Mark questions as stock research or can be answered by a web or ai query. questions like "what challenges do small businesses face with ..." are somewhat generic and may not be the main focus of the project
+- [ ] the one-phase-at-a-time thing can be a little tiring; sometimes you want to deep dive vs do big picture consideration.  Think of ways to broaden the experience.  Maybe allow picking a different phase to make questions from?
+- [ ] Hide answer history if there's only one entry
 
 ### 5D. Export Library UX
 - [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart

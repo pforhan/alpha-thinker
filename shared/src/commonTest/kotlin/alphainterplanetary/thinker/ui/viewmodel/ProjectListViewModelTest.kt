@@ -203,6 +203,8 @@ class ProjectListViewModelTest {
 
     override suspend fun hasDeletedProjects(): Boolean = false
 
+    override suspend fun deletedProjectCount(): Int = 0
+
     override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
       throw IllegalStateException("boom")
     }

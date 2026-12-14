@@ -53,6 +53,7 @@ interface Storage {
   suspend fun getProject(id: String): Project?
   suspend fun getAllProjects(filter: ProjectFilter = ProjectFilter.Active): List<Project>
   suspend fun hasDeletedProjects(): Boolean
+  suspend fun deletedProjectCount(): Int
   suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long)
   suspend fun softDeleteAllActive(deletedAtEpochMs: Long)
   suspend fun restoreSoftDeletedProject(id: String)

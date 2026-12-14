@@ -307,6 +307,8 @@ class ProjectRepository @Inject constructor(
 
   suspend fun hasDeletedProjects(): Boolean = storage.hasDeletedProjects()
 
+  suspend fun deletedProjectCount(): Int = storage.deletedProjectCount()
+
   suspend fun saveQuestionOrder(projectId: String, order: List<String>) {
     storage.saveQuestionOrder(projectId, order)
   }

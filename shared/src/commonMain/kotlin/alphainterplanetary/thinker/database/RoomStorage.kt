@@ -104,6 +104,9 @@ class RoomStorage @Inject constructor(private val database: AppDatabase) : Stora
   override suspend fun hasDeletedProjects(): Boolean =
     database.projectDao().hasDeletedProjects()
 
+  override suspend fun deletedProjectCount(): Int =
+    database.projectDao().deletedProjectCount()
+
   override suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long) {
     database.projectDao().softDeleteProject(id, deletedAtEpochMs)
   }

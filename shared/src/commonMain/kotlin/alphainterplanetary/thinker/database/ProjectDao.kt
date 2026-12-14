@@ -29,6 +29,9 @@ interface ProjectDao {
   @Query("SELECT EXISTS(SELECT 1 FROM projects WHERE deletedAt IS NOT NULL LIMIT 1)")
   suspend fun hasDeletedProjects(): Boolean
 
+  @Query("SELECT COUNT(*) FROM projects WHERE deletedAt IS NOT NULL")
+  suspend fun deletedProjectCount(): Int
+
   @Query("UPDATE projects SET deletedAt = :deletedAtEpochMs, updatedAt = :deletedAtEpochMs WHERE id = :id AND deletedAt IS NULL")
   suspend fun softDeleteProject(id: String, deletedAtEpochMs: Long)
 

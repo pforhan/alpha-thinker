@@ -23,6 +23,7 @@ import alphainterplanetary.thinker.ui.components.generationProblemKind
 import alphainterplanetary.thinker.ui.components.rememberSwipeRevealState
 import alphainterplanetary.thinker.database.ProjectFilter
 import alphainterplanetary.thinker.ui.format.UntitledProjectLabel
+import alphainterplanetary.thinker.ui.navigation.PlatformBackHandler
 import alphainterplanetary.thinker.ui.platform.rememberExportSaveAction
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.viewmodel.ProjectListUiState
@@ -36,9 +37,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -51,7 +55,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -118,7 +121,7 @@ fun ProjectListScreen(
   val createdProject by viewModel.createdProject.collectAsState()
   val tasks by viewModel.tasks.collectAsState()
   val filter by viewModel.filter.collectAsState()
-  val hasDeletedProjects by viewModel.hasDeletedProjects.collectAsState()
+  val deletedProjectCount by viewModel.deletedProjectCount.collectAsState()
   var selectedTrashIds by remember { mutableStateOf(setOf<String>()) }
   val activeTasksByProject = remember(tasks) {
     tasks.filter { it.isActive }.groupBy { it.projectId }
@@ -148,18 +151,46 @@ fun ProjectListScreen(
     selectedTrashIds = emptySet()
   }
 
-  LaunchedEffect(hasDeletedProjects, filter) {
-    if (!hasDeletedProjects && filter == ProjectFilter.Deleted) {
+  LaunchedEffect(deletedProjectCount, filter) {
+    if (deletedProjectCount == 0 && filter == ProjectFilter.Deleted) {
       viewModel.setFilter(ProjectFilter.Active)
     }
   }
 
+  val showingTrash = filter == ProjectFilter.Deleted
+  PlatformBackHandler(enabled = showingTrash && !chrome.isSheetOpen) {
+    viewModel.setFilter(ProjectFilter.Active)
+  }
   AppScaffold(
-    title = { Text("Alpha Thinker") },
+    title = { Text(if (showingTrash) "Trash" else "Alpha Thinker") },
     chrome = chrome,
+    backEnabled = showingTrash,
+    onBack = { viewModel.setFilter(ProjectFilter.Active) },
+    actions = {
+      if (deletedProjectCount > 0 && !showingTrash) {
+        IconButton(onClick = { viewModel.setFilter(ProjectFilter.Deleted) }) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Default.Delete,
+              contentDescription = "View trash, $deletedProjectCount items",
+            )
+            Text(
+              text = deletedProjectCount.coerceAtMost(9).toString(),
+              style = MaterialTheme.typography.labelSmall,
+              color = Color.Black,
+              modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = (-1).dp),
+            )
+          }
+        }
+      }
+    },
     floatingActionButton = {
-      FloatingActionButton(onClick = { showCreateDialog = true }) {
-        Icon(Icons.Default.Add, contentDescription = "Add Project")
+      if (!showingTrash) {
+        FloatingActionButton(onClick = { showCreateDialog = true }) {
+          Icon(Icons.Default.Add, contentDescription = "Add Project")
+        }
       }
     }
   ) { paddingValues ->
@@ -177,12 +208,7 @@ fun ProjectListScreen(
             activeTasksByProject = activeTasksByProject,
             problemsByProject = problemsByProject,
             filter = filter,
-            showTrashFilter = hasDeletedProjects || filter == ProjectFilter.Deleted,
             selectedIds = selectedVisibleIds,
-            onFilterChange = { selected ->
-              selectedTrashIds = emptySet()
-              viewModel.setFilter(selected)
-            },
             onToggleSelected = { id ->
               selectedTrashIds = if (id in selectedTrashIds) selectedTrashIds - id else selectedTrashIds + id
             },
@@ -425,9 +451,7 @@ private fun ProjectListSuccess(
   /** Per-project generation failures, absent where the project is fine. */
   problemsByProject: Map<String, GenerationProblemKind?>,
   filter: ProjectFilter,
-  showTrashFilter: Boolean,
   selectedIds: Set<String>,
-  onFilterChange: (ProjectFilter) -> Unit,
   onToggleSelected: (String) -> Unit,
   onSelectAll: () -> Unit,
   onUnselectAll: () -> Unit,
@@ -440,24 +464,6 @@ private fun ProjectListSuccess(
   onDeleteProject: (Project) -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxSize()) {
-    if (showTrashFilter) {
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
-        modifier = Modifier.padding(bottom = Dimens.ContentGap),
-      ) {
-        FilterChip(
-          selected = filter == ProjectFilter.Active,
-          onClick = { onFilterChange(ProjectFilter.Active) },
-          label = { Text("Active") },
-        )
-        FilterChip(
-          selected = filter == ProjectFilter.Deleted,
-          onClick = { onFilterChange(ProjectFilter.Deleted) },
-          label = { Text("Trash") },
-        )
-      }
-    }
-
     if (filter == ProjectFilter.Deleted) {
       TrashActionsRow(
         selectedCount = selectedIds.size,

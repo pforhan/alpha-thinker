@@ -37,6 +37,12 @@ object Dimens {
   val StatusDotInset = 12.dp
   val HeaderTitleReserve = 96.dp
 
+  // Small count badge overlaid on a top-bar icon, nudged toward the bottom
+  // corner so it doesn't cover the icon's main detail.
+  val IconBadgeOffsetX = 6.dp
+  val IconBadgeOffsetY = 6.dp
+  val IconBadgeMinSize = 16.dp
+
   // Phase badge / pill. A pill carrying a leading glyph reads as padded by the
   // glyph already, so it takes the tighter inset — which is what lets the three
   // engine-status pills, and the flyout's copy of them, share one actions slot.
