@@ -140,19 +140,38 @@ class ProjectRepository @Inject constructor(
   }
 
   /**
+   * Regenerates the project's title from its current synopsis, even when a
+   * title is already present. Used by the manual "Regenerate title" affordance.
+   */
+  fun regenerateTitle(projectId: String) {
+    enqueueTitleRecommendation(projectId, force = true)
+  }
+
+  /**
    * Fills in the project's recommended title on the task runner, re-reading first.
    * The engine is frozen via [engineSelector] at enqueue time, so a queued task
    * runs the engine it was created under even if settings change before it runs.
+   *
+   * When [force] is false, an existing non-blank title is left alone (a
+   * recommendation never overwrites one). When [force] is true, the recommendation
+   * replaces the current title — the manual regenerate path.
    */
-  private fun enqueueTitleRecommendation(projectId: String) {
+  private fun enqueueTitleRecommendation(projectId: String, force: Boolean = false) {
     val engine = engineSelector.selectedEngine()
     taskRunner.enqueue(projectId, TaskKind.TitleRecommendation) { taskId ->
       val reloaded = storage.getProject(projectId) ?: return@enqueue
       // Re-checked here, not just at the call site: the project may have been
       // titled (by the user, or by a recommendation that did land) between the
-      // enqueue and the run.
-      if (reloaded.title.isNotBlank()) return@enqueue
-      val recommended = engine.recommendTitle(reloaded.synopsis, activityId = taskId)
+      // enqueue and the run. Forced regeneration intentionally replaces it.
+      if (!force && reloaded.title.isNotBlank()) return@enqueue
+      val recommended = try {
+        engine.recommendTitle(reloaded.synopsis, activityId = taskId)
+      } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        // Automatic one-time retry on title generation failure.
+        engine.recommendTitle(reloaded.synopsis, activityId = taskId)
+      }
       if (recommended.isNotBlank()) {
         projectWrites.announce {
           storage.saveProject(

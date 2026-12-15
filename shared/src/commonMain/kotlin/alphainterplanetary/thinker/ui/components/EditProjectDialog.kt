@@ -10,11 +10,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +47,7 @@ fun EditProjectDialog(
   project: Project,
   onDismiss: () -> Unit,
   onSave: (String, String, ProjectUpdateMode) -> Unit,
+  onRegenerateTitle: (() -> Unit)? = null,
 ) {
   var title by remember { mutableStateOf(project.title) }
   var synopsis by remember { mutableStateOf(project.synopsis) }
@@ -64,6 +74,7 @@ fun EditProjectDialog(
         if (synopsisChanged) updateMode else ProjectUpdateMode.KEEP,
       )
     },
+    onRegenerateTitle = onRegenerateTitle,
   )
 }
 
@@ -108,6 +119,7 @@ private fun ProjectDialog(
   confirmLabel: String,
   onDismiss: () -> Unit,
   onConfirm: () -> Unit,
+  onRegenerateTitle: (() -> Unit)? = null,
 ) {
   val isEdit = mode == ProjectDialogMode.Edit
   val synopsisFocusRequester = remember { FocusRequester() }
@@ -131,6 +143,26 @@ private fun ProjectDialog(
             label = { Text("Title") },
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            trailingIcon = if (isEdit && onRegenerateTitle != null) {
+              {
+                TooltipBox(
+                  positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    positioning = TooltipAnchorPosition.Above,
+                  ),
+                  tooltip = { PlainTooltip { Text("Regenerate title") } },
+                  state = rememberTooltipState(),
+                ) {
+                  IconButton(onClick = onRegenerateTitle) {
+                    Icon(
+                      imageVector = Icons.Default.Refresh,
+                      contentDescription = "Regenerate title",
+                    )
+                  }
+                }
+              }
+            } else {
+              null
+            },
           )
           Spacer(modifier = Modifier.height(Dimens.FormGap))
         }

@@ -239,6 +239,15 @@ class ProjectDetailViewModel(
   }
 
   /**
+   * Regenerates the project title from its synopsis, replacing the current title
+   * when the recommendation lands. Like [retryTitle] it is a task, not a blocking
+   * call.
+   */
+  fun regenerateTitle(projectId: String) {
+    repository.regenerateTitle(projectId)
+  }
+
+  /**
    * Requests the wrap-up advance into [phase], asking first when the project's
    * planning transcript is over the budget — the moment a project is
    * most likely to need it, since the phase it is leaving behind is the one

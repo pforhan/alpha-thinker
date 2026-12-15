@@ -289,7 +289,11 @@ fun ProjectDetailScreen(
           if (mode == ProjectUpdateMode.CLEAR || mode == ProjectUpdateMode.CLEAR_QUESTIONS) {
             selectedView = QuestionViewMode.Unanswered
           }
-        }
+        },
+        onRegenerateTitle = {
+          viewModel.regenerateTitle(projectId)
+          showEditDialog = false
+        },
       )
     }
   }

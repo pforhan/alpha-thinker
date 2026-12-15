@@ -12,9 +12,8 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [ ]
 
 ### 5C. Project Detail & Question Workflow
-- [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.
-- [ ] **Retry title generation:** On title generation failure, retry automatically once
-- [ ] **Regenerate title:** offer a manual Regenerate Title button on the Edit Title/Synopsis page.
+- [x] **Retry title generation:** On title generation failure, retry automatically once. Title recommendation retries once inside the task before surfacing failure.
+- [x] **Regenerate title:** offer a manual Regenerate Title button on the Edit Title/Synopsis dialog. It can be near the edit icon. Edit Project dialog adds a title-field regenerate action that enqueues a forced title refresh.
 - [ ] **Project detail landscape layout:** Add a dedicated landscape layout with project info on the left and a scrolling question area on the right.
 - [ ] **New project synopsis affordance:** Provide a minimum of three blank lines in the new-project synopsis field to encourage freeform thought. Provide a "focus mode" toggle that expands the dialog to full height/width, minimizing as much chrome as possible
 - [ ] **Starter synopsis text:** Consider providing starter text/hints for some projects. `NEEDS-CLARIFICATION:` decide whether this is placeholder text, example prompts, engine-suggested prompts, or per-project-type templates.
@@ -39,6 +38,7 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [ ] **Research: dialog UX:** Present suggested query options as clickable actions (replace the text in freeform search field) alongside the free-form search-terms field. Show progress spinner placeholder(s) while waiting to fill them in. The user can always edit terms and launch immediately without waiting for suggestions. Provide a refresh/regenerate button to generate 1-3 more (unclear if we should supply the "rejected" suggestions in the prompt)
 - [ ] **Research: On-demand synthesis + responsive UI:** When the answer dialog opens, kick off query generation if nothing is cached. Prefill immediately (question text/cached suggestion) and attach to a background task as needed; show a lightweight generating state, allow launching with current/free-form terms while synthesis runs, support cancel/timeout/error handling, add a “Regenerate” action, and never block the browser handoff on a slow model.
 - [ ] **Research: Precompute and cache suggestions:** Optionally run a bulk background task after each question-generation round to synthesize/cache queries for that round’s questions. 
+- [ ] **Project detail: copy synopsis:** Allow copying the project synopsis from the project detail UI.
 
 ### 5D. Export Library UX
 - [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart
