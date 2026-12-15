@@ -1,6 +1,13 @@
 package alphainterplanetary.thinker.ui.components
 
 import alphainterplanetary.thinker.ui.theme.Dimens
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,12 +143,21 @@ fun FocusModeTextDialog(
           decorationBox = { innerTextField ->
             Box {
               if (text.isEmpty() && placeholder.isNotEmpty()) {
-                Text(
-                  text = placeholder,
-                  style = textStyle.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  ),
-                )
+                AnimatedContent(
+                  targetState = placeholder,
+                  transitionSpec = {
+                    (slideInVertically(tween(300)) { it } + fadeIn(tween(300))) togetherWith
+                      (slideOutVertically(tween(300)) { -it } + fadeOut(tween(200)))
+                  },
+                  label = "PlaceholderHint",
+                ) { hint ->
+                  Text(
+                    text = hint,
+                    style = textStyle.copy(
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                }
               }
               innerTextField()
             }

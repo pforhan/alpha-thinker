@@ -4,6 +4,13 @@ import alphainterplanetary.thinker.ProjectUpdateMode
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.repository.TITLE_LIMIT
 import alphainterplanetary.thinker.ui.theme.Dimens
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +38,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,6 +48,34 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
+
+private const val SynopsisHintCycleMillis = 3_000L
+
+private val SynopsisHints = listOf(
+  "Describe your project…",
+  "A birthday party for 50 guests this summer…",
+  "A mobile puzzle game for iOS and Android…",
+  "A small online store selling handmade candles…",
+  "A kitchen remodel on a tight budget…",
+  "A community fundraiser for a local school…",
+  "A weekend road trip for a group of friends…",
+  "A personal finance app for monthly budgeting…",
+)
+
+@Composable
+private fun cyclingSynopsisHint(enabled: Boolean): String {
+  val hints = remember { SynopsisHints.shuffled() }
+  var index by remember { mutableIntStateOf(0) }
+  LaunchedEffect(enabled, hints) {
+    if (!enabled) return@LaunchedEffect
+    while (true) {
+      delay(SynopsisHintCycleMillis)
+      index = (index + 1) % hints.size
+    }
+  }
+  return if (enabled) hints[index % hints.size] else SynopsisHints.first()
+}
 
 enum class ProjectDialogMode {
   Create,
@@ -128,6 +164,11 @@ private fun ProjectDialog(
   val isEdit = mode == ProjectDialogMode.Edit
   val synopsisFocusRequester = remember { FocusRequester() }
   var focusMode by remember { mutableStateOf(false) }
+  var synopsisHadText by remember { mutableStateOf(synopsis.isNotEmpty()) }
+  LaunchedEffect(synopsis) {
+    if (synopsis.isNotEmpty()) synopsisHadText = true
+  }
+  val synopsisPlaceholder = cyclingSynopsisHint(enabled = !isEdit && !synopsisHadText)
   LaunchedEffect(Unit, focusMode) {
     synopsisFocusRequester.requestFocus()
   }
@@ -137,7 +178,7 @@ private fun ProjectDialog(
       text = synopsis,
       onTextChange = onSynopsisChange,
       title = "Synopsis",
-      placeholder = "Describe your project…",
+      placeholder = synopsisPlaceholder,
       confirmLabel = confirmLabel,
       onConfirm = onConfirm,
       onDismiss = onDismiss,
@@ -193,7 +234,18 @@ private fun ProjectDialog(
             value = synopsis,
             onValueChange = onSynopsisChange,
             label = { Text("Synopsis") },
-            placeholder = { Text("Describe your project…") },
+            placeholder = {
+              AnimatedContent(
+                targetState = synopsisPlaceholder,
+                transitionSpec = {
+                  (slideInVertically(tween(300)) { it } + fadeIn(tween(300))) togetherWith
+                    (slideOutVertically(tween(300)) { -it } + fadeOut(tween(200)))
+                },
+                label = "SynopsisHint",
+              ) { hint ->
+                Text(hint)
+              }
+            },
             modifier = Modifier
               .fillMaxWidth()
               .focusRequester(synopsisFocusRequester),
