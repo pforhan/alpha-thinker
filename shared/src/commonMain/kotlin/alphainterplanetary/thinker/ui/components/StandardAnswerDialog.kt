@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,6 +58,7 @@ internal fun StandardAnswerDialog(
   onUseRevision: (String) -> Unit,
   onSaveDraft: () -> Unit,
   onSaveAnswer: () -> Unit,
+  onEnterFocusMode: () -> Unit,
 ) {
   AlertDialog(
     // The two save buttons are the only things that write. Tapping outside does
@@ -141,9 +141,10 @@ internal fun StandardAnswerDialog(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
           )
 
-          if (answerText.isNotEmpty() && !question.isIgnored) {
-            IconButton(
-              onClick = { onAnswerTextChange("") },
+          if (!question.isIgnored) {
+            FocusModeToggleButton(
+              focusMode = false,
+              onToggle = onEnterFocusMode,
               modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(
@@ -153,9 +154,7 @@ internal fun StandardAnswerDialog(
               colors = IconButtonDefaults.iconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f),
               ),
-            ) {
-              Icon(Icons.Default.Clear, contentDescription = "Clear answer")
-            }
+            )
           }
         }
 

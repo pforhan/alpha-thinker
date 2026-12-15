@@ -4,17 +4,21 @@ import alphainterplanetary.thinker.ProjectUpdateMode
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.repository.TITLE_LIMIT
 import alphainterplanetary.thinker.ui.theme.Dimens
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RadioButton
@@ -123,9 +127,26 @@ private fun ProjectDialog(
 ) {
   val isEdit = mode == ProjectDialogMode.Edit
   val synopsisFocusRequester = remember { FocusRequester() }
-  LaunchedEffect(Unit) {
+  var focusMode by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit, focusMode) {
     synopsisFocusRequester.requestFocus()
   }
+
+  if (focusMode) {
+    FocusModeTextDialog(
+      text = synopsis,
+      onTextChange = onSynopsisChange,
+      title = "Synopsis",
+      placeholder = "Describe your project…",
+      confirmLabel = confirmLabel,
+      onConfirm = onConfirm,
+      onDismiss = onDismiss,
+      onExitFocusMode = { focusMode = false },
+      focusRequester = synopsisFocusRequester,
+    )
+    return
+  }
+
   AlertDialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(dismissOnClickOutside = false),
@@ -167,16 +188,33 @@ private fun ProjectDialog(
           Spacer(modifier = Modifier.height(Dimens.FormGap))
         }
 
-        OutlinedTextField(
-          value = synopsis,
-          onValueChange = onSynopsisChange,
-          label = { Text("Synopsis") },
-          modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(synopsisFocusRequester),
-          maxLines = 5,
-          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        )
+        Box {
+          OutlinedTextField(
+            value = synopsis,
+            onValueChange = onSynopsisChange,
+            label = { Text("Synopsis") },
+            placeholder = { Text("Describe your project…") },
+            modifier = Modifier
+              .fillMaxWidth()
+              .focusRequester(synopsisFocusRequester),
+            minLines = 3,
+            maxLines = 8,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+          )
+          FocusModeToggleButton(
+            focusMode = false,
+            onToggle = { focusMode = true },
+            modifier = Modifier
+              .align(Alignment.TopEnd)
+              .padding(
+                top = Dimens.FieldOverlayInsetTop,
+                end = Dimens.FieldOverlayInsetEnd,
+              ),
+            colors = IconButtonDefaults.iconButtonColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f),
+            ),
+          )
+        }
 
         if (showUpdateOptions) {
           Spacer(modifier = Modifier.height(Dimens.FormGap))

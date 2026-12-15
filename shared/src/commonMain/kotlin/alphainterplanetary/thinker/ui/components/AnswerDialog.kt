@@ -90,6 +90,7 @@ fun AnswerDialog(
   var showResearchTerms by remember { mutableStateOf(false) }
   var researchTerms by remember(question.id, question.text) { mutableStateOf(question.text) }
   var historyExpanded by remember(question.id) { mutableStateOf(false) }
+  var focusMode by remember { mutableStateOf(false) }
   val focusRequester = remember { FocusRequester() }
   val uriHandler = LocalUriHandler.current
 
@@ -98,8 +99,8 @@ fun AnswerDialog(
   // active, since the point of the button is to undo what a question carries.
   val hasAnswer = question.currentAnswer != null || !question.draftText.isNullOrBlank()
 
-  LaunchedEffect(Unit) {
-    focusRequester.requestFocus()
+  LaunchedEffect(focusMode) {
+    if (!focusMode) focusRequester.requestFocus()
   }
 
   fun editedQuestionText(): String? {
@@ -166,11 +167,25 @@ fun AnswerDialog(
     }
   }
 
-  BoxWithConstraints {
-    val compactLandscape = maxWidth > maxHeight && maxHeight < 500.dp
+  if (focusMode) {
+    FocusModeTextDialog(
+      text = answerText,
+      onTextChange = { answerText = it },
+      title = "Answer",
+      placeholder = "Write your answer…",
+      confirmLabel = "Done",
+      dismissLabel = null,
+      onConfirm = { focusMode = false },
+      onDismiss = { focusMode = false },
+      onExitFocusMode = { focusMode = false },
+      focusRequester = focusRequester,
+    )
+  } else {
+    BoxWithConstraints {
+      val compactLandscape = maxWidth > maxHeight && maxHeight < 500.dp
 
-    if (compactLandscape) {
-      CompactLandscapeAnswerDialog(
+      if (compactLandscape) {
+        CompactLandscapeAnswerDialog(
         question = question,
         phase = phase,
         answerText = answerText,
@@ -192,6 +207,7 @@ fun AnswerDialog(
         onUseRevision = { answerText = it },
         onSaveDraft = { save(completed = false) },
         onSaveAnswer = { save(completed = true) },
+        onEnterFocusMode = { focusMode = true },
       )
     } else {
       StandardAnswerDialog(
@@ -215,8 +231,10 @@ fun AnswerDialog(
         onUseRevision = { answerText = it },
         onSaveDraft = { save(completed = false) },
         onSaveAnswer = { save(completed = true) },
+        onEnterFocusMode = { focusMode = true },
       )
     }
+  }
   }
 
   if (showResearchTerms) {
