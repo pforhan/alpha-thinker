@@ -66,8 +66,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
@@ -78,6 +76,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -211,14 +210,6 @@ fun ProjectDetailScreen(
           Icon(Icons.Default.Refresh, contentDescription = "Suggest a title")
         }
       }
-      if (uiState is ProjectDetailUiState.Success) {
-        IconButton(onClick = { showExportDialog = true }) {
-          Icon(Icons.Default.IosShare, contentDescription = "Export project")
-        }
-      }
-      IconButton(onClick = { showEditDialog = true }) {
-        Icon(Icons.Default.Edit, contentDescription = "Edit Project")
-      }
     },
   ) { paddingValues ->
     when (val ui = uiState) {
@@ -257,6 +248,8 @@ fun ProjectDetailScreen(
           onGenerateMore = { viewModel.requestMoreQuestions(projectId) },
           onBeginWrapUp = { showPhaseAdvanceDialog = true },
           onEditNotes = { showNotesDialog = true },
+          onEditProject = { showEditDialog = true },
+          onExport = { showExportDialog = true },
           modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
@@ -485,6 +478,8 @@ private fun ProjectDetailContent(
   onGenerateMore: () -> Unit,
   onBeginWrapUp: () -> Unit,
   onEditNotes: () -> Unit,
+  onEditProject: () -> Unit,
+  onExport: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var showPhaseOverview by remember { mutableStateOf(false) }
@@ -505,10 +500,12 @@ private fun ProjectDetailContent(
           showPhaseOverview = showPhaseOverview,
           onShowPhaseOverviewChange = { showPhaseOverview = it },
           onEditNotes = onEditNotes,
+          onEditProject = onEditProject,
+          onExport = onExport,
+          landscape = true,
           modifier = Modifier
             .weight(0.38f)
-            .fillMaxHeight()
-            .verticalScroll(rememberScrollState()),
+            .fillMaxHeight(),
         )
         VerticalDivider()
         QuestionPane(
@@ -542,6 +539,9 @@ private fun ProjectDetailContent(
           showPhaseOverview = showPhaseOverview,
           onShowPhaseOverviewChange = { showPhaseOverview = it },
           onEditNotes = onEditNotes,
+          onEditProject = onEditProject,
+          onExport = onExport,
+          landscape = false,
           modifier = Modifier.fillMaxWidth(),
         )
         HorizontalDivider()
@@ -577,6 +577,9 @@ private fun ProjectInfoPane(
   showPhaseOverview: Boolean,
   onShowPhaseOverviewChange: (Boolean) -> Unit,
   onEditNotes: () -> Unit,
+  onEditProject: () -> Unit,
+  onExport: () -> Unit,
+  landscape: Boolean,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier) {
@@ -589,7 +592,22 @@ private fun ProjectInfoPane(
       onShowPhaseOverviewChange = onShowPhaseOverviewChange,
     )
 
-    ProjectSynopsis(synopsis = project.synopsis)
+    ProjectActionButtons(
+      onEditProject = onEditProject,
+      onExport = onExport,
+    )
+
+    ProjectSynopsis(
+      synopsis = project.synopsis,
+      expanded = landscape,
+      modifier = if (landscape) {
+        Modifier
+          .weight(1f)
+          .fillMaxWidth()
+      } else {
+        Modifier.fillMaxWidth()
+      },
+    )
 
     TextButton(
       onClick = onEditNotes,
@@ -604,6 +622,32 @@ private fun ProjectInfoPane(
           "Edit notes · $wordCount ${if (wordCount == 1) "word" else "words"}"
         }
       )
+    }
+  }
+}
+
+@Composable
+private fun ProjectActionButtons(
+  onEditProject: () -> Unit,
+  onExport: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = Dimens.ScreenPadding),
+    horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+  ) {
+    OutlinedButton(
+      onClick = onEditProject,
+      modifier = Modifier.weight(1f),
+    ) {
+      Text("Edit Project")
+    }
+    OutlinedButton(
+      onClick = onExport,
+      modifier = Modifier.weight(1f),
+    ) {
+      Text("Export")
     }
   }
 }
@@ -1023,17 +1067,29 @@ private fun ProjectDetailError(
 }
 
 @Composable
-private fun ProjectSynopsis(synopsis: String) {
+private fun ProjectSynopsis(
+  synopsis: String,
+  expanded: Boolean = false,
+  modifier: Modifier = Modifier,
+) {
   Column(
-    modifier = Modifier
+    modifier = modifier
       .fillMaxWidth()
       .padding(Dimens.ScreenPadding),
   ) {
     Text("Synopsis:", style = MaterialTheme.typography.titleSmall)
     ScrollableOverflowText(
       text = synopsis.normalizeWhitespace(),
-      collapsedMaxLines = 5,
+      collapsedMaxLines = if (expanded) Int.MAX_VALUE else 5,
+      fillViewportHeight = expanded,
       style = MaterialTheme.typography.bodyMedium,
+      modifier = if (expanded) {
+        Modifier
+          .fillMaxWidth()
+          .weight(1f)
+      } else {
+        Modifier
+      },
     )
   }
 }

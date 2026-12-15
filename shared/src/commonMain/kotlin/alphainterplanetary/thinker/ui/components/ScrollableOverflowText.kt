@@ -74,7 +74,7 @@ fun ScrollableOverflowText(
 
     val boundedViewport = viewportMaxHeight != Dp.Infinity && viewportMaxHeight.value.isFinite()
     val scrollable = if (fillViewportHeight) {
-      viewportOverflow && boundedViewport
+      boundedViewport
     } else {
       lineCollapsedHeight != Dp.Unspecified
     }
@@ -134,7 +134,7 @@ fun ScrollableOverflowText(
             .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
             .then(if (scrollable && fillViewportHeight) Modifier.fillMaxHeight() else Modifier),
         )
-        if (scrollable) {
+        if (scrollable && (!fillViewportHeight || hasContentAbove || hasContentBelow)) {
           Column(
             verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
