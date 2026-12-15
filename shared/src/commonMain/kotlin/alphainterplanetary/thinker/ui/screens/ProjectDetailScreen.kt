@@ -67,7 +67,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
@@ -216,9 +215,6 @@ fun ProjectDetailScreen(
         IconButton(onClick = { showExportDialog = true }) {
           Icon(Icons.Default.IosShare, contentDescription = "Export project")
         }
-        IconButton(onClick = { showExportLibrary = true }) {
-          Icon(Icons.Default.FolderOpen, contentDescription = "View exports")
-        }
       }
       IconButton(onClick = { showEditDialog = true }) {
         Icon(Icons.Default.Edit, contentDescription = "Edit Project")
@@ -352,9 +348,13 @@ fun ProjectDetailScreen(
       ExportConfigDialog(
         project = project,
         onDismiss = { showExportDialog = false },
-        onViewExports = {
-          showExportDialog = false
-          showExportLibrary = true
+        onViewExports = if (exports.isNotEmpty()) {
+          {
+            showExportDialog = false
+            showExportLibrary = true
+          }
+        } else {
+          null
         },
         onConfirm = { config ->
           showExportDialog = false

@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +33,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
  * Configures a new export before generation. [initialConfig], when provided, prefills
  * the form (e.g. "export again" from an existing artifact); otherwise defaults are
  * derived from [project]. Confirm always requests a new export artifact.
+ *
+ * [onViewExports], when non-null, shows a "Previous exports" link near the title;
+ * pass it only when the project has prepared exports to view.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,7 +61,20 @@ fun ExportConfigDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Prepare export") },
+    title = {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text("Prepare export")
+        if (onViewExports != null) {
+          TextButton(onClick = onViewExports) {
+            Text("Previous exports")
+          }
+        }
+      }
+    },
     text = {
       Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -135,12 +149,6 @@ fun ExportConfigDialog(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-        }
-        if (onViewExports != null) {
-          Spacer(modifier = Modifier.height(Dimens.TightGap))
-          TextButton(onClick = onViewExports) {
-            Text("View prepared exports")
-          }
         }
       }
     },

@@ -90,6 +90,12 @@ fun ProjectListScreen(
   var projectForExportLibrary by remember { mutableStateOf<Project?>(null) }
   var projectIdsToDeletePermanently by remember { mutableStateOf<List<String>>(emptyList()) }
   val scope = rememberCoroutineScope()
+  val exportConfigProjectId = projectToExport?.id
+  val exportConfigExports by if (exportConfigProjectId != null) {
+    appComponent.exportRepository.observeExports(exportConfigProjectId).collectAsState(emptyList())
+  } else {
+    remember { mutableStateOf(emptyList()) }
+  }
   val exportLibraryProjectId = projectForExportLibrary?.id
   val exportLibraryExports by if (exportLibraryProjectId != null) {
     appComponent.exportRepository.observeExports(exportLibraryProjectId).collectAsState(emptyList())
@@ -307,9 +313,13 @@ fun ProjectListScreen(
     ExportConfigDialog(
       project = project,
       onDismiss = { projectToExport = null },
-      onViewExports = {
-        projectToExport = null
-        projectForExportLibrary = project
+      onViewExports = if (exportConfigExports.isNotEmpty()) {
+        {
+          projectToExport = null
+          projectForExportLibrary = project
+        }
+      } else {
+        null
       },
       onConfirm = { config ->
         projectToExport = null
