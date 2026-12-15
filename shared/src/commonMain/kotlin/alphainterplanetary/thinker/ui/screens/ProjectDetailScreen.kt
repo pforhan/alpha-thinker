@@ -48,10 +48,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,6 +84,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -492,57 +495,99 @@ private fun ProjectDetailContent(
   val phaseForQuestion = remember(project) { project.phaseLookup() }
   val unansweredCount = remember(project) { project.unansweredCount }
 
-  Column(modifier = modifier) {
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = Dimens.SectionGap)
-        .clickable(enabled = phaseSummaries.isNotEmpty()) { showPhaseOverview = true },
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(
-          start = Dimens.ScreenPadding,
-          end = Dimens.ScreenPadding,
-        ),
-      ) {
-        PhaseSummaryRow(
-          phase = project.currentPhase,
-          resolved = project.currentPhaseResolvedCount,
-          total = project.currentPhaseQuestionCount,
+  BoxWithConstraints(modifier = modifier) {
+    val landscape = maxWidth > maxHeight
+    if (landscape) {
+      Row(modifier = Modifier.fillMaxSize()) {
+        ProjectInfoPane(
+          project = project,
+          phaseSummaries = phaseSummaries,
+          showPhaseOverview = showPhaseOverview,
+          onShowPhaseOverviewChange = { showPhaseOverview = it },
+          onEditNotes = onEditNotes,
+          modifier = Modifier
+            .weight(0.38f)
+            .fillMaxHeight()
+            .verticalScroll(rememberScrollState()),
         )
-        if (phaseSummaries.isNotEmpty()) {
-          Spacer(modifier = Modifier.width(Dimens.TightGap))
-          Icon(
-            Icons.Default.ArrowDropDown,
-            contentDescription = null,
-            modifier = Modifier.size(Dimens.IconSizeSmall),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
+        VerticalDivider()
+        QuestionPane(
+          project = project,
+          phaseStatsCurrent = phaseStatsCurrent,
+          selectedView = selectedView,
+          canGenerateMore = canGenerateMore,
+          activeTaskLabel = activeTaskLabel,
+          nextPhases = nextPhases,
+          unansweredCount = unansweredCount,
+          phaseForQuestion = phaseForQuestion,
+          onViewSelected = onViewSelected,
+          onShuffle = onShuffle,
+          onAskLater = onAskLater,
+          onIgnore = onIgnore,
+          onUnignore = onUnignore,
+          onAnswerClick = onAnswerClick,
+          onDeleteAnswer = onDeleteAnswer,
+          onGenerateMore = onGenerateMore,
+          onBeginWrapUp = onBeginWrapUp,
+          modifier = Modifier
+            .weight(0.62f)
+            .fillMaxHeight(),
+        )
       }
-      if (phaseSummaries.isNotEmpty()) {
-        DropdownMenu(
-          expanded = showPhaseOverview,
-          onDismissRequest = { showPhaseOverview = false },
-        ) {
-          phaseSummaries.forEach { summary ->
-            DropdownMenuItem(
-              text = {
-                PhaseSummaryRow(
-                  phase = summary.phase,
-                  resolved = summary.resolved,
-                  total = summary.total,
-                  modifier = Modifier.fillMaxWidth(),
-                  endAligned = true,
-                )
-              },
-              onClick = { showPhaseOverview = false },
-            )
-          }
-        }
+    } else {
+      Column(modifier = Modifier.fillMaxSize()) {
+        ProjectInfoPane(
+          project = project,
+          phaseSummaries = phaseSummaries,
+          showPhaseOverview = showPhaseOverview,
+          onShowPhaseOverviewChange = { showPhaseOverview = it },
+          onEditNotes = onEditNotes,
+          modifier = Modifier.fillMaxWidth(),
+        )
+        HorizontalDivider()
+        QuestionPane(
+          project = project,
+          phaseStatsCurrent = phaseStatsCurrent,
+          selectedView = selectedView,
+          canGenerateMore = canGenerateMore,
+          activeTaskLabel = activeTaskLabel,
+          nextPhases = nextPhases,
+          unansweredCount = unansweredCount,
+          phaseForQuestion = phaseForQuestion,
+          onViewSelected = onViewSelected,
+          onShuffle = onShuffle,
+          onAskLater = onAskLater,
+          onIgnore = onIgnore,
+          onUnignore = onUnignore,
+          onAnswerClick = onAnswerClick,
+          onDeleteAnswer = onDeleteAnswer,
+          onGenerateMore = onGenerateMore,
+          onBeginWrapUp = onBeginWrapUp,
+          modifier = Modifier.fillMaxSize(),
+        )
       }
     }
+  }
+}
+
+@Composable
+private fun ProjectInfoPane(
+  project: Project,
+  phaseSummaries: List<PhaseQuestions>,
+  showPhaseOverview: Boolean,
+  onShowPhaseOverviewChange: (Boolean) -> Unit,
+  onEditNotes: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier) {
+    ProjectPhaseOverviewHeader(
+      currentPhase = project.currentPhase,
+      resolved = project.currentPhaseResolvedCount,
+      total = project.currentPhaseQuestionCount,
+      phaseSummaries = phaseSummaries,
+      showPhaseOverview = showPhaseOverview,
+      onShowPhaseOverviewChange = onShowPhaseOverviewChange,
+    )
 
     ProjectSynopsis(synopsis = project.synopsis)
 
@@ -560,9 +605,92 @@ private fun ProjectDetailContent(
         }
       )
     }
+  }
+}
 
-    HorizontalDivider()
+@Composable
+private fun ProjectPhaseOverviewHeader(
+  currentPhase: Phase,
+  resolved: Int,
+  total: Int,
+  phaseSummaries: List<PhaseQuestions>,
+  showPhaseOverview: Boolean,
+  onShowPhaseOverviewChange: (Boolean) -> Unit,
+) {
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(vertical = Dimens.SectionGap)
+      .clickable(enabled = phaseSummaries.isNotEmpty()) { onShowPhaseOverviewChange(true) },
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.padding(
+        start = Dimens.ScreenPadding,
+        end = Dimens.ScreenPadding,
+      ),
+    ) {
+      PhaseSummaryRow(
+        phase = currentPhase,
+        resolved = resolved,
+        total = total,
+      )
+      if (phaseSummaries.isNotEmpty()) {
+        Spacer(modifier = Modifier.width(Dimens.TightGap))
+        Icon(
+          Icons.Default.ArrowDropDown,
+          contentDescription = null,
+          modifier = Modifier.size(Dimens.IconSizeSmall),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+    if (phaseSummaries.isNotEmpty()) {
+      DropdownMenu(
+        expanded = showPhaseOverview,
+        onDismissRequest = { onShowPhaseOverviewChange(false) },
+      ) {
+        phaseSummaries.forEach { summary ->
+          DropdownMenuItem(
+            text = {
+              PhaseSummaryRow(
+                phase = summary.phase,
+                resolved = summary.resolved,
+                total = summary.total,
+                modifier = Modifier.fillMaxWidth(),
+                endAligned = true,
+              )
+            },
+            onClick = { onShowPhaseOverviewChange(false) },
+          )
+        }
+      }
+    }
+  }
+}
 
+@Composable
+private fun QuestionPane(
+  project: Project,
+  phaseStatsCurrent: PhaseQuestions?,
+  selectedView: QuestionViewMode,
+  canGenerateMore: Boolean,
+  activeTaskLabel: String?,
+  nextPhases: List<Phase>,
+  unansweredCount: Int,
+  phaseForQuestion: (Question) -> Phase,
+  onViewSelected: (QuestionViewMode) -> Unit,
+  onShuffle: () -> Unit,
+  onAskLater: (String) -> Unit,
+  onIgnore: (String) -> Unit,
+  onUnignore: (String) -> Unit,
+  onAnswerClick: (Question) -> Unit,
+  onDeleteAnswer: (Question) -> Unit,
+  onGenerateMore: () -> Unit,
+  onBeginWrapUp: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier) {
     QuestionViewModeBar(
       selectedView = selectedView,
       onViewSelected = onViewSelected,
