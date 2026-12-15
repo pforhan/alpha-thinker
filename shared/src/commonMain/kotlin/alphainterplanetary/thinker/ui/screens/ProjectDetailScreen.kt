@@ -97,6 +97,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
@@ -597,6 +598,22 @@ private fun ProjectInfoPane(
       onExport = onExport,
     )
 
+    val notes = project.notes
+    Text(
+      text = if (notes.isNullOrBlank()) {
+        "+ Add notes"
+      } else {
+        val wordCount = notesWordCount(notes)
+        "Edit notes · $wordCount ${if (wordCount == 1) "word" else "words"}"
+      },
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.primary,
+      textDecoration = TextDecoration.Underline,
+      modifier = Modifier
+        .padding(horizontal = Dimens.ScreenPadding, vertical = Dimens.TightGap)
+        .clickable(onClick = onEditNotes),
+    )
+
     ProjectSynopsis(
       synopsis = project.synopsis,
       expanded = landscape,
@@ -608,21 +625,6 @@ private fun ProjectInfoPane(
         Modifier.fillMaxWidth()
       },
     )
-
-    TextButton(
-      onClick = onEditNotes,
-      modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
-    ) {
-      val notes = project.notes
-      Text(
-        if (notes.isNullOrBlank()) {
-          "+ Add notes"
-        } else {
-          val wordCount = notesWordCount(notes)
-          "Edit notes · $wordCount ${if (wordCount == 1) "word" else "words"}"
-        }
-      )
-    }
   }
 }
 
@@ -1069,13 +1071,17 @@ private fun ProjectDetailError(
 @Composable
 private fun ProjectSynopsis(
   synopsis: String,
-  expanded: Boolean = false,
   modifier: Modifier = Modifier,
+  expanded: Boolean = false,
 ) {
   Column(
     modifier = modifier
       .fillMaxWidth()
-      .padding(Dimens.ScreenPadding),
+      .padding(
+        start = Dimens.ScreenPadding,
+        end = Dimens.ScreenPadding,
+        bottom = Dimens.ScreenPadding,
+      ),
   ) {
     Text("Synopsis:", style = MaterialTheme.typography.titleSmall)
     ScrollableOverflowText(

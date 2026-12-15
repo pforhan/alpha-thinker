@@ -101,7 +101,7 @@ fun ScrollableOverflowText(
         ),
     ) {
       Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (fillViewportHeight) Alignment.Top else Alignment.CenterVertically,
         modifier = if (scrollable && fillViewportHeight) {
           Modifier.fillMaxSize()
         } else if (fillWidth) {
