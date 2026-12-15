@@ -6,6 +6,7 @@ import alphainterplanetary.thinker.export.ImportIssueSeverity
 import alphainterplanetary.thinker.export.ImportPlan
 import alphainterplanetary.thinker.export.ImportProjectAction
 import alphainterplanetary.thinker.export.ImportProjectCandidate
+import alphainterplanetary.thinker.repository.AutoBackupFile
 import alphainterplanetary.thinker.ui.platform.rememberInterchangeFilePicker
 import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,25 +49,39 @@ internal fun ImportProjectsSheetContent(chrome: AppChromeState) {
   var phase by remember { mutableStateOf<ImportPhase>(ImportPhase.Pick) }
   var message by remember { mutableStateOf<String?>(null) }
   var error by remember { mutableStateOf<String?>(null) }
+  var autoBackups by remember { mutableStateOf<List<AutoBackupFile>>(emptyList()) }
+  var loadingBackups by remember { mutableStateOf(true) }
+
+  LaunchedEffect(phase is ImportPhase.Pick) {
+    if (phase is ImportPhase.Pick) {
+      loadingBackups = true
+      autoBackups = runCatching { chrome.exports.listAutoBackups() }.getOrDefault(emptyList())
+      loadingBackups = false
+    }
+  }
+
+  fun analyzeBytes(files: List<Pair<String, ByteArray>>) {
+    error = null
+    message = null
+    phase = ImportPhase.Analyzing
+    scope.launch {
+      val analyses = files.map { (name, bytes) ->
+        val plan = chrome.projects.analyzeInterchangeImport(bytes)
+        FileAnalysis(fileName = name, plan = plan)
+      }
+      val candidates = analyses.flatMap { analysis ->
+        analysis.plan.projects.map { candidate ->
+          EditableCandidate(sourceFile = analysis.fileName, candidate = candidate)
+        }
+      }
+      phase = ImportPhase.Preview(analyses = analyses, candidates = candidates)
+    }
+  }
 
   val pickFiles = rememberInterchangeFilePicker(
     onPicked = { files ->
       if (files.isEmpty()) return@rememberInterchangeFilePicker
-      error = null
-      message = null
-      phase = ImportPhase.Analyzing
-      scope.launch {
-        val analyses = files.map { file ->
-          val plan = chrome.projects.analyzeInterchangeImport(file.bytes)
-          FileAnalysis(fileName = file.name, plan = plan)
-        }
-        val candidates = analyses.flatMap { analysis ->
-          analysis.plan.projects.map { candidate ->
-            EditableCandidate(sourceFile = analysis.fileName, candidate = candidate)
-          }
-        }
-        phase = ImportPhase.Preview(analyses = analyses, candidates = candidates)
-      }
+      analyzeBytes(files.map { it.name to it.bytes })
     },
     onMessage = { msg ->
       error = msg
@@ -108,6 +124,51 @@ internal fun ImportProjectsSheetContent(chrome: AppChromeState) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+        }
+
+        HorizontalDivider()
+        Text("Automatic backups", style = MaterialTheme.typography.titleMedium)
+        Text(
+          text = "Auto-backups are saved locally as portable .thinker files. Recover one by importing it.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when {
+          loadingBackups -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              CircularProgressIndicator(modifier = Modifier.padding(end = Dimens.ContentGap))
+              Text("Looking for backups…")
+            }
+          }
+
+          autoBackups.isEmpty() -> {
+            Text(
+              text = "No automatic backups found yet.",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+
+          else -> {
+            autoBackups.forEach { backup ->
+              AutoBackupRow(
+                backup = backup,
+                onRestore = {
+                  error = null
+                  phase = ImportPhase.Analyzing
+                  scope.launch {
+                    val bytes = chrome.exports.readManagedBytes(backup.ref).getOrNull()
+                    if (bytes == null) {
+                      error = "Could not read backup: ${backup.filename}"
+                      phase = ImportPhase.Pick
+                      return@launch
+                    }
+                    analyzeBytes(listOf(backup.filename to bytes))
+                  }
+                },
+              )
+            }
+          }
         }
       }
 
@@ -219,6 +280,45 @@ private data class ImportedProjectRef(
   val id: String,
   val title: String,
 )
+
+@Composable
+private fun AutoBackupRow(
+  backup: AutoBackupFile,
+  onRestore: () -> Unit,
+) {
+  Card(
+    modifier = Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(Dimens.CardPadding),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = formatAutoBackupTime(backup.createdAtEpochMs),
+          style = MaterialTheme.typography.bodyMedium,
+          fontWeight = FontWeight.Medium,
+        )
+        Text(
+          text = backup.filename,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      OutlinedButton(onClick = onRestore) {
+        Text("Restore")
+      }
+    }
+  }
+}
+
+private fun formatAutoBackupTime(epochMs: Long): String =
+  runCatching { kotlin.time.Instant.fromEpochMilliseconds(epochMs).toString() }
+    .getOrDefault("Backup")
 
 @Composable
 private fun PreviewContent(

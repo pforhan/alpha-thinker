@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,6 +66,13 @@ internal fun NavApp(appComponent: AppComponent) {
     route = route,
     onOpenProject = chrome::openProjectFromList,
   )
+
+  // A best-effort safety backup. Distinct .thinker files named with timestamps
+  // let recovery discover them by name/metadata (no DB rows), so a destructive
+  // schema rebuild doesn't erase the only copy.
+  LaunchedEffect(Unit) {
+    runCatching { appComponent.exportRepository.maybeCreateAutomaticBackup() }
+  }
 
   // Hardware/gesture back pops the same stack the app bar's arrow does, so a
   // back gesture closes a sheet when one is up and otherwise returns to the

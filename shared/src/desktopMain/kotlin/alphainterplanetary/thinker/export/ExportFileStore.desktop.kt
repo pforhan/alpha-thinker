@@ -23,6 +23,22 @@ private class DesktopExportFileStore(
     return if (file.isAbsolute) ref else File(dir, ref).absolutePath
   }
 
+  override suspend fun listFiles(): List<ManagedExportFile> = withContext(Dispatchers.IO) {
+    runCatching {
+      dir.listFiles()
+        ?.filter { it.isFile }
+        ?.map { file ->
+          ManagedExportFile(
+            ref = file.name,
+            name = file.name,
+            lastModifiedEpochMs = file.lastModified().takeIf { it > 0L },
+            sizeBytes = file.length(),
+          )
+        }
+        .orEmpty()
+    }.getOrDefault(emptyList())
+  }
+
   override suspend fun writeBytes(ref: String, bytes: ByteArray): Result<Unit> =
     withContext(Dispatchers.IO) {
       runCatching {

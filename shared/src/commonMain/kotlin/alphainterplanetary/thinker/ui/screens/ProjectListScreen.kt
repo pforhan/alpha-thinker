@@ -73,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -129,6 +130,10 @@ fun ProjectListScreen(
   val filter by viewModel.filter.collectAsState()
   val deletedProjectCount by viewModel.deletedProjectCount.collectAsState()
   var selectedTrashIds by remember { mutableStateOf(setOf<String>()) }
+  var autoBackupCount by remember { mutableStateOf(0) }
+  LaunchedEffect(Unit) {
+    autoBackupCount = runCatching { appComponent.exportRepository.listAutoBackups().size }.getOrDefault(0)
+  }
   val activeTasksByProject = remember(tasks) {
     tasks.filter { it.isActive }.groupBy { it.projectId }
   }
@@ -256,6 +261,11 @@ fun ProjectListScreen(
                   viewModel.restoreSoftDeletedProject(project.id)
                 }
               }.let {}
+            },
+            onRecoverBackup = if (autoBackupCount > 0) {
+              { chrome.openSheet(ChromeSheet.ImportProjects) }
+            } else {
+              null
             },
           )
         }
@@ -478,6 +488,7 @@ private fun ProjectListSuccess(
   onCreateClick: () -> Unit,
   onExportProject: (Project) -> Unit,
   onDeleteProject: (Project) -> Unit,
+  onRecoverBackup: (() -> Unit)? = null,
 ) {
   Column(modifier = Modifier.fillMaxSize()) {
     if (filter == ProjectFilter.Deleted) {
@@ -492,10 +503,15 @@ private fun ProjectListSuccess(
     }
 
     if (projects.isEmpty()) {
+      val canRecover = filter != ProjectFilter.Deleted && onRecoverBackup != null
       EmptyState(
         message = if (filter == ProjectFilter.Deleted) "Trash is empty." else "No projects yet.",
         actionLabel = if (filter == ProjectFilter.Deleted) null else "Create your first project",
+        actionSupporting = if (filter == ProjectFilter.Deleted) null else "Start a new planning project.",
         onAction = if (filter == ProjectFilter.Deleted) ({}) else onCreateClick,
+        secondaryActionLabel = if (canRecover) "Recover backup" else null,
+        secondaryActionSupporting = if (canRecover) "A local automatic backup was found." else null,
+        onSecondaryAction = if (canRecover) onRecoverBackup else null,
       )
     } else {
       LazyColumn(

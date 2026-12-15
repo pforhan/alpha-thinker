@@ -7,6 +7,7 @@ import alphainterplanetary.thinker.database.Storage
 import alphainterplanetary.thinker.di.AppScope
 import alphainterplanetary.thinker.engine.core.PlanningEngineSelector
 import alphainterplanetary.thinker.export.ExportFileStore
+import alphainterplanetary.thinker.export.ManagedExportFile
 import alphainterplanetary.thinker.export.ExportOpenCapability
 import alphainterplanetary.thinker.export.ExportSnapshot
 import alphainterplanetary.thinker.export.PlatformExportActions
@@ -36,6 +37,14 @@ data class GlobalInterchangeExport(
   val projectCount: Int,
 )
 
+/** A discovered automatic interchange backup file. */
+data class AutoBackupFile(
+  val ref: String,
+  val filename: String,
+  val createdAtEpochMs: Long,
+  val sizeBytes: Long? = null,
+)
+
 @AppScope
 class ExportRepository @Inject constructor(
   private val storage: Storage,
@@ -50,6 +59,8 @@ class ExportRepository @Inject constructor(
   val supportsOpen: Boolean get() = platformExportActions.supportsOpen
   val supportsShare: Boolean get() = platformExportActions.supportsShare
   val saveActionLabel: String get() = platformExportActions.saveActionLabel
+
+  private var autoBackupAttemptedThisSession: Boolean = false
 
   fun observeExports(projectId: String): Flow<List<ExportArtifact>> =
     storage.observeExportArtifacts(projectId)
@@ -354,6 +365,60 @@ class ExportRepository @Inject constructor(
     )
   }
 
+  suspend fun listAutoBackups(): List<AutoBackupFile> {
+    return exportFileStore.listFiles()
+      .mapNotNull { file -> parseAutoBackupFile(file) }
+      .sortedByDescending { it.createdAtEpochMs }
+  }
+
+  /**
+   * Creates an automatic global interchange backup when needed.
+   *
+   * Backup recency is derived from backup file naming/metadata (no DB rows).
+   * Returns the created backup, or null when skipped (no projects, already backed
+   * up recently this session/day, or another run won the session guard).
+   */
+  suspend fun maybeCreateAutomaticBackup(): Result<AutoBackupFile?> = runCatching {
+    if (autoBackupAttemptedThisSession) return@runCatching null
+
+    val projects = storage.getAllProjects()
+    if (projects.isEmpty()) return@runCatching null
+
+    val latest = listAutoBackups().firstOrNull()
+    val nowMs = now().toEpochMilliseconds()
+    if (latest != null && nowMs - latest.createdAtEpochMs < AUTO_BACKUP_MIN_INTERVAL_MS) {
+      autoBackupAttemptedThisSession = true
+      return@runCatching null
+    }
+
+    autoBackupAttemptedThisSession = true
+
+    val ref = autoBackupRefFor(nowMs)
+    val snapshots = projects.map { ExportSnapshot.from(it) }
+    val envelope = ProjectInterchange.envelopeOf(snapshots)
+    val bytes = gzipCompress(ProjectInterchange.encode(envelope).encodeToByteArray())
+    exportFileStore.writeBytes(ref, bytes).getOrElse { throw it }
+
+    pruneAutoBackups(keep = AUTO_BACKUP_KEEP_COUNT)
+
+    val file = exportFileStore.listFiles().firstOrNull { it.ref == ref }
+    parseAutoBackupFile(
+      file ?: alphainterplanetary.thinker.export.ManagedExportFile(
+        ref = ref,
+        name = ref,
+        lastModifiedEpochMs = nowMs,
+        sizeBytes = bytes.size.toLong(),
+      )
+    )
+  }
+
+  suspend fun pruneAutoBackups(keep: Int = AUTO_BACKUP_KEEP_COUNT) {
+    val backups = listAutoBackups()
+    backups.drop(keep).forEach { old ->
+      runCatching { exportFileStore.delete(old.ref) }
+    }
+  }
+
   /** Reads bytes for a non-artifact managed export ref (e.g. global interchange). */
   suspend fun readManagedBytes(ref: String): Result<ByteArray> {
     val bytes = exportFileStore.readBytes(ref)
@@ -411,6 +476,30 @@ private fun exportFilename(config: ExportConfig): String =
   "${config.outputName}.${config.format.extension}"
 
 private const val GLOBAL_INTERCHANGE_FILE_ID = "global-interchange"
+private const val AUTO_BACKUP_PREFIX = "autobackup-"
+private const val AUTO_BACKUP_EXTENSION = "thinker"
+private const val AUTO_BACKUP_KEEP_COUNT = 10
+private const val AUTO_BACKUP_MIN_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
+
+private fun autoBackupRefFor(epochMs: Long): String =
+  "$AUTO_BACKUP_PREFIX$epochMs.$AUTO_BACKUP_EXTENSION"
+
+internal fun parseAutoBackupFile(file: ManagedExportFile): AutoBackupFile? {
+  val name = file.name
+  if (!name.startsWith(AUTO_BACKUP_PREFIX) || !name.endsWith(".$AUTO_BACKUP_EXTENSION")) return null
+  val ts = name
+    .removePrefix(AUTO_BACKUP_PREFIX)
+    .removeSuffix(".$AUTO_BACKUP_EXTENSION")
+    .toLongOrNull()
+    ?: return null
+  val createdAt = ts.takeIf { it > 0L } ?: (file.lastModifiedEpochMs ?: return null)
+  return AutoBackupFile(
+    ref = file.ref,
+    filename = name,
+    createdAtEpochMs = createdAt,
+    sizeBytes = file.sizeBytes,
+  )
+}
 
 private fun sanitizeExportName(name: String): String {
   val cleaned = name

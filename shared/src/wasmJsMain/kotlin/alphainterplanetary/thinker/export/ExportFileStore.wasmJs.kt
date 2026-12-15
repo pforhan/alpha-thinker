@@ -25,6 +25,20 @@ private class WasmExportFileStore : ExportFileStore {
   override fun resolve(ref: String): String =
     if (ref.startsWith(prefix)) ref else "$prefix$ref"
 
+  override suspend fun listFiles(): List<ManagedExportFile> = runCatching {
+    val storage = window.localStorage
+    val out = mutableListOf<ManagedExportFile>()
+    for (i in 0 until storage.length) {
+      val key = storage.key(i) ?: continue
+      if (!key.startsWith(prefix)) continue
+      val ref = key.removePrefix(prefix)
+      val value = storage.getItem(key)
+      val size = value?.encodeToByteArray()?.size?.toLong()
+      out += ManagedExportFile(ref = ref, name = ref, lastModifiedEpochMs = null, sizeBytes = size)
+    }
+    out
+  }.getOrDefault(emptyList())
+
   override suspend fun writeBytes(ref: String, bytes: ByteArray): Result<Unit> = runCatching {
     window.localStorage.setItem(resolve(ref), b64Prefix + Base64.encode(bytes))
   }

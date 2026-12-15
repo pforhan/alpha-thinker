@@ -2,6 +2,14 @@ package alphainterplanetary.thinker.export
 
 import alphainterplanetary.thinker.di.PlatformContext
 
+/** Metadata for a managed export file, used for backup discovery/retention. */
+data class ManagedExportFile(
+  val ref: String,
+  val name: String,
+  val lastModifiedEpochMs: Long? = null,
+  val sizeBytes: Long? = null,
+)
+
 /**
  * App-private managed storage for generated export files.
  *
@@ -19,6 +27,9 @@ interface ExportFileStore {
 
   /** Resolves a stored [ref] to an absolute path/location. */
   fun resolve(ref: String): String
+
+  /** Lists managed files currently present in export storage. */
+  suspend fun listFiles(): List<ManagedExportFile>
 
   /** Writes raw [bytes] for [ref], creating parent directories as needed. */
   suspend fun writeBytes(ref: String, bytes: ByteArray): Result<Unit>
