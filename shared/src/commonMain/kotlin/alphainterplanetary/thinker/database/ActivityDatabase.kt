@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.database
 
+import alphainterplanetary.thinker.database.migration.ActivityMigrations
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -11,11 +12,17 @@ import kotlinx.coroutines.Dispatchers
  * from [AppDatabase] (which holds projects, questions, answers, rounds, and
  * settings). Deliberately isolated so that clearing the log never affects core
  * project data.
+ *
+ * Schema version / migration policy: same as [AppDatabase] — bump [version] for
+ * schema changes, prefer AutoMigration (schemas exported to `shared/schemas/`),
+ * and register migrations in `database/migration/` via [getActivityDatabase].
+ * Activity-log data is less critical than project data, but avoid destructive
+ * wipes when a migration is straightforward.
  */
 @Database(
   entities = [LogEntryEntity::class],
   version = 5,
-  exportSchema = false,
+  exportSchema = true,
 )
 @ConstructedBy(ActivityDatabaseConstructor::class)
 abstract class ActivityDatabase : RoomDatabase() {
@@ -28,6 +35,7 @@ expect object ActivityDatabaseConstructor : RoomDatabaseConstructor<ActivityData
 }
 
 fun getActivityDatabase(builder: RoomDatabase.Builder<ActivityDatabase>): ActivityDatabase = builder
+  .addMigrations(*ActivityMigrations)
   .fallbackToDestructiveMigration()
   .setQueryCoroutineContext(Dispatchers.Default)
   .build()

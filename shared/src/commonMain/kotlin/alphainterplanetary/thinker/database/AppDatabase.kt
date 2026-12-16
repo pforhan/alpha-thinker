@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.database
 
+import alphainterplanetary.thinker.database.migration.AppMigrations
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -10,6 +11,21 @@ import kotlinx.coroutines.Dispatchers
  * The app's primary Room database containing projects, questions, answers,
  * rounds, and settings. This is distinct from [ActivityDatabase], which stores
  * the activity log in another file.
+ *
+ * Schema version / migration policy:
+ * - Bump [version] for every schema change.
+ * - Prefer Room `AutoMigration` for additive/simple changes. Schema JSONs are
+ *   exported to `shared/schemas/` (`exportSchema = true`); check in the updated
+ *   schema for every version bump.
+ * - Place migration specs/objects in a `database/migration/` subpackage and
+ *   register them via `getRoomDatabase()` (e.g. `AppMigrations`).
+ * - `androidx.room3.migration.Migration` is commonMain-safe, but raw SQL is
+ *   awkward because `SQLiteConnection.prepare()` is not in the common expect
+ *   API (non-web is non-suspend, web/wasm is suspend). If a hand-written SQL
+ *   migration is needed, add a tiny expect/actual `execSql(...)` helper and keep
+ *   the migration body in commonMain.
+ * - Keep `fallbackToDestructiveMigration()` only as an explicit last-resort/dev
+ *   safeguard; normal schema bumps should migrate, not wipe user data.
  */
 @Database(
   entities = [
@@ -24,7 +40,7 @@ import kotlinx.coroutines.Dispatchers
     PhaseSummaryCacheEntity::class,
   ],
   version = 22,
-  exportSchema = false
+  exportSchema = true
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -45,17 +61,17 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 }
 
 /**
- * The app's Room database. Schema changes bump [version] and rely on
- * [fallbackToDestructiveMigration] rather than a hand-written `Migration`: a
- * migration body receives a per-target `SQLiteConnection` (JVM exposes a plain
- * `prepare`, web a suspending one), which this shared `commonMain` builder
- * cannot express, so an upgrade rebuilds the local database.
+ * Builds the app [RoomDatabase]. When migrations are added, register them here
+ * (`.addMigrations(*AppMigrations)`) before `.fallbackToDestructiveMigration()`
+ * so supported upgrades migrate; fallback remains a last resort for unknown old
+ * versions.
  *
  * Destructive upgrades clear persisted data, including export metadata; managed
  * export files may be orphaned and should be treated as best-effort cleanup.
  */
 fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase {
   return builder
+    .addMigrations(*AppMigrations)
     .fallbackToDestructiveMigration()
     .setQueryCoroutineContext(Dispatchers.Default)
     .build()

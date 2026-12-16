@@ -147,6 +147,10 @@ dependencies {
   add("kspIosSimulatorArm64", libs.room.compiler)
 }
 
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // The wasm tests are browser-only: skiko's wasm glue cannot load under Node.
 // In skiko.mjs (skiko-js-wasm-runtime 0.9.37.4) the whole Node loader is
 // compiled out — `var read_, readAsync, readBinary; if (false) { const
