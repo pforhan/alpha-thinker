@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.engine
 
 import alphainterplanetary.thinker.engine.core.PhaseSummaryIntent
+import alphainterplanetary.thinker.engine.core.PlanningEngine
 import alphainterplanetary.thinker.engine.runtime.OfflinePlanningEngine
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.phases.BuiltInPhase
@@ -37,6 +38,33 @@ class OfflinePlanningEngineTest {
   fun `recommendTitle returns empty for empty string`() {
     assertEquals("", title(""))
     assertEquals("", title("   "))
+  }
+
+  @Test
+  fun `recommendTitle fails when synopsis is too short`() = runTest {
+    val result = runCatching { generator.recommendTitle("test proj", activityId = "test-activity") }
+
+    val failure = result.exceptionOrNull()
+    assertTrue(failure is PlanningEngine.AnalysisFailure)
+    assertTrue(failure.message.orEmpty().contains("more detail"))
+  }
+
+  @Test
+  fun `generateQuestions fails when synopsis is too short`() = runTest {
+    val result = runCatching {
+      generator.generateQuestions(
+        title = "title",
+        synopsis = "test proj",
+        previousQuestions = emptyList(),
+        roundId = "ctx",
+        phase = BuiltInPhase.ScopeGoals,
+        activityId = "test-activity",
+      )
+    }
+
+    val failure = result.exceptionOrNull()
+    assertTrue(failure is PlanningEngine.AnalysisFailure)
+    assertTrue(failure.message.orEmpty().contains("more detail"))
   }
 
   @Test
@@ -114,7 +142,7 @@ class OfflinePlanningEngineTest {
 
     val batch = generator.generateQuestions(
       title = "title",
-      synopsis = "synopsis",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "ctx",
       phase = BuiltInPhase.ScopeGoals,
@@ -157,7 +185,7 @@ class OfflinePlanningEngineTest {
 
     val batch = generator.generateQuestions(
       title = "title",
-      synopsis = "synopsis",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "ctx",
       phase = BuiltInPhase.ScopeGoals,
@@ -215,7 +243,7 @@ class OfflinePlanningEngineTest {
 
     val batch = generator.generateQuestions(
       title = "title",
-      synopsis = "synopsis",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = opening.questions,
       roundId = "ctx",
       phase = BuiltInPhase.ScopeGoals,
@@ -233,7 +261,7 @@ class OfflinePlanningEngineTest {
 
     val batch = generator.generateQuestions(
       title = "title",
-      synopsis = "synopsis",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = opening.questions,
       roundId = "ctx",
       phase = BuiltInPhase.ScopeGoals,
@@ -319,7 +347,7 @@ class OfflinePlanningEngineTest {
     engine: OfflinePlanningEngine = generator,
   ) = engine.generateQuestions(
     title = "title",
-    synopsis = "synopsis",
+    synopsis = "A project synopsis with enough detail to plan from",
     previousQuestions = previousQuestions,
     roundId = "ctx",
     phase = phase,

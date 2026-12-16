@@ -34,8 +34,10 @@ class OfflinePlanningEngine @Inject constructor(
    */
   override val contextWindowTokens: Int? = null
 
-  override suspend fun recommendTitle(synopsis: String, activityId: String): String =
-    generateTitleFromSynopsis(synopsis)
+  override suspend fun recommendTitle(synopsis: String, activityId: String): String {
+    requireSufficientInformation(synopsis, "a title")
+    return generateTitleFromSynopsis(synopsis)
+  }
 
   @VisibleForTesting
   fun generateTitleFromSynopsis(synopsis: String): String = synopsis.trim()
@@ -53,6 +55,7 @@ class OfflinePlanningEngine @Inject constructor(
     activityId: String,
     priorSummaries: List<SummarizedPhase>,
   ): QuestionBatch {
+    requireSufficientInformation(synopsis)
     // Summaries stand in for answers this engine never reads; see
     // [contextUse]. The repository knows not to send any, and none would mean
     // anything if it did.

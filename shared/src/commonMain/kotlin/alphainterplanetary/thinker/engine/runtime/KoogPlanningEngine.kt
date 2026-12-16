@@ -68,6 +68,7 @@ class KoogPlanningEngine(
   }
 
   override suspend fun recommendTitle(synopsis: String, activityId: String): String {
+    requireSufficientInformation(synopsis, "a title")
     val built = prompt(PromptRecommendTitle) {
       system(TitleSystemPrompt)
       user(titleUserPrompt(synopsis))
@@ -144,6 +145,7 @@ class KoogPlanningEngine(
     activityId: String,
     priorSummaries: List<SummarizedPhase>,
   ): QuestionBatch {
+    requireSufficientInformation(synopsis)
     // An empty list is only ever a brand-new project's opening round, so it is
     // the one thing that still distinguishes the two prompt shapes — kept in
     // the prompt id alone, where it separates their traces for free.
@@ -313,6 +315,7 @@ class KoogPlanningEngine(
       "The user provides the current planning phase and the interview history " +
       "(format: question | status/answer). " +
       "Ask 3-5 new, focused questions for this phase. " +
+      "If the project description is vague, ask clarifying questions instead of guessing. " +
       // "Do not repeat questions from the history. " +
       "Reply with ONLY a valid JSON array of strings, e.g. [\"Question 1?\", \"Question 2?\"]"
 

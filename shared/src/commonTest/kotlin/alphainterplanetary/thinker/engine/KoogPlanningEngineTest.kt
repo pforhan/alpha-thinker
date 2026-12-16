@@ -61,11 +61,46 @@ class KoogPlanningEngineTest {
     val engine = engine(FakeLlmClient(provider, "   "))
 
     try {
-      engine.recommendTitle("something", activityId = "t1")
+      engine.recommendTitle("A project that still needs a title", activityId = "t1")
       fail("expected the empty title to fail")
     } catch (e: PlanningEngine.AnalysisFailure) {
       assertTrue(e.message.orEmpty().contains("empty title"))
     }
+  }
+
+  @Test
+  fun `recommendTitle fails fast when synopsis is too short`() = runTest {
+    val client = FakeLlmClient(provider, "Should not be used")
+    val engine = engine(client)
+
+    try {
+      engine.recommendTitle("test proj", activityId = "t1")
+      fail("expected insufficient information to fail")
+    } catch (e: PlanningEngine.AnalysisFailure) {
+      assertTrue(e.message.orEmpty().contains("more detail"))
+    }
+    assertEquals(0, client.calls)
+  }
+
+  @Test
+  fun `generateQuestions fails fast when synopsis is too short`() = runTest {
+    val client = FakeLlmClient(provider, """["Q1?"]""")
+    val engine = engine(client)
+
+    try {
+      engine.generateQuestions(
+        title = "Title",
+        synopsis = "test proj",
+        previousQuestions = emptyList(),
+        roundId = "r1",
+        phase = BuiltInPhase.ScopeGoals,
+        activityId = "t1",
+      )
+      fail("expected insufficient information to fail")
+    } catch (e: PlanningEngine.AnalysisFailure) {
+      assertTrue(e.message.orEmpty().contains("more detail"))
+    }
+    assertEquals(0, client.calls)
   }
 
   @Test
@@ -78,7 +113,7 @@ class KoogPlanningEngineTest {
 
     val batch = engine.generateQuestions(
       title = "Menu Planner",
-      synopsis = "Plan meals for the week",
+      synopsis = "Plan meals for the week for a busy household",
       previousQuestions = emptyList(),
       roundId = "r1",
       phase = BuiltInPhase.ScopeGoals,
@@ -103,7 +138,7 @@ class KoogPlanningEngineTest {
 
     val batch = engine.generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "r1",
       phase = BuiltInPhase.Design,
@@ -121,7 +156,7 @@ class KoogPlanningEngineTest {
 
     val batch = engine.generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "r2",
       phase = BuiltInPhase.Research,
@@ -150,7 +185,7 @@ class KoogPlanningEngineTest {
       val engine = engine(FakeLlmClient(provider, reply))
       val batch = engine.generateQuestions(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = emptyList(),
         roundId = "r2",
         phase = BuiltInPhase.ScopeGoals,
@@ -183,7 +218,7 @@ class KoogPlanningEngineTest {
       try {
         engine.generateQuestions(
           title = "T",
-          synopsis = "S",
+          synopsis = "A project synopsis with enough detail to plan from",
           previousQuestions = emptyList(),
           roundId = "r2",
           phase = BuiltInPhase.ScopeGoals,
@@ -206,7 +241,7 @@ class KoogPlanningEngineTest {
     val failure = try {
       engine.generateQuestions(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = emptyList(),
         roundId = "r1",
         phase = BuiltInPhase.ScopeGoals,
@@ -233,7 +268,7 @@ class KoogPlanningEngineTest {
     logged(log) {
       engine(client).generateQuestions(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = emptyList(),
         roundId = "r1",
         phase = BuiltInPhase.ScopeGoals,
@@ -261,7 +296,7 @@ class KoogPlanningEngineTest {
       logged(log) {
         engine(FakeLlmClient(provider, unreadable)).generateQuestions(
           title = "T",
-          synopsis = "S",
+          synopsis = "A project synopsis with enough detail to plan from",
           previousQuestions = emptyList(),
           roundId = "r1",
           phase = BuiltInPhase.ScopeGoals,
@@ -287,7 +322,7 @@ class KoogPlanningEngineTest {
     try {
       logged(log) {
         engine(FakeLlmClient(provider, "   ")).recommendTitle(
-          "something",
+          "A project that still needs a title",
           activityId = "t1"
         )
       }
@@ -310,7 +345,7 @@ class KoogPlanningEngineTest {
           failure = IllegalStateException("model exploded")
         }).generateQuestions(
           title = "T",
-          synopsis = "S",
+          synopsis = "A project synopsis with enough detail to plan from",
           previousQuestions = emptyList(),
           roundId = "r1",
           phase = BuiltInPhase.Design,
@@ -333,7 +368,7 @@ class KoogPlanningEngineTest {
 
     val batch = engine(client).generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "r1",
       phase = BuiltInPhase.ScopeGoals,
@@ -352,7 +387,7 @@ class KoogPlanningEngineTest {
 
       val batch = engine.generateQuestions(
         title = "Menu Planner",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = previous,
         roundId = "r2",
         phase = BuiltInPhase.ScopeGoals,
@@ -395,7 +430,7 @@ class KoogPlanningEngineTest {
 
     engine.generateQuestions(
       title = "Menu Planner",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = previous,
       roundId = "r2",
       phase = BuiltInPhase.ScopeGoals,
@@ -426,7 +461,7 @@ class KoogPlanningEngineTest {
 
     engine.generateQuestions(
       title = "Menu Planner",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "r1",
       phase = BuiltInPhase.ScopeGoals,
@@ -530,7 +565,7 @@ class KoogPlanningEngineTest {
     try {
       engine.summarize(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         phase = BuiltInPhase.ScopeGoals,
         transcript = "Q: Who is this for? / A: home cooks",
         intent = PhaseSummaryIntent.Compaction,
@@ -552,7 +587,7 @@ class KoogPlanningEngineTest {
     withContext(LogScope { log.context("t1", LogTopic.CompactionSummary, LogSource.RemoteLLM) }) {
       engine.summarize(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         phase = BuiltInPhase.ScopeGoals,
         transcript = "Q: Who is this for? / A: home cooks",
         intent = PhaseSummaryIntent.Compaction,
@@ -596,7 +631,7 @@ class KoogPlanningEngineTest {
 
     engine.generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = listOf(summarized, question(id = "And now?")),
       roundId = "r2",
       phase = BuiltInPhase.Design,
@@ -633,7 +668,7 @@ class KoogPlanningEngineTest {
 
     engine.generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = emptyList(),
       roundId = "r1",
       phase = BuiltInPhase.ScopeGoals,
@@ -643,7 +678,7 @@ class KoogPlanningEngineTest {
 
     engine.generateQuestions(
       title = "T",
-      synopsis = "S",
+      synopsis = "A project synopsis with enough detail to plan from",
       previousQuestions = listOf(question(id = "Already asked")),
       roundId = "r2",
       phase = BuiltInPhase.ScopeGoals,
@@ -667,7 +702,7 @@ class KoogPlanningEngineTest {
     logged(log) {
       engine(client).generateQuestions(
         title = "Menu Planner",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = listOf(question(id = "Already asked")),
         roundId = "r2",
         phase = BuiltInPhase.ScopeGoals,
@@ -693,7 +728,7 @@ class KoogPlanningEngineTest {
     try {
       engine.generateQuestions(
         title = "T",
-        synopsis = "S",
+        synopsis = "A project synopsis with enough detail to plan from",
         previousQuestions = emptyList(),
         roundId = "r1",
         phase = BuiltInPhase.Design,

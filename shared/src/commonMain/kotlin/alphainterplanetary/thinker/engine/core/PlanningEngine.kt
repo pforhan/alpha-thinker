@@ -155,5 +155,30 @@ interface PlanningEngine {
     activityId: String,
   ): String = throw AnalysisFailure("This engine can't summarize earlier phases")
 
+  /**
+   * Throws [AnalysisFailure] when the project doesn't yet have enough
+   * information to generate [what] from. The default is a simple length check
+   * so every engine refuses obvious non-starters (e.g. "test proj") without
+   * adding prompt complexity; an engine may override it later to make a
+   * model-backed judgment (which is why this is `suspend`).
+   */
+  @Throws(AnalysisFailure::class, CancellationException::class)
+  suspend fun requireSufficientInformation(
+    synopsis: String,
+    what: String = "planning questions",
+  ) {
+    if (synopsis.trim().length < MIN_SYNOPSIS_LENGTH) {
+      throw AnalysisFailure(
+        "Add a bit more detail to the synopsis (what you're building, for whom, " +
+          "or what outcome you want) before generating $what."
+      )
+    }
+  }
+
   class AnalysisFailure(override val message: String) : Exception(message)
+
+  companion object {
+    /** Below this, a synopsis is too thin to plan from deterministically. */
+    const val MIN_SYNOPSIS_LENGTH = 30
+  }
 }
