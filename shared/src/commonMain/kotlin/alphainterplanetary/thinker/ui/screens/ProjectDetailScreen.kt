@@ -773,6 +773,7 @@ private fun QuestionPane(
         // same affordance becomes "synthesize a fresh batch" via the
         // follow-up generation task when the pool still has questions.
       }
+      val allowAskLater = !(view == QuestionViewMode.Unanswered && unansweredCount <= UnansweredBatchSize)
 
       Box(modifier = Modifier.fillMaxSize()) {
         if (visibleQuestions.isEmpty()) {
@@ -813,6 +814,7 @@ private fun QuestionPane(
                     onDeleteAnswer = onDeleteAnswer,
                     onAnswerClick = onAnswerClick,
                     phaseForQuestion = phaseForQuestion,
+                    allowAskLater = allowAskLater,
                   )
                 }
               }
@@ -828,6 +830,7 @@ private fun QuestionPane(
                   onDeleteAnswer = onDeleteAnswer,
                   onAnswerClick = onAnswerClick,
                   phaseForQuestion = phaseForQuestion,
+                  allowAskLater = allowAskLater,
                 )
               }
             }
@@ -860,20 +863,23 @@ private fun QuestionListRow(
   onDeleteAnswer: (Question) -> Unit,
   onAnswerClick: (Question) -> Unit,
   phaseForQuestion: (Question) -> Phase,
+  allowAskLater: Boolean = true,
 ) {
   val revealState = rememberSwipeRevealState()
   val phase = phaseForQuestion(question)
   val actions = listOfNotNull(
-    view.startAction?.bind {
-      when (view) {
-        QuestionViewMode.Unanswered -> onAskLater(question.id)
-        QuestionViewMode.Answered,
-        QuestionViewMode.Draft,
-          -> onIgnore(question.id)
+    view.startAction
+      ?.takeIf { allowAskLater || view != QuestionViewMode.Unanswered }
+      ?.bind {
+        when (view) {
+          QuestionViewMode.Unanswered -> onAskLater(question.id)
+          QuestionViewMode.Answered,
+          QuestionViewMode.Draft,
+            -> onIgnore(question.id)
 
-        QuestionViewMode.Ignored -> onUnignore(question.id)
-      }
-    },
+          QuestionViewMode.Ignored -> onUnignore(question.id)
+        }
+      },
     view.endAction
       ?.takeIf { it != view.startAction }
       ?.bind {

@@ -3,6 +3,7 @@ package alphainterplanetary.thinker.model
 import alphainterplanetary.thinker.phases.BuiltInPhase
 import alphainterplanetary.thinker.phases.Phase
 import alphainterplanetary.thinker.util.TokenEstimator
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -194,6 +195,21 @@ data class Project(
     val toMove = questions.filter { it.id in ids }
     if (toMove.isEmpty()) return this
     return copy(questions = questions.filterNot { it.id in ids } + toMove)
+  }
+
+  /**
+   * Randomizes the unanswered deck while keeping the currently visible batch
+   * out of the way: shuffle the unanswered questions after [visibleCount], then
+   * append the visible ones to the end of the unanswered sequence. Non-unanswered
+   * questions keep their positions.
+   */
+  fun shuffleUnanswered(visibleCount: Int = 3, random: Random = Random): Project {
+    val unanswered = unansweredQuestions
+    if (unanswered.size <= visibleCount) return this
+    val visible = unanswered.take(visibleCount)
+    val rest = unanswered.drop(visibleCount).shuffled(random)
+    val reordered = (rest + visible).iterator()
+    return copy(questions = questions.map { if (it.isUnanswered) reordered.next() else it })
   }
 
   /**

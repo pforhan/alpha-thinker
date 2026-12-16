@@ -6,6 +6,7 @@ import alphainterplanetary.thinker.testutil.draftQuestion
 import alphainterplanetary.thinker.testutil.ignoredQuestion
 import alphainterplanetary.thinker.testutil.question
 import alphainterplanetary.thinker.testutil.round
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -115,7 +116,7 @@ class ProjectTest {
   }
 
   @Test
-  fun `shuffle rotates the current visible three to the back`() {
+  fun `rotateToEnd moves the given questions to the back`() {
     val p = project(
       question("a"), question("b"), question("c"),
       question("d"), question("e")
@@ -125,6 +126,51 @@ class ProjectTest {
     val after = p.rotateToEnd(listOf("a", "b", "c"))
     assertEquals(listOf("d", "e", "a", "b", "c"), after.questionOrderIds)
     assertEquals(listOf("d", "e", "a"), firstThree(after))
+  }
+
+  @Test
+  fun `shuffleUnanswered keeps the visible three and randomizes the rest`() {
+    val p = project(
+      question("a"), question("b"), question("c"),
+      question("d"), question("e"), question("f")
+    )
+
+    val after = p.shuffleUnanswered(visibleCount = 3, random = Random(1))
+
+    // Visible three move to the end of the unanswered sequence.
+    assertEquals(listOf("a", "b", "c"), after.questionOrderIds.takeLast(3))
+    // The rest are the same questions, in some (randomized) order.
+    assertEquals(setOf("d", "e", "f"), after.questionOrderIds.take(3).toSet())
+    assertEquals(p.questionOrderIds.toSet(), after.questionOrderIds.toSet())
+  }
+
+  @Test
+  fun `shuffleUnanswered is a no-op when all unanswered are visible`() {
+    val p = project(question("a"), question("b"), question("c"))
+
+    val after = p.shuffleUnanswered(visibleCount = 3, random = Random(1))
+
+    assertEquals(p.questionOrderIds, after.questionOrderIds)
+  }
+
+  @Test
+  fun `shuffleUnanswered preserves non-unanswered question positions`() {
+    val p = project(
+      question("a"),
+      answeredQuestion("x"),
+      question("b"),
+      question("c"),
+      question("d"),
+      question("e"),
+    )
+
+    val after = p.shuffleUnanswered(visibleCount = 3, random = Random(2))
+
+    assertEquals("x", after.questions[1].id)
+    assertTrue(after.questions[1].isAnswered)
+    val unansweredIds = after.unansweredQuestions.map { it.id }
+    assertEquals(listOf("a", "b", "c"), unansweredIds.takeLast(3))
+    assertEquals(setOf("d", "e"), unansweredIds.take(2).toSet())
   }
 
   @Test

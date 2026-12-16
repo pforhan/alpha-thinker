@@ -163,9 +163,8 @@ class ProjectDetailViewModel(
 
   fun shuffle() {
     val current = (_uiState.value as? ProjectDetailUiState.Success)?.project ?: return
-    val unanswered = current.unansweredQuestions
-    if (unanswered.size <= 3) return
-    persistOrder(current.rotateToEnd(unanswered.take(3).map { it.id }))
+    if (current.unansweredCount <= 3) return
+    persistOrder(current.shuffleUnanswered())
   }
 
   /**
