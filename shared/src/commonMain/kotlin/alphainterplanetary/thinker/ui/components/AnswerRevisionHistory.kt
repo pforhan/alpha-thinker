@@ -44,6 +44,7 @@ internal fun AnswerRevisionHistory(
 ) {
   val history = question.revisionHistory()
   if (history.isEmpty()) return
+  if (history.size == 1 && history.single().text == currentEditorText) return
 
   val now = remember(question.id, history.size, history.firstOrNull()?.id) { Clock.System.now() }
   val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f)
