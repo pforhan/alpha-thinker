@@ -95,6 +95,9 @@ object Dimens {
   // Global generation-task bar (floating over every screen's bottom edge)
   val TaskBarShadow = 6.dp
 
+  // Clearance so a floating action button doesn't cover list content.
+  val FabContentClearance = 88.dp
+
   // Theme picker preview
   val ThemeSwatchGap = 6.dp
 

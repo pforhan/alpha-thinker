@@ -356,6 +356,26 @@ class ProjectDetailViewModel(
     }
   }
 
+  fun addManualQuestion(
+    projectId: String,
+    questionText: String,
+    answerText: String = "",
+    completed: Boolean = false,
+  ) {
+    val trimmed = questionText.trim()
+    if (trimmed.isBlank()) return
+    vmScope.launch {
+      try {
+        repository.addManualQuestion(projectId, trimmed, answerText, completed)
+        refresh()
+      } catch (e: Exception) {
+        _uiState.value = ProjectDetailUiState.Error(
+          "Failed to add question: ${e.message ?: "Unknown error"}"
+        )
+      }
+    }
+  }
+
   fun ignoreQuestion(projectId: String, questionId: String, questionText: String? = null) {
     val snapshot = (_uiState.value as? ProjectDetailUiState.Success)?.project ?: return
     val editedQuestionText = questionText?.trim()?.takeIf { it.isNotBlank() }

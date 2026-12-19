@@ -10,6 +10,7 @@ import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.tasks.TaskStatus
 import alphainterplanetary.thinker.ui.chrome.AppChromeState
 import alphainterplanetary.thinker.ui.chrome.AppScaffold
+import alphainterplanetary.thinker.ui.components.AddQuestionDialog
 import alphainterplanetary.thinker.ui.components.AnswerDialog
 import alphainterplanetary.thinker.ui.components.AnswerDialogResult
 import alphainterplanetary.thinker.ui.components.ContextCompactionDialog
@@ -66,6 +67,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
@@ -73,6 +75,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -171,6 +174,7 @@ fun ProjectDetailScreen(
   var showExportDialog by remember { mutableStateOf(false) }
   var showExportLibrary by remember { mutableStateOf(false) }
   var showNotesDialog by remember { mutableStateOf(false) }
+  var showAddQuestionDialog by remember { mutableStateOf(false) }
   var selectedQuestion by remember { mutableStateOf<Question?>(null) }
   val notesHintDismissed by chrome.settings.projectNotesHintDismissed.collectAsState()
   val scope = rememberCoroutineScope()
@@ -266,6 +270,7 @@ fun ProjectDetailScreen(
           onEditNotes = { showNotesDialog = true },
           onEditProject = { showEditDialog = true },
           onExport = { showExportDialog = true },
+          onAddQuestion = { showAddQuestionDialog = true },
           modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
@@ -320,6 +325,28 @@ fun ProjectDetailScreen(
         },
       )
     }
+  }
+
+  if (showAddQuestionDialog) {
+    val project = (uiState as? ProjectDetailUiState.Success)?.project
+    AddQuestionDialog(
+      onDismiss = { showAddQuestionDialog = false },
+      onAdd = { questionText, answerText, completed ->
+        viewModel.addManualQuestion(projectId, questionText, answerText, completed)
+        showAddQuestionDialog = false
+        if (completed && project != null) {
+          scope.launch {
+            val result = chrome.showMessage(
+              text = "Added to ${project.currentPhase.label} and saved as answered.",
+              actionLabel = "Show answered",
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+              selectedView = QuestionViewMode.Answered
+            }
+          }
+        }
+      },
+    )
   }
 
   if (showPhaseAdvanceDialog) {
@@ -497,6 +524,7 @@ private fun ProjectDetailContent(
   onEditNotes: () -> Unit,
   onEditProject: () -> Unit,
   onExport: () -> Unit,
+  onAddQuestion: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var showPhaseOverview by remember { mutableStateOf(false) }
@@ -544,6 +572,7 @@ private fun ProjectDetailContent(
           onDeleteAnswer = onDeleteAnswer,
           onGenerateMore = onGenerateMore,
           onBeginWrapUp = onBeginWrapUp,
+          onAddQuestion = onAddQuestion,
           modifier = Modifier
             .weight(0.62f)
             .fillMaxHeight(),
@@ -582,6 +611,7 @@ private fun ProjectDetailContent(
           onDeleteAnswer = onDeleteAnswer,
           onGenerateMore = onGenerateMore,
           onBeginWrapUp = onBeginWrapUp,
+          onAddQuestion = onAddQuestion,
           modifier = Modifier.fillMaxSize(),
         )
       }
@@ -753,6 +783,7 @@ private fun QuestionPane(
   onDeleteAnswer: (Question) -> Unit,
   onGenerateMore: () -> Unit,
   onBeginWrapUp: () -> Unit,
+  onAddQuestion: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier) {
@@ -882,7 +913,19 @@ private fun QuestionPane(
                 )
               }
             }
+            item(key = "add-question-fab-clearance") {
+              Spacer(modifier = Modifier.height(Dimens.FabContentClearance))
+            }
           }
+        }
+
+        FloatingActionButton(
+          onClick = onAddQuestion,
+          modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(Dimens.ScreenPadding),
+        ) {
+          Icon(Icons.Default.Add, contentDescription = "Add question")
         }
       }
     }

@@ -26,6 +26,7 @@ import alphainterplanetary.thinker.export.ProjectInterchangeImport
 import alphainterplanetary.thinker.model.Answer
 import alphainterplanetary.thinker.model.ExportConfig
 import alphainterplanetary.thinker.model.Project
+import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.model.Round
 import alphainterplanetary.thinker.model.RoundOrigin
 import alphainterplanetary.thinker.model.RoundOutcome
@@ -390,6 +391,70 @@ class ProjectRepository @Inject constructor(
     val normalized = notes?.trim()?.takeIf { it.isNotBlank() }
     if (project.notes == normalized) return project
     val updatedProject = project.copy(notes = normalized, updatedAt = now())
+    projectWrites.announce { storage.saveProject(updatedProject) }
+    return updatedProject
+  }
+
+  /**
+   * Adds a user-authored question to the project's current phase, bypassing the
+   * engine. The question is attached to the in-progress round so it lands in the
+   * current phase without disturbing the round's generation outcome (a manual
+   * addition says nothing about whether the engine has more to give).
+   *
+   * [answerText], when non-blank, is stored as the initial answer in [completed]
+   * state (draft when false, committed when true). A blank question is a no-op.
+   */
+  suspend fun addManualQuestion(
+    projectId: String,
+    questionText: String,
+    answerText: String = "",
+    completed: Boolean = false,
+  ): Project? {
+    val trimmedQuestion = questionText.trim()
+    if (trimmedQuestion.isBlank()) return null
+    val project = storage.getProject(projectId) ?: return null
+    val round = project.currentRound
+      ?: project.rounds.maxByOrNull { it.roundNumber }
+      ?: nextRound(project, RoundOrigin.UserRequested, now())
+    val now = now()
+    val questionId = randomUUID()
+    val base = Question(
+      id = questionId,
+      text = trimmedQuestion,
+      timestamp = now,
+      roundId = round.id,
+    )
+    val trimmedAnswer = answerText.trim()
+    val question = when {
+      trimmedAnswer.isBlank() -> base
+      completed -> base.withAnswer(
+        Answer(
+          id = randomUUID(),
+          questionId = questionId,
+          text = trimmedAnswer,
+          createdAt = now,
+        ),
+      )
+
+      else -> base.withDraft(
+        Answer(
+          id = randomUUID(),
+          questionId = questionId,
+          text = trimmedAnswer,
+          createdAt = now,
+        ),
+      )
+    }
+    val rounds = if (project.rounds.any { it.id == round.id }) {
+      project.rounds
+    } else {
+      project.rounds + round
+    }
+    val updatedProject = project.copy(
+      questions = project.questions + question,
+      rounds = rounds,
+      updatedAt = now,
+    )
     projectWrites.announce { storage.saveProject(updatedProject) }
     return updatedProject
   }
