@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -110,30 +111,33 @@ fun ScrollableOverflowText(
           Modifier
         },
       ) {
-        Text(
-          text = text,
-          style = style,
-          color = color,
-          maxLines = when {
-            scrollable -> Int.MAX_VALUE
-            fillViewportHeight -> Int.MAX_VALUE
-            else -> collapsedMaxLines
-          },
-          overflow = TextOverflow.Clip,
-          onTextLayout = { result ->
-            if (fillViewportHeight) {
-              if (boundedViewport && with(density) { result.size.height.toDp() > viewportMaxHeight }) {
-                viewportOverflow = true
-              }
-            } else if (collapsedMaxLines != Int.MAX_VALUE && result.hasVisualOverflow) {
-              with(density) { lineCollapsedHeight = result.size.height.toDp() }
-            }
-          },
+        SelectionContainer(
           modifier = Modifier
             .weight(1f)
             .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
             .then(if (scrollable && fillViewportHeight) Modifier.fillMaxHeight() else Modifier),
-        )
+        ) {
+          Text(
+            text = text,
+            style = style,
+            color = color,
+            maxLines = when {
+              scrollable -> Int.MAX_VALUE
+              fillViewportHeight -> Int.MAX_VALUE
+              else -> collapsedMaxLines
+            },
+            overflow = TextOverflow.Clip,
+            onTextLayout = { result ->
+              if (fillViewportHeight) {
+                if (boundedViewport && with(density) { result.size.height.toDp() > viewportMaxHeight }) {
+                  viewportOverflow = true
+                }
+              } else if (collapsedMaxLines != Int.MAX_VALUE && result.hasVisualOverflow) {
+                with(density) { lineCollapsedHeight = result.size.height.toDp() }
+              }
+            },
+          )
+        }
         if (scrollable && (!fillViewportHeight || hasContentAbove || hasContentBelow)) {
           Column(
             verticalArrangement = Arrangement.SpaceBetween,

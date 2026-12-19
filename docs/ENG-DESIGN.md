@@ -532,7 +532,16 @@ answers rather than one popup plus three silent places.
 What the base UI adds is only what an app-agnostic sheet cannot do, since the
 sheet has no project. The questions retry is the unanswered empty state's
 existing **Get more questions** — a `Failed` round is not `Exhausted`, so the
-phase stays open and the button *is* the retry. The one gap was the title, so a
+phase stays open and the button *is* the retry. While question generation is
+running, the unanswered empty state shows explanatory copy/spinner (with a
+sensible time expectation) and suppresses the phase-complete/next-phase CTA; on
+failure it shows inline error detail plus retry and keeps phase transition
+available when the phase already has questions, so an empty phase is never a
+dead-end silent state. The inline detail comes from the in-memory task error when
+present, falling back to the persisted `currentPhaseFailure` after restart. A
+"done" response that yields no new questions is treated as failure when the phase
+has no questions (retryable), and as exhaustion only when the phase already has
+questions ("nothing more to ask"). The one gap was the title, so a
 project with no title and nothing in flight gets a **refresh glyph** beside Edit
 that re-runs the recommendation. Both read off state those screens already hold
 (blank title, an in-flight task, an empty phase): no derived failure object in a
@@ -549,6 +558,8 @@ round (`RoundOutcome.Failed` + `outcomeDetail`, read back through
 `Project.currentPhaseFailure`), so they survive a restart; the task list is
 in-memory, so a title failure is only as durable as the session — which is fine
 now that the announcement it feeds is an activity id rather than a project field.
+Cancellation currently interrupts the generation task without persisting a failed
+round outcome, so a cancelled question generation is not yet surfaced after restart.
 
 An engine with no backend bound at all (a Remote choice with no endpoint)
 **throws** for the same reason: `EngineRegistry` picks the engine or fails, so a
@@ -584,12 +595,3 @@ the lookup and may reuse the summarization call shape.
   capability from the engine/capability model and status chrome. A
   model-initiated "insufficient/need clarification" prompt branch (Phase 5)
   composes with this without changing the JSON array contract.
-
-### TODO: LLM Inference Strategy
-- [ ] Define fallback behavior for low-resource devices.
-- [ ] Benchmark initial prompt latency vs. iterative follow-up performance.
-
-### TODO: UI/UX Architecture
-- [ ] Prototype the "Iterative Question Card" interaction.
-- [ ] Design a navigation strategy that scales from mobile to desktop.
-- [ ] Plan the export pipeline (Markdown synthesis -> File System).
