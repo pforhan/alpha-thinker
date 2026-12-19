@@ -1,7 +1,6 @@
 package alphainterplanetary.thinker.ui.navigation
 
 import alphainterplanetary.thinker.di.AppComponent
-import alphainterplanetary.thinker.ui.chrome.AnnounceFailures
 import alphainterplanetary.thinker.ui.chrome.OpenPickerOnFirstRun
 import alphainterplanetary.thinker.ui.chrome.rememberAppChromeState
 import alphainterplanetary.thinker.ui.components.GenerationTaskBar
@@ -49,13 +48,8 @@ internal fun NavApp(appComponent: AppComponent) {
   val chrome = rememberAppChromeState(appComponent)
   val route = chrome.route
 
-  // Failures are announced from here rather than from the screen they happen on:
-  // the nav root is the one place that outlives every screen, so a failure is
-  // raised once per activity no matter how often its project is re-entered.
-  chrome.AnnounceFailures()
-
-  // And the first-run picker is raised from here for the same reason: it is a
-  // fact about the store, not about the screen the user happens to launch into.
+  // The first-run picker is raised from here because it is a fact about the
+  // store, not about the screen the user happens to launch into.
   chrome.OpenPickerOnFirstRun()
 
   // Likewise the jump to a finished simulation's project: the run started in a

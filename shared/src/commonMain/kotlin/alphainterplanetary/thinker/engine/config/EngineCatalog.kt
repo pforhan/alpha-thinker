@@ -10,8 +10,8 @@ object EngineCatalog {
    */
   val alphaInterplanetaryConnection = RemoteConnection(
     provider = RemoteProvider.Ollama,
-    baseUrl = "https://alpha.tail2dd774.ts.net/",
-    apiKey = "",
+    baseUrl = "https://alpha.tail2dd774.ts.net/llm",
+    apiKey = "thinker-app",
     model = "llama3.2:latest",
     contextLength = 32_000,
   )

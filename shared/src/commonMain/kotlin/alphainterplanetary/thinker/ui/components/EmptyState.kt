@@ -19,7 +19,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /**
  * The app's one empty or error state: a centered [message], optionally under an
@@ -82,16 +81,16 @@ fun EmptyState(
       EqualWidthActionCards(spacing = Dimens.ContentGap) {
         if (hasPrimary) {
           EmptyStateActionCard(
-            label = actionLabel!!,
+            label = actionLabel,
             supporting = actionSupporting,
-            onClick = onAction!!,
+            onClick = onAction,
           )
         }
         if (hasSecondary) {
           EmptyStateActionCard(
-            label = secondaryActionLabel!!,
+            label = secondaryActionLabel,
             supporting = secondaryActionSupporting,
-            onClick = onSecondaryAction!!,
+            onClick = onSecondaryAction,
           )
         }
       }

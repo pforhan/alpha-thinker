@@ -142,7 +142,7 @@ class AppChromeStateTest {
       assertTrue(status.kind.usesNetwork)
       assertTrue(status.kind.usesLlm)
       assertEquals("llama3.2:latest", status.model)
-      assertEquals("https://alpha.tail2dd774.ts.net/", status.endpoint)
+      assertEquals("https://alpha.tail2dd774.ts.net/llm", status.endpoint)
       assertFalse(status.needsAttention)
       cancelAndIgnoreRemainingEvents()
     }
