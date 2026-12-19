@@ -396,13 +396,10 @@ class ProjectSimulatorTest {
 
   @Test
   fun `an engine that reports a phase done is not asked again`() = runTest {
-    // Every phase answers `done` with nothing, which is the one empty phase that
-    // is the engine's answer rather than a miss — so nothing is retried, and
-    // nothing is a failure.
-    val generator = engine().apply {
-      done = true
-      batchFor = { _, _ -> emptyList() }
-    }
+    // Every phase answers with questions and `done` — the engine's explicit stop
+    // condition. An empty done batch on a phase with no questions is now treated
+    // as a failed generation, not a legitimate "nothing more to ask".
+    val generator = engine().apply { done = true }
     val harness = harness(generator = generator)
 
     harness.simulator.simulate(SimulationConfig(synopsis))
@@ -414,7 +411,7 @@ class ProjectSimulatorTest {
       generator.calls.size,
       "a phase the engine reported done was asked a second time",
     )
-    assertEquals(0, state.questions)
+    assertTrue(state.questions > 0, "done batches still delivered their questions")
     assertTrue(state.failures.isEmpty(), "an engine that answered done did not fail")
     assertTrue(!state.stoppedAtEmptyPhase, "a phase that is done is not an empty phase to stop at")
   }

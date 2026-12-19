@@ -1443,7 +1443,7 @@ class ProjectRepositoryTest {
     synopsis = "s",
     title = "t",
     status = "Draft",
-    questions = listOf(question("q1")),
+    questions = listOf(question("q1", roundId = round.id)),
     rounds = listOf(round),
     createdAt = now,
     updatedAt = now,
@@ -1576,6 +1576,39 @@ class ProjectRepositoryTest {
     assertEquals(RoundOutcome.Exhausted, persisted.rounds.last().outcome)
     assertTrue(persisted.currentPhaseExhausted)
     assertNull(persisted.currentPhaseFailure)
+  }
+
+  @Test
+  fun `an empty done batch fails when the phase has no questions`() = runTest {
+    val generator = FakePlanningEngine().apply { done = true }
+    val storage = FakeStorage(
+      mutableMapOf(
+        "p1" to Project(
+          id = "p1",
+          synopsis = "s",
+          title = "t",
+          status = "Draft",
+          questions = emptyList(),
+          rounds = listOf(round("r1", phase = BuiltInPhase.Design)),
+          createdAt = now,
+          updatedAt = now,
+        ),
+      )
+    )
+    val runner = TaskRunner(CoroutineScope(coroutineContext))
+    val repository = repo(storage = storage, generator = generator, runner = runner)
+
+    repository.generateMoreQuestions("p1")
+    testScheduler.advanceUntilIdle()
+
+    val persisted = assertNotNull(storage.getProject("p1"))
+    val outcomeRound = persisted.rounds.last()
+    assertEquals(RoundOutcome.Failed, outcomeRound.outcome)
+    assertFalse(persisted.currentPhaseExhausted)
+    assertTrue(persisted.questions.isEmpty())
+    val task = runner.tasks.value.single { it.kind == TaskKind.QuestionGeneration }
+    assertEquals(TaskStatus.Failed, task.status)
+    assertNotNull(task.error)
   }
 
   @Test
@@ -1752,17 +1785,23 @@ class ProjectRepositoryTest {
   }
 
   @Test
-  fun `initial generation latches its outcome on the shell round`() = runTest {
+  fun `initial generation with an empty done batch fails when the phase has no questions`() = runTest {
     val generator = FakePlanningEngine().apply { done = true }
     val storage = FakeStorage()
-    val repository = repo(storage = storage, generator = generator)
+    val runner = TaskRunner(CoroutineScope(coroutineContext))
+    val repository = repo(storage = storage, generator = generator, runner = runner)
 
     val project = repository.createProject("s")
     testScheduler.advanceUntilIdle()
 
     val persisted = assertNotNull(storage.getProject(project.id))
-    assertEquals(RoundOutcome.Exhausted, persisted.rounds.single().outcome)
-    assertTrue(persisted.currentPhaseExhausted)
+    val round = persisted.rounds.single()
+    assertEquals(RoundOutcome.Failed, round.outcome)
+    assertFalse(persisted.currentPhaseExhausted)
+    assertTrue(persisted.questions.isEmpty())
+    val task = runner.tasks.value.single { it.kind == TaskKind.QuestionGeneration }
+    assertEquals(TaskStatus.Failed, task.status)
+    assertNotNull(task.error)
   }
 
   @Test

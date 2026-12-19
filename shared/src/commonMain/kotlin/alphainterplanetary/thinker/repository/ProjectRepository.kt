@@ -271,15 +271,25 @@ class ProjectRepository @Inject constructor(
       val fresh = generated.questions
         .filterNot { newQuestion -> reloaded.questions.any { it.text == newQuestion.text } }
         .shuffled()
+      val phaseRoundIds = reloaded.rounds.asSequence()
+        .filter { it.phase == round.phase }
+        .map { it.id }
+        .toSet()
+      val phaseHasQuestions = reloaded.questions.any { it.roundId in phaseRoundIds }
       // A batch that came back empty (or only with questions already asked) while
       // claiming more are available is a dead end, not a success, so the round
       // records why and the task fails instead of quietly landing nothing.
       val noNewQuestions = fresh.isEmpty() && !generated.done
+      // An explicit "done" with no new questions is only meaningful when the
+      // phase already has questions ("nothing more to ask"). When the phase is
+      // still empty, treat it as a failed generation so the UI can offer retry.
+      val emptyDoneWithNoPhaseQuestions = fresh.isEmpty() && generated.done && !phaseHasQuestions
       projectWrites.announce {
         storage.saveProject(
           reloaded
             .withRoundOutcome(round.id) { current ->
               when {
+                emptyDoneWithNoPhaseQuestions -> current.withFailed(NoQuestionsGeneratedMessage)
                 // The engine's explicit stop condition wins even when it answered
                 // with questions, so the phase reads exhausted either way.
                 generated.done -> current.withExhausted()
@@ -292,6 +302,9 @@ class ProjectRepository @Inject constructor(
               updatedAt = now(),
             )
         )
+      }
+      if (emptyDoneWithNoPhaseQuestions) {
+        throw PlanningEngine.AnalysisFailure(NoQuestionsGeneratedMessage)
       }
       if (noNewQuestions) throw PlanningEngine.AnalysisFailure(NoNewQuestionsMessage)
     }
@@ -986,5 +999,13 @@ class ProjectRepository @Inject constructor(
      */
     const val NoNewQuestionsMessage =
       "The planner came back with no new questions for this phase. Try again."
+
+    /**
+     * A "done" / empty response is only meaningful when the phase already has
+     * questions ("nothing more to ask"). When the phase is still empty, the same
+     * response means generation produced nothing usable.
+     */
+    const val NoQuestionsGeneratedMessage =
+      "The planner didn't generate any questions for this phase. Try again, or add more detail to the project."
   }
 }

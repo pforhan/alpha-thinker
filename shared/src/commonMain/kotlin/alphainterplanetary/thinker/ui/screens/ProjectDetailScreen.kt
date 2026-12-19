@@ -7,6 +7,7 @@ import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.model.Question
 import alphainterplanetary.thinker.phases.Phase
 import alphainterplanetary.thinker.tasks.TaskKind
+import alphainterplanetary.thinker.tasks.TaskStatus
 import alphainterplanetary.thinker.ui.chrome.AppChromeState
 import alphainterplanetary.thinker.ui.chrome.AppScaffold
 import alphainterplanetary.thinker.ui.components.AnswerDialog
@@ -144,6 +145,15 @@ fun ProjectDetailScreen(
   // list, so an extant task shows here even if it outlived a previous visit.
   val activeTasksLabel = activeTaskSummary(tasks)
   val titleGenerating = tasks.any { it.isActive && it.kind == TaskKind.TitleRecommendation }
+  val activeQuestionGeneration = remember(tasks, projectId) {
+    tasks.any { it.projectId == projectId && it.kind == TaskKind.QuestionGeneration && it.isActive }
+  }
+  val questionGenerationTaskError = remember(tasks, projectId) {
+    tasks.lastOrNull {
+      it.projectId == projectId && it.kind == TaskKind.QuestionGeneration && it.isFinished
+    }?.takeIf { it.status == TaskStatus.Failed }
+      ?.let { it.error?.takeIf(String::isNotBlank) ?: "The task did not complete." }
+  }
 
   // The title has a retry affordance of its own because nothing else on this
   // screen could ask for one: the question list's "Get more questions" covers a
@@ -238,6 +248,11 @@ fun ProjectDetailScreen(
           selectedView = selectedView,
           canGenerateMore = ui.canGenerateMoreInPhase,
           activeTaskLabel = activeTasksLabel,
+          questionGenerationError = if (activeQuestionGeneration) {
+            null
+          } else {
+            questionGenerationTaskError ?: ui.project.currentPhaseFailure
+          },
           nextPhases = phaseSuggestions.orEmpty(),
           onViewSelected = { selectedView = it },
           onShuffle = { viewModel.shuffle() },
@@ -468,6 +483,7 @@ private fun ProjectDetailContent(
   canGenerateMore: Boolean,
   /** Short label of the active generation task(s), e.g. "Generating title…"; null when idle. */
   activeTaskLabel: String?,
+  questionGenerationError: String?,
   nextPhases: List<Phase>,
   onViewSelected: (QuestionViewMode) -> Unit,
   onShuffle: () -> Unit,
@@ -515,6 +531,7 @@ private fun ProjectDetailContent(
           selectedView = selectedView,
           canGenerateMore = canGenerateMore,
           activeTaskLabel = activeTaskLabel,
+          questionGenerationError = questionGenerationError,
           nextPhases = nextPhases,
           unansweredCount = unansweredCount,
           phaseForQuestion = phaseForQuestion,
@@ -552,6 +569,7 @@ private fun ProjectDetailContent(
           selectedView = selectedView,
           canGenerateMore = canGenerateMore,
           activeTaskLabel = activeTaskLabel,
+          questionGenerationError = questionGenerationError,
           nextPhases = nextPhases,
           unansweredCount = unansweredCount,
           phaseForQuestion = phaseForQuestion,
@@ -722,6 +740,7 @@ private fun QuestionPane(
   selectedView: QuestionViewMode,
   canGenerateMore: Boolean,
   activeTaskLabel: String?,
+  questionGenerationError: String?,
   nextPhases: List<Phase>,
   unansweredCount: Int,
   phaseForQuestion: (Question) -> Phase,
@@ -777,13 +796,31 @@ private fun QuestionPane(
 
       Box(modifier = Modifier.fillMaxSize()) {
         if (visibleQuestions.isEmpty()) {
+          val unansweredGenerating = activeTaskLabel.takeIf { view == QuestionViewMode.Unanswered }
+          val noQuestionsInPhase = (phaseStatsCurrent?.total ?: 0) == 0
+          val unansweredGenerationError =
+            questionGenerationError.takeIf { view == QuestionViewMode.Unanswered && unansweredGenerating == null }
           QuestionEmptyState(
-            title = view.emptyMessage,
+            title = when {
+              view == QuestionViewMode.Unanswered && noQuestionsInPhase && unansweredGenerating != null ->
+                "Generating questions for this phase…"
+
+              view == QuestionViewMode.Unanswered && noQuestionsInPhase && unansweredGenerating == null ->
+                "No questions for this phase yet."
+
+              else -> view.emptyMessage
+            },
+            subtitle = if (view == QuestionViewMode.Unanswered && noQuestionsInPhase && unansweredGenerating != null) {
+              "Reading your project details and drafting a few starting questions. This can take about 30 seconds."
+            } else {
+              null
+            },
             recommendedViews = recommendedViews,
             onViewSelected = onViewSelected,
             onGenerateMore = if (view == QuestionViewMode.Unanswered) onGenerateMore else null,
             canGenerateMore = view == QuestionViewMode.Unanswered && canGenerateMore,
-            generatingLabel = activeTaskLabel.takeIf { view == QuestionViewMode.Unanswered },
+            generatingLabel = unansweredGenerating,
+            generationError = unansweredGenerationError,
             nextPhases = if (view == QuestionViewMode.Unanswered) nextPhases else emptyList(),
             onBeginWrapUp = if (view == QuestionViewMode.Unanswered) onBeginWrapUp else null,
             completedStats = phaseStatsCurrent,
@@ -911,12 +948,14 @@ private fun QuestionListRow(
 @Composable
 private fun QuestionEmptyState(
   title: String,
+  subtitle: String? = null,
   recommendedViews: List<QuestionViewMode>,
   onViewSelected: (QuestionViewMode) -> Unit,
   onGenerateMore: (() -> Unit)?,
   canGenerateMore: Boolean,
   /** Non-null while a generation task is in flight; replaces the button. */
   generatingLabel: String?,
+  generationError: String?,
   nextPhases: List<Phase>,
   onBeginWrapUp: (() -> Unit)?,
   completedStats: PhaseQuestions?,
@@ -939,6 +978,30 @@ private fun QuestionEmptyState(
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      if (subtitle != null) {
+        Spacer(modifier = Modifier.height(Dimens.ContentGap))
+        Text(
+          text = subtitle,
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      if (generationError != null) {
+        Spacer(modifier = Modifier.height(Dimens.ContentGap))
+        Text(
+          text = "Couldn't generate questions.",
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.error,
+        )
+        Text(
+          text = generationError,
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       if (onGenerateMore != null) {
         Spacer(modifier = Modifier.height(Dimens.EmptyStateActionGap))
         if (generatingLabel != null) {
@@ -949,7 +1012,8 @@ private fun QuestionEmptyState(
           }
         }
       }
-      if (onBeginWrapUp != null && nextPhases.isNotEmpty()) {
+      val hasPhaseQuestions = (completedStats?.total ?: 0) > 0
+      if (onBeginWrapUp != null && nextPhases.isNotEmpty() && generatingLabel == null && hasPhaseQuestions) {
         Spacer(modifier = Modifier.height(Dimens.SectionGap))
         Surface(
           shape = MaterialTheme.shapes.large,
