@@ -51,10 +51,11 @@ fun PhaseBadge(
 fun PhasePill(
   phase: Phase,
   modifier: Modifier = Modifier,
+  showOrder: Boolean = true,
 ) {
   val style = PhaseStyles.forPhase(phase)
   Pill(
-    text = "Phase ${phase.order}: ${phase.label}",
+    text = if (showOrder) "Phase ${phase.order}: ${phase.label}" else phase.label,
     containerColor = style.container,
     contentColor = style.content,
     shape = PhaseBadgeShape,

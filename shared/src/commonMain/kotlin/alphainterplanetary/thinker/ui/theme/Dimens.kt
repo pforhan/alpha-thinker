@@ -109,6 +109,7 @@ object Dimens {
   // header's headline, or just past a timeline row's badge — while the height
   // only has to clear the badge itself.
   val PhaseBadgeCellHeight = 56.dp
+  val NextPhaseCellHeight = 40.dp
   val ConfettiBurstWidth = 80.dp
   val PhaseTimelineBurstWidth = 44.dp
 

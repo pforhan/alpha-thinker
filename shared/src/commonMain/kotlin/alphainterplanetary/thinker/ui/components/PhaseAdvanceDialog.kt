@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -49,6 +51,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -98,6 +101,9 @@ private fun DrawScope.drawCalloutShape(
       val tipY = arrowCoordinate.coerceIn(0f, size.height)
       val baseTop = (tipY - arrowWidth).coerceIn(0f, size.height)
       val baseBottom = (tipY + arrowWidth).coerceIn(0f, size.height)
+      val topLeftRadius = if (baseTop < radius) CornerRadius.Zero else CornerRadius(radius)
+      val bottomLeftRadius =
+        if (baseBottom > size.height - radius) CornerRadius.Zero else CornerRadius(radius)
       val path = Path().apply {
         moveTo(0f, tipY)
         lineTo(arrowWidth, baseTop)
@@ -105,28 +111,55 @@ private fun DrawScope.drawCalloutShape(
         close()
       }
       drawPath(path = path, color = tint)
-      drawRoundRect(
+      drawPath(
+        path = Path().apply {
+          addRoundRect(
+            RoundRect(
+              left = arrowWidth,
+              top = 0f,
+              right = size.width,
+              bottom = size.height,
+              topLeftCornerRadius = topLeftRadius,
+              topRightCornerRadius = CornerRadius(radius),
+              bottomRightCornerRadius = CornerRadius(radius),
+              bottomLeftCornerRadius = bottomLeftRadius,
+            ),
+          )
+        },
         color = tint,
-        topLeft = Offset(arrowWidth, 0f),
-        size = Size(size.width - arrowWidth, size.height),
-        cornerRadius = CornerRadius(radius),
       )
     }
 
     CalloutArrow.Up -> {
       val tipX = arrowCoordinate.coerceIn(arrowWidth, size.width - arrowWidth)
+      val baseLeft = tipX - arrowWidth
+      val baseRight = tipX + arrowWidth
+      val topLeftRadius = if (baseLeft < radius) CornerRadius.Zero else CornerRadius(radius)
+      val topRightRadius =
+        if (baseRight > size.width - radius) CornerRadius.Zero else CornerRadius(radius)
       val path = Path().apply {
         moveTo(tipX, 0f)
-        lineTo(tipX - arrowWidth, arrowWidth)
-        lineTo(tipX + arrowWidth, arrowWidth)
+        lineTo(baseLeft, arrowWidth)
+        lineTo(baseRight, arrowWidth)
         close()
       }
       drawPath(path = path, color = tint)
-      drawRoundRect(
+      drawPath(
+        path = Path().apply {
+          addRoundRect(
+            RoundRect(
+              left = 0f,
+              top = arrowWidth,
+              right = size.width,
+              bottom = size.height,
+              topLeftCornerRadius = topLeftRadius,
+              topRightCornerRadius = topRightRadius,
+              bottomRightCornerRadius = CornerRadius(radius),
+              bottomLeftCornerRadius = CornerRadius(radius),
+            ),
+          )
+        },
         color = tint,
-        topLeft = Offset(0f, arrowWidth),
-        size = Size(size.width, size.height - arrowWidth),
-        cornerRadius = CornerRadius(radius),
       )
     }
   }
@@ -416,7 +449,7 @@ private fun NextPhaseChoices(
     val sideBySide = maxWidth >= Dimens.SideBySideCalloutMinWidth
     if (sideBySide) {
       Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.width(IntrinsicSize.Max),
         verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
       ) {
         suggestions.forEach { phase ->
@@ -516,12 +549,20 @@ private fun NextPhaseRow(
   onSelect: () -> Unit,
   onGloballyPositioned: (LayoutCoordinates) -> Unit,
 ) {
-  PhasePill(
-    phase = phase,
+  Box(
     modifier = Modifier
+      .fillMaxWidth()
+      .heightIn(min = Dimens.NextPhaseCellHeight)
       .clickable { onSelect() }
       .onGloballyPositioned(onGloballyPositioned),
-  )
+    contentAlignment = Alignment.CenterStart,
+  ) {
+    PhasePill(
+      phase = phase,
+      showOrder = false,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
 }
 
 @Composable
