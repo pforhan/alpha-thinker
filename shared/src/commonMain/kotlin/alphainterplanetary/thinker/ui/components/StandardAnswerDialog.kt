@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 @Composable
@@ -60,19 +62,32 @@ internal fun StandardAnswerDialog(
   onSaveAnswer: () -> Unit,
   onEnterFocusMode: () -> Unit,
 ) {
-  AlertDialog(
+  Dialog(
     // The two save buttons are the only things that write. Tapping outside does
     // nothing at all, and the dismiss request that still gets through (ESC on
     // desktop) is a plain discard rather than a save, so an answer can neither
     // be committed nor wiped by a stray gesture.
     onDismissRequest = onDismiss,
-    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
     properties = DialogProperties(
       usePlatformDefaultWidth = false,
       dismissOnClickOutside = false,
     ),
-    title = {
-      Column {
+  ) {
+    Surface(
+      modifier = Modifier
+        .fillMaxWidth()
+        .widthIn(max = 560.dp)
+        .padding(Dimens.ContentGap)
+        .imePadding(),
+      shape = MaterialTheme.shapes.extraLarge,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      tonalElevation = 6.dp,
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(Dimens.ScreenPadding),
+      ) {
         if (isEditingQuestion) {
           OutlinedTextField(
             value = questionText,
@@ -106,110 +121,119 @@ internal fun StandardAnswerDialog(
         }
         Spacer(modifier = Modifier.height(Dimens.ContentGap))
         PhasePill(phase = phase)
-      }
-    },
-    text = {
-      Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        if (question.isIgnored) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Text(
-              text = "This question is ignored.",
-              style = MaterialTheme.typography.bodyMedium,
-              modifier = Modifier.weight(1f),
+        Spacer(modifier = Modifier.height(Dimens.SectionGap))
+
+        Column(
+          modifier = Modifier
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState()),
+        ) {
+          if (question.isIgnored) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = "This question is ignored.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+              )
+              TextButton(onClick = onUnignore) {
+                Text("Unignore")
+              }
+            }
+            Spacer(modifier = Modifier.height(Dimens.SectionGap))
+          }
+
+          Box {
+            OutlinedTextField(
+              value = answerText,
+              onValueChange = onAnswerTextChange,
+              enabled = !question.isIgnored,
+              label = { Text("Answer") },
+              modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+              minLines = 3,
+              maxLines = 8,
+              keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            TextButton(onClick = onUnignore) {
-              Text("Unignore")
+
+            if (!question.isIgnored) {
+              FocusModeToggleButton(
+                focusMode = false,
+                onToggle = onEnterFocusMode,
+                modifier = Modifier
+                  .align(Alignment.TopEnd)
+                  .padding(
+                    top = Dimens.FieldOverlayInsetTop,
+                    end = Dimens.FieldOverlayInsetEnd,
+                  ),
+                colors = IconButtonDefaults.iconButtonColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f),
+                ),
+              )
             }
           }
-          Spacer(modifier = Modifier.height(Dimens.SectionGap))
-        }
 
-        Box {
-          OutlinedTextField(
-            value = answerText,
-            onValueChange = onAnswerTextChange,
-            enabled = !question.isIgnored,
-            label = { Text("Answer") },
-            modifier = Modifier
-              .fillMaxWidth()
-              .focusRequester(focusRequester),
-            minLines = 3,
-            maxLines = 8,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+          Spacer(modifier = Modifier.height(Dimens.ContentGap))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.TightGap),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            TextButton(onClick = onResearch) {
+              Text("Research")
+            }
+          }
+
+          AnswerRevisionHistory(
+            question = question,
+            expanded = historyExpanded,
+            onExpandedChange = onHistoryExpandedChange,
+            currentEditorText = currentEditorText,
+            onUseRevision = onUseRevision,
           )
 
-          if (!question.isIgnored) {
-            FocusModeToggleButton(
-              focusMode = false,
-              onToggle = onEnterFocusMode,
-              modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(
-                  top = Dimens.FieldOverlayInsetTop,
-                  end = Dimens.FieldOverlayInsetEnd,
-                ),
-              colors = IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.75f),
-              ),
-            )
+          if (hasAnswer) {
+            Spacer(modifier = Modifier.height(Dimens.ContentGap))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(Dimens.TightGap))
+            TextButton(onClick = onDelete) {
+              Text(
+                "Delete Answer",
+                color = MaterialTheme.colorScheme.error,
+              )
+            }
           }
-        }
 
-        Spacer(modifier = Modifier.height(Dimens.ContentGap))
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(Dimens.TightGap),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          TextButton(onClick = onResearch) {
-            Text("Research")
-          }
-        }
-
-        AnswerRevisionHistory(
-          question = question,
-          expanded = historyExpanded,
-          onExpandedChange = onHistoryExpandedChange,
-          currentEditorText = currentEditorText,
-          onUseRevision = onUseRevision,
-        )
-
-        if (hasAnswer) {
-          Spacer(modifier = Modifier.height(Dimens.ContentGap))
-          HorizontalDivider()
-          Spacer(modifier = Modifier.height(Dimens.TightGap))
-          TextButton(onClick = onDelete) {
-            Text(
-              "Delete Answer",
-              color = MaterialTheme.colorScheme.error,
-            )
+          Spacer(modifier = Modifier.height(Dimens.SectionGap))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+              Dimens.TightGap,
+              Alignment.End,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            TextButton(onClick = onDismiss) {
+              Text("Cancel")
+            }
+            TextButton(
+              onClick = onSaveDraft,
+              enabled = !question.isIgnored,
+            ) {
+              Text("Save Draft")
+            }
+            Button(
+              onClick = onSaveAnswer,
+              enabled = !question.isIgnored,
+            ) {
+              Text("Save Answer")
+            }
           }
         }
       }
-    },
-    confirmButton = {
-      Row(horizontalArrangement = Arrangement.spacedBy(Dimens.TightGap)) {
-        TextButton(
-          onClick = onSaveDraft,
-          enabled = !question.isIgnored,
-        ) {
-          Text("Save Draft")
-        }
-        Button(
-          onClick = onSaveAnswer,
-          enabled = !question.isIgnored,
-        ) {
-          Text("Save Answer")
-        }
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text("Cancel")
-      }
-    },
-  )
+    }
+  }
 }
