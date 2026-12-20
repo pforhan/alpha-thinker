@@ -315,6 +315,7 @@ class KoogPlanningEngine(
       "The user provides the current planning phase and the interview history " +
       "(format: question | status/answer). " +
       "Ask 3-5 new, focused questions for this phase. " +
+      "Avoid generic, easily web-researched questions; prefer questions that need this project's specific context or the user's decisions. " +
       "If the project description is vague, ask clarifying questions instead of guessing. " +
       // "Do not repeat questions from the history. " +
       "Reply with ONLY a valid JSON array of strings, e.g. [\"Question 1?\", \"Question 2?\"]"
