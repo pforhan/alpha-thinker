@@ -63,4 +63,22 @@ class StringExtTest {
   fun `jsonArray does not match a JSON object`() {
     assertNull("""{"a": 1}""".jsonArray())
   }
+
+  @Test
+  fun `normalizeInlineWhitespace collapses horizontal whitespace but keeps newlines`() {
+    val input = "Hello   \t world\nSecond   line"
+    assertEquals("Hello world\nSecond line", input.normalizeInlineWhitespace())
+  }
+
+  @Test
+  fun `normalizeInlineWhitespace collapses excessive blank lines to one`() {
+    val input = "First paragraph\n\n\n\nSecond paragraph"
+    assertEquals("First paragraph\n\nSecond paragraph", input.normalizeInlineWhitespace())
+  }
+
+  @Test
+  fun `normalizeInlineWhitespace trims each line`() {
+    val input = "  Hello   world  \n  Second   line  "
+    assertEquals("Hello world\nSecond line", input.normalizeInlineWhitespace())
+  }
 }

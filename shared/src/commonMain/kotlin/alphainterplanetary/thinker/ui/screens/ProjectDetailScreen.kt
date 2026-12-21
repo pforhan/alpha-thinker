@@ -38,6 +38,7 @@ import alphainterplanetary.thinker.ui.viewmodel.ProjectDetailUiState
 import alphainterplanetary.thinker.ui.viewmodel.ProjectDetailViewModel
 import alphainterplanetary.thinker.util.formatDuration
 import alphainterplanetary.thinker.util.normalizeWhitespace
+import alphainterplanetary.thinker.util.normalizeInlineWhitespace
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -1198,7 +1199,7 @@ private fun ProjectSynopsis(
   ) {
     Text("Synopsis:", style = MaterialTheme.typography.titleSmall)
     ScrollableOverflowText(
-      text = synopsis.normalizeWhitespace(),
+      text = synopsis.normalizeInlineWhitespace(),
       collapsedMaxLines = if (expanded) Int.MAX_VALUE else 5,
       fillViewportHeight = expanded,
       style = MaterialTheme.typography.bodyMedium,

@@ -9,7 +9,6 @@ As phases are completed they move from this file to the end of IMPLEMENTATION-PL
 Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` need a product/technical decision before implementation starts.
 
 ### Uncategorized / New
-- [ ]
 
 ### 5C. Project Detail & Question Workflow
 - [x] **Retry title generation:** On title generation failure, retry automatically once. Title recommendation retries once inside the task before surfacing failure.
@@ -31,15 +30,18 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [x] **Answer dialog scroll/keyboard:** Can't scroll to bottom row of buttons when keyboard is up and question is long. `StandardAnswerDialog` now uses a bounded scrollable body (buttons inside the scroll) with IME padding; compact landscape also gets IME padding.
 - [x] Hide answer history if there's only one entry
 - [x] Mark questions as stock research or can be answered by a web or ai query. questions like "what challenges do small businesses face with ..." are somewhat generic and may not be the main focus of the project — Resolved via prompt guidance discouraging generic/web-researchable questions; existing ignore handles slip-throughs.
-- [ ] the one-phase-at-a-time thing can be a little tiring; sometimes you want to deep dive vs do big picture consideration.  Think of ways to broaden the experience.  Maybe allow picking a different phase to make questions from?
+- [x] **Synopsis formatting** newlines are discarded when displaying synopsis on ProjectDetailScreen
+- [ ] **explain this question** give more context on a question in a "what do you mean" sort of way.  probably uses same summarized project context as generate questions but asks about a question in particular
 - [ ] Enhance/promote chat interface to chat about the current project viewed.  Using our summarization powers we can add context about the project to a chat session.  Maybe this fits in a similar way as the explain this question ui.
 - [ ] **Research: Query-synthesis engine API:** Add a `PlanningEngine` method to suggest **multiple (1-3) ranked/labelled alternative queries** for a question from project context (title, synopsis, phase, question, relevant prior answers/drafts). Engines that cannot synthesize (no capable model/window, Offline, etc.) must not throw exceptions here; degrade gracefully to a cheap heuristic or don't show any suggested searches. Persist cached suggestions on `Question` (or an associated record) with clear invalidation/refresh semantics (explicit refresh; question text edit; avoid surprising auto-regeneration) and reuse cached values when opening Research.
 - [ ] **Research: dialog UX:** Present suggested query options as clickable actions (replace the text in freeform search field) alongside the free-form search-terms field. Show progress spinner placeholder(s) while waiting to fill them in. The user can always edit terms and launch immediately without waiting for suggestions. Provide a refresh/regenerate button to generate 1-3 more (unclear if we should supply the "rejected" suggestions in the prompt)
 - [ ] **Research: On-demand synthesis + responsive UI:** When the answer dialog opens, kick off query generation if nothing is cached. Prefill immediately (question text/cached suggestion) and attach to a background task as needed; show a lightweight generating state, allow launching with current/free-form terms while synthesis runs, support cancel/timeout/error handling, add a “Regenerate” action, and never block the browser handoff on a slow model.
 - [ ] **Research: Precompute and cache suggestions:** Optionally run a bulk background task after each question-generation round to synthesize/cache queries for that round’s questions. 
 - [ ] **Unanswered question count** put as many questions on screen that will fit without scrolling (leaving space for the shuffle row as well) 
-- [ ] **explain this question** give more context on a question in a "what do you mean" sort of way.  probably uses same summarized project context as generate questions but asks about a question in particular
 - [ ] **Ask the engine if the phase is nearing completion** Much like "Get More Questions" in tone, perhaps we can ask the engine how complete it thinks a phase is and if there are any glaring holes to fill.  Sometimes it can feel like squeezing a stone to get more questions, and more that are not nitpicky.  We're trying to fill blind spots, not negotiate minutiae.  Not sure if this is something we can do in the background as questions answer or as part of the generate questions task, etc.
+- [ ] Delete project undo bar should limit the title text it uses.  Ideally hits around two lines of text for the screen dimensions it's working with, but a hard limit of 50 characters would work OK too.
+- [ ] Preserve cursor and scroll position when expanding / collapsing text areas
+- [ ] the one-phase-at-a-time thing can be a little tiring; sometimes you want to deep dive vs do big picture consideration.  Think of ways to broaden the experience.  Maybe allow picking a different phase to make questions from?
 
 ### 5G. Long-Running Tasks & Responsiveness
 - [ ] **Mobile background task handling:** Evaluate task frameworks/approaches for mobile going to sleep and background execution constraints. provide best-available handling of things.  On mobile it should survive being backgrounded and ideally the device being locked.  Keep a remote connection alive if possible.  If a task suffers a network failure due to backgrounding/locking try to preserve any work done and continue the task when available. Interrupted/background-killed generation should resolve to a visible retryable failed round outcome (with detail), not a stuck pending/empty state.
@@ -47,6 +49,8 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [x] **Persisted generation-failure fallback:** Show the last failed question-generation round outcome/detail from project state when no in-memory failed task exists (e.g. after restart/process death), so the empty state still explains what happened and offers retry. `ProjectDetailScreen` now falls back to `Project.currentPhaseFailure` when there is no active/failed in-memory question-generation task.
 - [ ] **Generation timing data:** Collect real-world generation-task timing/outcome data (task kind, engine/model, success/failure/cancel, duration; optionally prompt/context size) to improve time-expectation copy and set better expectations for custom remote LLMs. Local-only for now.
 - [ ] **Background notifications:** Implement background notifications for long-running LLM tasks (define triggers, platforms/constraints, and user settings).
+- [ ] **Task Snackbar can be behind system UI** if system button navigation is turned on the running task indicators can appear behind the button bar UI.
+- [ ] **Task snackbar on unrelated projects** if you navigate away from the project that kicked off a task, the snackbar remains.  Let's move to a FAB quick button to jump to active tasks in this case.  
 
 ### 5D. Export Library UX
 - [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart

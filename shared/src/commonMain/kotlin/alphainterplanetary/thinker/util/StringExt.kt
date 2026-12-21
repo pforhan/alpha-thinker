@@ -1,6 +1,22 @@
 package alphainterplanetary.thinker.util
 
-fun String.normalizeWhitespace(): String = replace(Regex("\\s+"), " ").trim()
+private val horizontalWhitespaceRegex = Regex("[\\s&&[^\\r\\n]]+")
+private val multipleNewlinesRegex = Regex("\\n{3,}")
+private val allWhitespaceRegex = Regex("\\s+")
+
+/** Collapses all whitespace runs to a single space and trims the ends. */
+fun String.normalizeWhitespace(): String =
+  replace(allWhitespaceRegex, " ").trim()
+
+/**
+ * Collapses horizontal whitespace to single spaces while preserving line breaks.
+ * Runs of three or more newlines are collapsed to a single blank line.
+ */
+fun String.normalizeInlineWhitespace(): String =
+  replace(horizontalWhitespaceRegex, " ")
+    .lines()
+    .joinToString("\n") { it.trim() }
+    .replace(multipleNewlinesRegex, "\n\n").trim()
 
 /** The first JSON array contained in this string, if any (ignoring fences and prose). */
 fun String.jsonArray(): String? {
