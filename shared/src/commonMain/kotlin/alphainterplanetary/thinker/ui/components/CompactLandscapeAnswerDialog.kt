@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -45,8 +47,8 @@ import androidx.compose.ui.window.DialogProperties
 internal fun CompactLandscapeAnswerDialog(
   question: Question,
   phase: Phase,
-  answerText: String,
-  onAnswerTextChange: (String) -> Unit,
+  answerValue: TextFieldValue,
+  onAnswerValueChange: (TextFieldValue) -> Unit,
   questionText: String,
   onQuestionTextChange: (String) -> Unit,
   isEditingQuestion: Boolean,
@@ -55,6 +57,7 @@ internal fun CompactLandscapeAnswerDialog(
   hasAnswer: Boolean,
   focusRequester: FocusRequester,
   maxDialogHeight: Dp,
+  bodyScrollState: ScrollState = rememberScrollState(),
   onDismiss: () -> Unit,
   onUnignore: () -> Unit,
   onDelete: () -> Unit,
@@ -156,7 +159,7 @@ internal fun CompactLandscapeAnswerDialog(
           Column(
             modifier = Modifier
               .weight(1f)
-              .verticalScroll(rememberScrollState()),
+              .verticalScroll(bodyScrollState),
             verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
           ) {
             if (question.isIgnored) {
@@ -177,8 +180,8 @@ internal fun CompactLandscapeAnswerDialog(
 
             Box {
               OutlinedTextField(
-                value = answerText,
-                onValueChange = onAnswerTextChange,
+                value = answerValue,
+                onValueChange = onAnswerValueChange,
                 enabled = !question.isIgnored,
                 label = { Text("Answer") },
                 modifier = Modifier

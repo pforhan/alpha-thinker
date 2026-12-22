@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -46,7 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 
@@ -90,9 +93,11 @@ fun EditProjectDialog(
   onRegenerateTitle: (() -> Unit)? = null,
 ) {
   var title by remember { mutableStateOf(project.title) }
-  var synopsis by remember { mutableStateOf(project.synopsis) }
+  var synopsis by remember {
+    mutableStateOf(TextFieldValue(project.synopsis, TextRange(project.synopsis.length)))
+  }
   var updateMode by remember { mutableStateOf(ProjectUpdateMode.KEEP) }
-  val synopsisChanged = synopsis.trim() != project.synopsis.trim()
+  val synopsisChanged = synopsis.text.trim() != project.synopsis.trim()
 
   ProjectDialog(
     mode = ProjectDialogMode.Edit,
@@ -110,7 +115,7 @@ fun EditProjectDialog(
     onConfirm = {
       onSave(
         title.trim(),
-        synopsis.trim(),
+        synopsis.text.trim(),
         if (synopsisChanged) updateMode else ProjectUpdateMode.KEEP,
       )
     },
@@ -124,7 +129,7 @@ fun CreateProjectDialog(
   onCreate: (title: String, synopsis: String) -> Unit,
 ) {
   var title by remember { mutableStateOf("") }
-  var synopsis by remember { mutableStateOf("") }
+  var synopsis by remember { mutableStateOf(TextFieldValue()) }
   var showTitleField by remember { mutableStateOf(false) }
 
   ProjectDialog(
@@ -140,7 +145,7 @@ fun CreateProjectDialog(
     onToggleTitleField = { showTitleField = !showTitleField },
     confirmLabel = "Create",
     onDismiss = onDismiss,
-    onConfirm = { onCreate(title.trim(), synopsis.trim()) },
+    onConfirm = { onCreate(title.trim(), synopsis.text.trim()) },
   )
 }
 
@@ -149,8 +154,8 @@ private fun ProjectDialog(
   mode: ProjectDialogMode,
   title: String,
   onTitleChange: (String) -> Unit,
-  synopsis: String,
-  onSynopsisChange: (String) -> Unit,
+  synopsis: TextFieldValue,
+  onSynopsisChange: (TextFieldValue) -> Unit,
   updateMode: ProjectUpdateMode,
   onUpdateModeChange: (ProjectUpdateMode) -> Unit,
   showUpdateOptions: Boolean,
@@ -163,10 +168,11 @@ private fun ProjectDialog(
 ) {
   val isEdit = mode == ProjectDialogMode.Edit
   val synopsisFocusRequester = remember { FocusRequester() }
+  val synopsisScrollState = rememberScrollState()
   var focusMode by remember { mutableStateOf(false) }
-  var synopsisHadText by remember { mutableStateOf(synopsis.isNotEmpty()) }
-  LaunchedEffect(synopsis) {
-    if (synopsis.isNotEmpty()) synopsisHadText = true
+  var synopsisHadText by remember { mutableStateOf(synopsis.text.isNotEmpty()) }
+  LaunchedEffect(synopsis.text) {
+    if (synopsis.text.isNotEmpty()) synopsisHadText = true
   }
   val synopsisPlaceholder = cyclingSynopsisHint(enabled = !isEdit && !synopsisHadText)
   LaunchedEffect(Unit, focusMode) {
@@ -175,8 +181,8 @@ private fun ProjectDialog(
 
   if (focusMode) {
     FocusModeTextDialog(
-      text = synopsis,
-      onTextChange = onSynopsisChange,
+      value = synopsis,
+      onValueChange = onSynopsisChange,
       title = "Synopsis",
       placeholder = synopsisPlaceholder,
       confirmLabel = confirmLabel,
@@ -184,6 +190,7 @@ private fun ProjectDialog(
       onDismiss = onDismiss,
       onExitFocusMode = { focusMode = false },
       focusRequester = synopsisFocusRequester,
+      scrollState = synopsisScrollState,
     )
     return
   }

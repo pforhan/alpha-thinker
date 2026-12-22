@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -30,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 
 @Composable
 fun ProjectNotesDialog(
@@ -41,14 +44,15 @@ fun ProjectNotesDialog(
   onSave: (String) -> Unit,
 ) {
   val initial = notes.orEmpty()
-  var text by remember(notes) { mutableStateOf(initial) }
+  var text by remember(notes) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
   var showDiscardConfirm by remember { mutableStateOf(false) }
   var focusMode by remember { mutableStateOf(false) }
   val focusRequester = remember { FocusRequester() }
-  val dirty = text != initial
+  val notesScrollState = rememberScrollState()
+  val dirty = text.text != initial
 
   LaunchedEffect(focusMode) {
-    if (focusMode) focusRequester.requestFocus()
+    focusRequester.requestFocus()
   }
 
   fun requestDismiss() {
@@ -76,15 +80,16 @@ fun ProjectNotesDialog(
     )
   } else if (focusMode) {
     FocusModeTextDialog(
-      text = text,
-      onTextChange = { text = it },
+      value = text,
+      onValueChange = { text = it },
       title = "Notes",
       placeholder = "Add notes…",
       confirmLabel = "Save",
-      onConfirm = { onSave(text) },
+      onConfirm = { onSave(text.text) },
       onDismiss = ::requestDismiss,
       onExitFocusMode = { focusMode = false },
       focusRequester = focusRequester,
+      scrollState = notesScrollState,
     )
   } else {
     AlertDialog(
@@ -154,7 +159,7 @@ fun ProjectNotesDialog(
         }
       },
       confirmButton = {
-        TextButton(onClick = { onSave(text) }) {
+        TextButton(onClick = { onSave(text.text) }) {
           Text("Save")
         }
       },

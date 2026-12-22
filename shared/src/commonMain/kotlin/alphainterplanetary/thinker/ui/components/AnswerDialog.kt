@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,7 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
 enum class AnswerDialogResult {
@@ -69,11 +72,13 @@ fun AnswerDialog(
   onResult: (AnswerDialogResult, String, String?) -> Unit,
 ) {
   val persistedAnswerText = question.currentAnswer?.text ?: question.draftText ?: ""
-  var answerText by remember(question.id) { mutableStateOf(persistedAnswerText) }
+  var answerValue by remember(question.id) {
+    mutableStateOf(TextFieldValue(persistedAnswerText, TextRange(persistedAnswerText.length)))
+  }
   var lastSyncedAnswerText by remember(question.id) { mutableStateOf(persistedAnswerText) }
   LaunchedEffect(persistedAnswerText) {
-    if (answerText == lastSyncedAnswerText) {
-      answerText = persistedAnswerText
+    if (answerValue.text == lastSyncedAnswerText) {
+      answerValue = TextFieldValue(persistedAnswerText, TextRange(persistedAnswerText.length))
     }
     lastSyncedAnswerText = persistedAnswerText
   }
@@ -93,6 +98,8 @@ fun AnswerDialog(
   var historyExpanded by remember(question.id) { mutableStateOf(false) }
   var focusMode by remember { mutableStateOf(false) }
   val focusRequester = remember { FocusRequester() }
+  val answerScrollState = rememberScrollState()
+  val dialogBodyScrollState = rememberScrollState()
   val uriHandler = LocalUriHandler.current
 
   // Anything to clear: a committed answer, a draft, or — ignoring a question
@@ -111,7 +118,7 @@ fun AnswerDialog(
   }
 
   fun save(completed: Boolean) {
-    val trimmed = answerText.trim()
+    val trimmed = answerValue.text.trim()
     onResult(
       when {
         trimmed.isBlank() -> AnswerDialogResult.DeletedAnswer
@@ -130,7 +137,7 @@ fun AnswerDialog(
   }
 
   val currentQuestion by rememberUpdatedState(question)
-  val currentAnswerText by rememberUpdatedState(answerText)
+  val currentAnswerText by rememberUpdatedState(answerValue.text)
   val currentQuestionText by rememberUpdatedState(questionText)
   val currentEditingQuestion by rememberUpdatedState(editingQuestion)
   val currentOnAutoSave by rememberUpdatedState(onAutoSave)
@@ -170,8 +177,8 @@ fun AnswerDialog(
 
   if (focusMode) {
     FocusModeTextDialog(
-      text = answerText,
-      onTextChange = { answerText = it },
+      value = answerValue,
+      onValueChange = { answerValue = it },
       title = "Answer",
       placeholder = "Write your answer…",
       confirmLabel = "Done",
@@ -180,6 +187,7 @@ fun AnswerDialog(
       onDismiss = { focusMode = false },
       onExitFocusMode = { focusMode = false },
       focusRequester = focusRequester,
+      scrollState = answerScrollState,
     )
   } else {
     BoxWithConstraints {
@@ -193,8 +201,8 @@ fun AnswerDialog(
         CompactLandscapeAnswerDialog(
           question = question,
           phase = phase,
-          answerText = answerText,
-          onAnswerTextChange = { answerText = it },
+          answerValue = answerValue,
+          onAnswerValueChange = { answerValue = it },
           questionText = questionText,
           onQuestionTextChange = { questionText = it },
           isEditingQuestion = editingQuestion,
@@ -203,14 +211,15 @@ fun AnswerDialog(
           hasAnswer = hasAnswer,
           focusRequester = focusRequester,
           maxDialogHeight = maxHeight,
+          bodyScrollState = dialogBodyScrollState,
           onDismiss = onDismiss,
           onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
           onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
           onResearch = { showResearchTerms = true },
           historyExpanded = historyExpanded,
           onHistoryExpandedChange = { historyExpanded = it },
-          currentEditorText = answerText,
-          onUseRevision = { answerText = it },
+          currentEditorText = answerValue.text,
+          onUseRevision = { answerValue = TextFieldValue(it, TextRange(it.length)) },
           onSaveDraft = { save(completed = false) },
           onSaveAnswer = { save(completed = true) },
           onEnterFocusMode = { focusMode = true },
@@ -219,8 +228,8 @@ fun AnswerDialog(
         StandardAnswerDialog(
           question = question,
           phase = phase,
-          answerText = answerText,
-          onAnswerTextChange = { answerText = it },
+          answerValue = answerValue,
+          onAnswerValueChange = { answerValue = it },
           questionText = questionText,
           onQuestionTextChange = { questionText = it },
           isEditingQuestion = editingQuestion,
@@ -228,14 +237,15 @@ fun AnswerDialog(
           onExplain = onExplain?.let { cb -> { cb(explainPrompt()) } },
           hasAnswer = hasAnswer,
           focusRequester = focusRequester,
+          bodyScrollState = dialogBodyScrollState,
           onDismiss = onDismiss,
           onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
           onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
           onResearch = { showResearchTerms = true },
           historyExpanded = historyExpanded,
           onHistoryExpandedChange = { historyExpanded = it },
-          currentEditorText = answerText,
-          onUseRevision = { answerText = it },
+          currentEditorText = answerValue.text,
+          onUseRevision = { answerValue = TextFieldValue(it, TextRange(it.length)) },
           onSaveDraft = { save(completed = false) },
           onSaveAnswer = { save(completed = true) },
           onEnterFocusMode = { focusMode = true },

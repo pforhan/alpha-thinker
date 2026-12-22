@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
@@ -61,8 +64,8 @@ fun FocusModeToggleButton(
  */
 @Composable
 fun FocusModeTextDialog(
-  text: String,
-  onTextChange: (String) -> Unit,
+  value: TextFieldValue,
+  onValueChange: (TextFieldValue) -> Unit,
   title: String = "",
   placeholder: String = "",
   confirmLabel: String,
@@ -72,6 +75,7 @@ fun FocusModeTextDialog(
   onExitFocusMode: () -> Unit,
   focusRequester: FocusRequester? = null,
   keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+  scrollState: ScrollState = rememberScrollState(),
 ) {
   Dialog(
     onDismissRequest = onDismiss,
@@ -124,8 +128,8 @@ fun FocusModeTextDialog(
           color = MaterialTheme.colorScheme.onSurface,
         )
         BasicTextField(
-          value = text,
-          onValueChange = onTextChange,
+          value = value,
+          onValueChange = onValueChange,
           modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
@@ -142,7 +146,7 @@ fun FocusModeTextDialog(
           keyboardOptions = keyboardOptions,
           decorationBox = { innerTextField ->
             Box {
-              if (text.isEmpty() && placeholder.isNotEmpty()) {
+              if (value.text.isEmpty() && placeholder.isNotEmpty()) {
                 AnimatedContent(
                   targetState = placeholder,
                   transitionSpec = {

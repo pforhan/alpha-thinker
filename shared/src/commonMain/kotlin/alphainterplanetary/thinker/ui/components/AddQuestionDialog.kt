@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButtonDefaults
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
 
 @Composable
@@ -33,11 +35,12 @@ fun AddQuestionDialog(
   onAdd: (questionText: String, answerText: String, completed: Boolean) -> Unit,
 ) {
   var questionText by remember { mutableStateOf("") }
-  var answerText by remember { mutableStateOf("") }
+  var answerText by remember { mutableStateOf(TextFieldValue()) }
   var showAnswerField by remember { mutableStateOf(false) }
   var focusMode by remember { mutableStateOf(false) }
   val questionFocusRequester = remember { FocusRequester() }
   val answerFocusRequester = remember { FocusRequester() }
+  val answerScrollState = rememberScrollState()
 
   LaunchedEffect(Unit) {
     questionFocusRequester.requestFocus()
@@ -50,12 +53,12 @@ fun AddQuestionDialog(
   }
 
   val hasQuestion = questionText.trim().isNotBlank()
-  val hasAnswer = answerText.trim().isNotBlank()
+  val hasAnswer = answerText.text.trim().isNotBlank()
 
   if (focusMode) {
     FocusModeTextDialog(
-      text = answerText,
-      onTextChange = { answerText = it },
+      value = answerText,
+      onValueChange = { answerText = it },
       title = "Answer",
       placeholder = "Write an answer…",
       confirmLabel = "Done",
@@ -64,6 +67,7 @@ fun AddQuestionDialog(
       onDismiss = { focusMode = false },
       onExitFocusMode = { focusMode = false },
       focusRequester = answerFocusRequester,
+      scrollState = answerScrollState,
     )
     return
   }
@@ -135,7 +139,7 @@ fun AddQuestionDialog(
     confirmButton = {
       TextButton(
         onClick = {
-          onAdd(questionText.trim(), answerText.trim(), hasAnswer)
+          onAdd(questionText.trim(), answerText.text.trim(), hasAnswer)
         },
         enabled = hasQuestion,
       ) {
