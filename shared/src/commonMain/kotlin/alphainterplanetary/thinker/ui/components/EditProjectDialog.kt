@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -89,7 +90,7 @@ enum class ProjectDialogMode {
 fun EditProjectDialog(
   project: Project,
   onDismiss: () -> Unit,
-  onSave: (String, String, ProjectUpdateMode) -> Unit,
+  onSave: (String, String, ProjectUpdateMode, Boolean) -> Unit,
   onRegenerateTitle: (() -> Unit)? = null,
 ) {
   var title by remember { mutableStateOf(project.title) }
@@ -97,7 +98,10 @@ fun EditProjectDialog(
     mutableStateOf(TextFieldValue(project.synopsis, TextRange(project.synopsis.length)))
   }
   var updateMode by remember { mutableStateOf(ProjectUpdateMode.KEEP) }
+  var renameTitleInContent by remember { mutableStateOf(true) }
   val synopsisChanged = synopsis.text.trim() != project.synopsis.trim()
+  val titleChanged = title.trim() != project.title.trim()
+  val canRenameTitleInContent = titleChanged && project.title.isNotBlank() && title.trim().isNotBlank()
 
   ProjectDialog(
     mode = ProjectDialogMode.Edit,
@@ -117,9 +121,13 @@ fun EditProjectDialog(
         title.trim(),
         synopsis.text.trim(),
         if (synopsisChanged) updateMode else ProjectUpdateMode.KEEP,
+        canRenameTitleInContent && renameTitleInContent,
       )
     },
     onRegenerateTitle = onRegenerateTitle,
+    showRenameTitleOption = canRenameTitleInContent,
+    renameTitleInContent = renameTitleInContent,
+    onRenameTitleInContentChange = { renameTitleInContent = it },
   )
 }
 
@@ -165,6 +173,9 @@ private fun ProjectDialog(
   onDismiss: () -> Unit,
   onConfirm: () -> Unit,
   onRegenerateTitle: (() -> Unit)? = null,
+  showRenameTitleOption: Boolean = false,
+  renameTitleInContent: Boolean = true,
+  onRenameTitleInContentChange: (Boolean) -> Unit = {},
 ) {
   val isEdit = mode == ProjectDialogMode.Edit
   val synopsisFocusRequester = remember { FocusRequester() }
@@ -233,6 +244,15 @@ private fun ProjectDialog(
               null
             },
           )
+          if (showRenameTitleOption) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Checkbox(
+                checked = renameTitleInContent,
+                onCheckedChange = onRenameTitleInContentChange,
+              )
+              Text("Also replace the old title in questions and answers")
+            }
+          }
           Spacer(modifier = Modifier.height(Dimens.FormGap))
         }
 

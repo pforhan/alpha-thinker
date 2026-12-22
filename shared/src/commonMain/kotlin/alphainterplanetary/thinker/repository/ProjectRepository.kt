@@ -24,6 +24,7 @@ import alphainterplanetary.thinker.export.ImportProjectResult
 import alphainterplanetary.thinker.export.ProjectExportRenderer
 import alphainterplanetary.thinker.export.ProjectInterchangeImport
 import alphainterplanetary.thinker.model.Answer
+import alphainterplanetary.thinker.model.AnswerState
 import alphainterplanetary.thinker.model.ExportConfig
 import alphainterplanetary.thinker.model.Project
 import alphainterplanetary.thinker.model.Question
@@ -174,10 +175,12 @@ class ProjectRepository @Inject constructor(
         engine.recommendTitle(reloaded.synopsis, activityId = taskId)
       }
       if (recommended.isNotBlank()) {
+        val newTitle = recommended.take(TITLE_LIMIT)
         projectWrites.announce {
           storage.saveProject(
             reloaded.copy(
-              title = recommended.take(TITLE_LIMIT),
+              title = newTitle,
+              questions = renameProjectTitleInContent(reloaded.questions, reloaded.title, newTitle),
               updatedAt = now(),
             )
           )
@@ -359,9 +362,11 @@ class ProjectRepository @Inject constructor(
     title: String,
     synopsis: String,
     mode: ProjectUpdateMode,
+    renameTitleInContent: Boolean = false,
   ): Project? {
     val project = storage.getProject(id) ?: return null
     val now = now()
+    val newTitle = title.trim().take(TITLE_LIMIT)
 
     val updatedQuestions = when (mode) {
       ProjectUpdateMode.CLEAR -> project.questions.map { it.resetState() }
@@ -375,11 +380,16 @@ class ProjectRepository @Inject constructor(
 
       ProjectUpdateMode.KEEP -> project.questions
     }
+    val renamedQuestions = if (renameTitleInContent) {
+      renameProjectTitleInContent(updatedQuestions, project.title, newTitle)
+    } else {
+      updatedQuestions
+    }
 
     val updatedProject = project.copy(
       synopsis = synopsis.trim(),
-      title = title.trim().take(TITLE_LIMIT),
-      questions = updatedQuestions,
+      title = newTitle,
+      questions = renamedQuestions,
       updatedAt = now,
     )
     projectWrites.announce { storage.saveProject(updatedProject) }
@@ -952,6 +962,34 @@ class ProjectRepository @Inject constructor(
     questionText?.trim()?.takeIf { it.isNotBlank() && it != question.text }?.let { edited ->
       question.copy(text = edited)
     } ?: question
+
+  private fun renameProjectTitleInContent(
+    questions: List<Question>,
+    oldTitle: String,
+    newTitle: String,
+  ): List<Question> {
+    val old = oldTitle.trim()
+    val replacement = newTitle.trim()
+    if (old.isBlank() || replacement.isBlank() || old == replacement) return questions
+    return questions.map { question ->
+      val renamedText = question.text.replace(old, replacement)
+      val renamedAnswers =
+        if (question.answerState == alphainterplanetary.thinker.model.AnswerState.Unanswered ||
+          question.answers.isEmpty()
+        ) {
+          question.answers
+        } else {
+          question.answers.mapIndexed { index, answer ->
+            if (index == 0) answer.copy(text = answer.text.replace(old, replacement)) else answer
+          }
+        }
+      if (renamedText == question.text && renamedAnswers == question.answers) {
+        question
+      } else {
+        question.copy(text = renamedText, answers = renamedAnswers)
+      }
+    }
+  }
 
   /** Moves all active projects to Trash. */
   suspend fun softDeleteAllActiveProjects() {

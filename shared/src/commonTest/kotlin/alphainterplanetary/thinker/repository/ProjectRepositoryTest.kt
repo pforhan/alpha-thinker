@@ -245,6 +245,33 @@ class ProjectRepositoryTest {
     assertEquals("Mine", storage.getProject("p1")?.title)
   }
 
+  @Test
+  fun `regenerateTitle renames existing title in question and current answer text`() = runTest {
+    val generator = FakePlanningEngine().apply { recommendedTitle = "New Name" }
+    val project = untitledProject().copy(
+      title = "Old Name",
+      questions = listOf(
+        question(
+          "q1",
+          text = "What is Old Name?",
+          answers = listOf(answer("q1", "Old Name is a thing.", id = "a1")),
+        ),
+      ),
+    )
+    val storage = FakeStorage(mutableMapOf("p1" to project))
+    val runner = TaskRunner(CoroutineScope(coroutineContext))
+    val repository = repo(storage = storage, generator = generator, runner = runner)
+
+    repository.regenerateTitle("p1")
+    testScheduler.advanceUntilIdle()
+
+    val updated = storage.getProject("p1")
+    assertNotNull(updated)
+    assertEquals("New Name", updated.title)
+    assertEquals("What is New Name?", updated.questions.single().text)
+    assertEquals("New Name is a thing.", updated.questions.single().currentAnswer?.text)
+  }
+
   // ---------- updateProject ----------
 
   @Test
@@ -354,6 +381,86 @@ class ProjectRepositoryTest {
     )
 
     assertNull(result)
+  }
+
+  @Test
+  fun `updateProject renames title in question and current answer text when requested`() = runTest {
+    val original = Project(
+      id = "p1",
+      synopsis = "synopsis",
+      title = "Old Name",
+      status = "Draft",
+      questions = listOf(
+        question(
+          "q1",
+          text = "How does Old Name make money?",
+          answers = listOf(
+            answer("q1", "Old Name sells subscriptions.", id = "a2", createdAt = now),
+            answer("q1", "Old Name sold ads.", id = "a1", createdAt = Instant.DISTANT_PAST),
+          ),
+        ),
+        question(
+          "q2",
+          text = "What is the launch plan?",
+          draftText = "Old Name launches in May.",
+          draftUpdatedAt = now,
+        ),
+        question("q3", text = "No title mention here"),
+      ),
+      createdAt = now,
+      updatedAt = now,
+    )
+    val storage = FakeStorage(mutableMapOf("p1" to original))
+    val repository = repo(storage = storage)
+
+    val updated = repository.updateProject(
+      id = "p1",
+      title = "New Name",
+      synopsis = "synopsis",
+      mode = ProjectUpdateMode.KEEP,
+      renameTitleInContent = true,
+    )
+
+    assertNotNull(updated)
+    assertEquals("New Name", updated.title)
+    assertEquals("How does New Name make money?", updated.questions[0].text)
+    assertEquals("New Name sells subscriptions.", updated.questions[0].currentAnswer?.text)
+    assertEquals("Old Name sold ads.", updated.questions[0].answers[1].text)
+    assertEquals("New Name launches in May.", updated.questions[1].draftText)
+    assertEquals("What is the launch plan?", updated.questions[1].text)
+    assertEquals("No title mention here", updated.questions[2].text)
+  }
+
+  @Test
+  fun `updateProject leaves content unchanged when rename not requested`() = runTest {
+    val original = Project(
+      id = "p1",
+      synopsis = "synopsis",
+      title = "Old Name",
+      status = "Draft",
+      questions = listOf(
+        question(
+          "q1",
+          text = "How does Old Name make money?",
+          answers = listOf(answer("q1", "Old Name sells subscriptions.", id = "a1")),
+        ),
+      ),
+      createdAt = now,
+      updatedAt = now,
+    )
+    val storage = FakeStorage(mutableMapOf("p1" to original))
+    val repository = repo(storage = storage)
+
+    val updated = repository.updateProject(
+      id = "p1",
+      title = "New Name",
+      synopsis = "synopsis",
+      mode = ProjectUpdateMode.KEEP,
+    )
+
+    assertNotNull(updated)
+    assertEquals("How does Old Name make money?", updated.questions[0].text)
+    assertEquals("Old Name sells subscriptions.", updated.questions[0].currentAnswer?.text)
   }
 
   // ---------- getUnansweredQuestions ----------

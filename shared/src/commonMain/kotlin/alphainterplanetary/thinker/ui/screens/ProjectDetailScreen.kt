@@ -303,8 +303,8 @@ fun ProjectDetailScreen(
       EditProjectDialog(
         project = project,
         onDismiss = { showEditDialog = false },
-        onSave = { title, synopsis, mode ->
-          viewModel.updateProject(projectId, title, synopsis, mode)
+        onSave = { title, synopsis, mode, renameTitleInContent ->
+          viewModel.updateProject(projectId, title, synopsis, mode, renameTitleInContent)
           showEditDialog = false
           viewModel.loadProject(projectId)
           if (mode == ProjectUpdateMode.CLEAR || mode == ProjectUpdateMode.CLEAR_QUESTIONS) {

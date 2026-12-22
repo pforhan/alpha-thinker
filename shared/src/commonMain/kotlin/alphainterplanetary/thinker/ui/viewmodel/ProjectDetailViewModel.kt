@@ -458,10 +458,16 @@ class ProjectDetailViewModel(
     }
   }
 
-  fun updateProject(id: String, title: String, synopsis: String, mode: ProjectUpdateMode) {
+  fun updateProject(
+    id: String,
+    title: String,
+    synopsis: String,
+    mode: ProjectUpdateMode,
+    renameTitleInContent: Boolean = false,
+  ) {
     vmScope.launch {
       try {
-        val project = repository.updateProject(id, title, synopsis, mode)
+        val project = repository.updateProject(id, title, synopsis, mode, renameTitleInContent)
         if (project != null) {
           _uiState.value = successFor(project)
         }
