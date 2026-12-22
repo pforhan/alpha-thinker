@@ -76,6 +76,7 @@ kotlin {
   sourceSets {
     all {
       languageSettings.optIn("kotlin.time.ExperimentalTime")
+      languageSettings.optIn("androidx.compose.material3.ExperimentalMaterial3Api")
     }
 
     commonMain.dependencies {
@@ -111,7 +112,7 @@ kotlin {
           layout.projectDirectory.dir("webWorker/worker").asFile
         )
       )
-      implementation(npm("@sqlite.org/sqlite-wasm", "3.50.4-build1"))
+      implementation(npm("@sqlite.org/sqlite-wasm", "3.55.0-build1"))
     }
 
     val desktopMain by getting {
