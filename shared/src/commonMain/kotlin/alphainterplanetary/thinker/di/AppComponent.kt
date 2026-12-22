@@ -26,7 +26,9 @@ import alphainterplanetary.thinker.repository.ExportRepository
 import alphainterplanetary.thinker.repository.ProjectRepository
 import alphainterplanetary.thinker.repository.ProjectWrites
 import alphainterplanetary.thinker.repository.SettingsRepository
+import alphainterplanetary.thinker.tasks.BackgroundTaskGuard
 import alphainterplanetary.thinker.tasks.TaskRunner
+import alphainterplanetary.thinker.tasks.provideBackgroundTaskGuard
 import alphainterplanetary.thinker.tools.ProjectSimulator
 import alphainterplanetary.thinker.tools.SampleProjectGenerator
 import kotlinx.coroutines.CoroutineScope
@@ -107,10 +109,16 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
 
   @AppScope
   @Provides
+  fun providesBackgroundTaskGuard(): BackgroundTaskGuard =
+    provideBackgroundTaskGuard(platformContext)
+
+  @AppScope
+  @Provides
   fun providesTaskRunner(
     scope: CoroutineScope,
     activityLogger: ActivityLogger,
-  ): TaskRunner = TaskRunner(scope, activityLogger)
+    backgroundTaskGuard: BackgroundTaskGuard,
+  ): TaskRunner = TaskRunner(scope, activityLogger, backgroundTaskGuard)
 
   @AppScope
   @Provides

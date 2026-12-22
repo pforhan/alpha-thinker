@@ -66,6 +66,7 @@ import kotlinx.coroutines.withContext
 class TaskRunner(
   private val scope: CoroutineScope,
   private val activityLogger: ActivityLogger? = null,
+  private val backgroundTaskGuard: BackgroundTaskGuard = NoOpBackgroundTaskGuard,
 ) {
   private val _tasks = MutableStateFlow<List<GenerationTask>>(emptyList())
 
@@ -78,6 +79,10 @@ class TaskRunner(
 
   /** Serializes bodies that touch the same project (they rewrite the whole aggregate). */
   private val projectGuards = mutableMapOf<String, Mutex>()
+
+  private val activeGuardCountLock = Mutex()
+  private var activeGuardCount: Int = 0
+  private var guardToken: Any? = null
 
   /** Live tasks in insertion order; [GenerationTask.status] is the read model. */
   val tasks: StateFlow<List<GenerationTask>> = _tasks.asStateFlow()
@@ -170,6 +175,26 @@ class TaskRunner(
     }
   }
 
+  private suspend fun beginBackgroundGuard(label: String) {
+    activeGuardCountLock.withLock {
+      if (activeGuardCount == 0) {
+        guardToken = runCatching { backgroundTaskGuard.onTaskStarted(label) }.getOrNull()
+      }
+      activeGuardCount++
+    }
+  }
+
+  private suspend fun endBackgroundGuard() {
+    activeGuardCountLock.withLock {
+      activeGuardCount = (activeGuardCount - 1).coerceAtLeast(0)
+      if (activeGuardCount == 0) {
+        val token = guardToken
+        guardToken = null
+        runCatching { backgroundTaskGuard.onTaskFinished(token) }
+      }
+    }
+  }
+
   private fun launchTask(
     task: GenerationTask,
     produce: suspend (taskId: String) -> Unit,
@@ -200,38 +225,43 @@ class TaskRunner(
             }
             val currentTask = _tasks.value.first { it.id == task.id }
             logContext?.started(taskStartLabel(currentTask.kind, currentTask.modelId))
-            var cancelled = false
-            var failure: String? = null
+            beginBackgroundGuard(taskStartLabel(currentTask.kind, currentTask.modelId))
             try {
-              // Installed for the body only — and only once both locks are held,
-              // which is exactly the window [await] refuses to suspend in.
-              withContext(TaskBodyContext(projectId = task.projectId, group = task.group)) {
-                produce(task.id)
+              var cancelled = false
+              var failure: String? = null
+              try {
+                // Installed for the body only — and only once both locks are held,
+                // which is exactly the window [await] refuses to suspend in.
+                withContext(TaskBodyContext(projectId = task.projectId, group = task.group)) {
+                  produce(task.id)
+                }
+              } catch (e: CancellationException) {
+                cancelled = true
+              } catch (e: Exception) {
+                failure = e.message ?: e.toString()
               }
-            } catch (e: CancellationException) {
-              cancelled = true
-            } catch (e: Exception) {
-              failure = e.message ?: e.toString()
-            }
-            val finishedAt = now()
-            val terminal: (GenerationTask) -> GenerationTask = when {
-              cancelled -> { t -> t.asFailed(finishedAt, "Task cancelled") }
-              failure != null -> { t -> t.asFailed(finishedAt, failure) }
-              else -> { t -> t.asSucceeded(finishedAt) }
-            }
-            // The body may have streamed progress via [setProgress]; the durable
-            // log keeps just the terminal row (transient ticks are UI-only).
-            // Terminal logging must outlive cancellation: the Room DAO is a cancellable
-            // suspend point and would drop the row if the coroutine is already cancelled.
-            withContext(NonCancellable) {
-              when {
-                cancelled -> logContext?.closeCancelled()
-                failure != null -> logContext?.closeFailed(failure)
-                else -> logContext?.closeSucceeded()
+              val finishedAt = now()
+              val terminal: (GenerationTask) -> GenerationTask = when {
+                cancelled -> { t -> t.asFailed(finishedAt, "Task cancelled") }
+                failure != null -> { t -> t.asFailed(finishedAt, failure) }
+                else -> { t -> t.asSucceeded(finishedAt) }
               }
-              // Fold any progress/error published via [setProgress] into the terminal
-              // state instead of clobbering it with a stale local read.
-              _tasks.update { list -> list.replace(terminal(list.first { it.id == task.id })) }
+              // The body may have streamed progress via [setProgress]; the durable
+              // log keeps just the terminal row (transient ticks are UI-only).
+              // Terminal logging must outlive cancellation: the Room DAO is a cancellable
+              // suspend point and would drop the row if the coroutine is already cancelled.
+              withContext(NonCancellable) {
+                when {
+                  cancelled -> logContext?.closeCancelled()
+                  failure != null -> logContext?.closeFailed(failure)
+                  else -> logContext?.closeSucceeded()
+                }
+                // Fold any progress/error published via [setProgress] into the terminal
+                // state instead of clobbering it with a stale local read.
+                _tasks.update { list -> list.replace(terminal(list.first { it.id == task.id })) }
+              }
+            } finally {
+              withContext(NonCancellable) { endBackgroundGuard() }
             }
           }
         }
