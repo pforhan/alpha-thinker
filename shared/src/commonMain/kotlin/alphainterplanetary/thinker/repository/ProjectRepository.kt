@@ -256,6 +256,17 @@ class ProjectRepository @Inject constructor(
           priorSummaries = context.summaries,
         )
       } catch (e: CancellationException) {
+        // Cancellation covers user cancel, app close/background interruption, and
+        // process-scope teardown. Persist a retryable round outcome so the UI never
+        // falls back to a stuck pending/empty state after the in-memory task is gone.
+        runCatching {
+          projectWrites.announce {
+            storage.saveProject(
+              reloaded.withRoundOutcome(round.id) { it.withFailed(InterruptedGenerationMessage) }
+                .copy(updatedAt = now())
+            )
+          }
+        }
         throw e
       } catch (e: Exception) {
         // Record why the round came up empty before the task fails, so the UI
@@ -1118,11 +1129,40 @@ class ProjectRepository @Inject constructor(
     return ImportExecutionResult(results)
   }
 
+  /**
+   * Marks generation rounds left [RoundOutcome.Pending] as retryable failures.
+   * A pending round with no in-memory task means the previous app run ended
+   * mid-generation (process death, background/lock kill, force-close) before the
+   * round reached a terminal outcome. Runs once at startup, while [TaskRunner]
+   * has no tasks yet, so it only repairs orphaned work and never interrupts a
+   * live generation.
+   */
+  suspend fun reconcileInterruptedGenerations() {
+    val projects = storage.getAllProjects()
+    val interruptedAt = now()
+    for (project in projects) {
+      val pendingRoundIds = project.rounds
+        .filter { it.outcome == RoundOutcome.Pending }
+        .map { it.id }
+      if (pendingRoundIds.isEmpty()) continue
+      val updated = pendingRoundIds.fold(project) { current, roundId ->
+        current.withRoundOutcome(roundId) { round ->
+          if (round.outcome == RoundOutcome.Pending) {
+            round.withFailed(InterruptedGenerationMessage)
+          } else {
+            round
+          }
+        }
+      }.copy(updatedAt = interruptedAt)
+      projectWrites.announce { storage.saveProject(updated) }
+    }
+  }
+
   /** Parses, validates, and plans an import from compressed `.thinker` bytes (stage 1). */
   suspend fun analyzeInterchangeImport(bytes: ByteArray): ImportPlan =
     ProjectInterchangeImport.analyze(bytes, existingProjects = getAllProjects())
 
-  private companion object {
+  internal companion object {
     /**
      * Why a generation that produced nothing new is reported as a failure:
      * user-facing on the task row, and the round's [RoundOutcome.Failed]
@@ -1139,5 +1179,13 @@ class ProjectRepository @Inject constructor(
      */
     const val NoQuestionsGeneratedMessage =
       "The planner didn't generate any questions for this phase. Try again, or add more detail to the project."
+
+    /**
+     * Recorded when generation was interrupted (user cancel, app close, process
+     * death, or a background/network interruption). The round stays retryable;
+     * any work already saved remains.
+     */
+    const val InterruptedGenerationMessage =
+      "Question generation was interrupted before it finished. Your saved work is still here - retry when you're ready."
   }
 }

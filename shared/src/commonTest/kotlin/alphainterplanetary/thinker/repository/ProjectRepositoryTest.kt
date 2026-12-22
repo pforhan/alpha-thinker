@@ -1792,7 +1792,7 @@ class ProjectRepositoryTest {
   }
 
   @Test
-  fun `a cancelled generation leaves the round Pending rather than Failed`() = runTest {
+  fun `a cancelled generation records a retryable failed round outcome`() = runTest {
     val generator = FakePlanningEngine().apply {
       generationFailure = CancellationException("cancelled")
     }
@@ -1805,12 +1805,41 @@ class ProjectRepositoryTest {
     testScheduler.advanceUntilIdle()
 
     val persisted = assertNotNull(storage.getProject("p1"))
-    assertEquals(
-      RoundOutcome.Pending,
-      persisted.rounds.last().outcome,
-      "a cancelled attempt is not a dead end, so it must not read as one",
+    val outcomeRound = persisted.rounds.last()
+    assertEquals(RoundOutcome.Failed, outcomeRound.outcome)
+    assertEquals(ProjectRepository.InterruptedGenerationMessage, outcomeRound.outcomeDetail)
+    assertEquals(ProjectRepository.InterruptedGenerationMessage, persisted.currentPhaseFailure)
+  }
+
+  @Test
+  fun `startup reconciliation marks orphaned pending rounds as retryable failures`() = runTest {
+    val project = phaseProject(
+      round = round("r1", phase = BuiltInPhase.Design, outcome = RoundOutcome.Pending),
+    ).copy(
+      rounds = listOf(
+        round("r1", phase = BuiltInPhase.Design, outcome = RoundOutcome.Pending),
+        round(
+          "r2",
+          phase = BuiltInPhase.Design,
+          roundNumber = 2,
+          origin = RoundOrigin.UserRequested,
+          outcome = RoundOutcome.MoreAvailable,
+        ),
+      ),
+      questions = listOf(question("q1", roundId = "r2")),
     )
-    assertNull(persisted.currentPhaseFailure)
+    val storage = FakeStorage(mutableMapOf("p1" to project))
+    val repository = repo(storage = storage)
+
+    repository.reconcileInterruptedGenerations()
+
+    val reconciled = assertNotNull(storage.getProject("p1"))
+    val interrupted = reconciled.rounds.first { it.id == "r1" }
+    val untouched = reconciled.rounds.first { it.id == "r2" }
+    assertEquals(RoundOutcome.Failed, interrupted.outcome)
+    assertEquals(ProjectRepository.InterruptedGenerationMessage, interrupted.outcomeDetail)
+    assertEquals(RoundOutcome.MoreAvailable, untouched.outcome)
+    assertNull(untouched.outcomeDetail)
   }
 
   @Test
