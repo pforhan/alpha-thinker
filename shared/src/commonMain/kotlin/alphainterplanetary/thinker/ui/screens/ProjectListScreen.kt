@@ -251,7 +251,7 @@ fun ProjectListScreen(
                 if (uiState is ProjectListUiState.Error) return@launch
                 val result = chrome.showMessage(
                   text = "\"${
-                    project.title.normalizeWhitespace().ifBlank { UntitledProjectLabel }
+                    project.title.normalizeWhitespace().take(50).ifBlank { UntitledProjectLabel }
                   }\" moved to Trash.",
                   actionLabel = "Undo",
                   withDismissAction = true,
