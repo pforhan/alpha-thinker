@@ -13,19 +13,19 @@ actual fun provideBackgroundTaskGuard(platformContext: PlatformContext): Backgro
 }
 
 /**
- * Best-effort Android guard: keeps CPU/network awake while a generation task is
- * running so a lock screen or brief backgrounding is less likely to interrupt an
- * in-flight LLM request.
+ * Best-effort Android guard for in-flight generation.
  *
- * This is not a foreground service, so Android may still kill/suspend the process
- * under background pressure. Durable round outcomes + startup reconciliation are
- * the correctness backstop; this guard improves the "survive lock/background"
- * odds when the process remains alive.
+ * Starts a foreground service (user-visible notification) and holds wake/wifi
+ * locks while tasks are active. The FGS is the main signal that work should
+ * survive background/lock; locks reduce CPU/network suspension while the process
+ * is alive. This is still best-effort (process may be killed, network may drop),
+ * and durable round-failure reconciliation is the correctness backstop.
  */
 private class AndroidBackgroundTaskGuard(
   private val appContext: Context,
 ) : BackgroundTaskGuard {
   override fun onTaskStarted(label: String): Any? {
+    runCatching { GenerationForegroundService.start(appContext, label) }
     val power = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val wakeLock = power?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlphaThinker:Generation")
       ?.apply {
@@ -42,9 +42,10 @@ private class AndroidBackgroundTaskGuard(
   }
 
   override fun onTaskFinished(token: Any?) {
-    val t = token as? Token ?: return
-    t.wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
-    t.wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
+    val t = token as? Token
+    t?.wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
+    t?.wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
+    runCatching { GenerationForegroundService.stop(appContext) }
   }
 
   private data class Token(
