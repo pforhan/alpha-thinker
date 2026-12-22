@@ -2,11 +2,14 @@ package alphainterplanetary.thinker.ui.screens
 
 import alphainterplanetary.thinker.ui.chrome.AppChromeState
 import alphainterplanetary.thinker.ui.chrome.AppScaffold
+import alphainterplanetary.thinker.ui.components.ContextCompactionDialog
 import alphainterplanetary.thinker.ui.navigation.PlatformBackHandler
 import alphainterplanetary.thinker.ui.platform.toClipEntry
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.tools.ChatMessage
 import alphainterplanetary.thinker.ui.tools.ChatRole
+import alphainterplanetary.thinker.ui.tools.ChatScope
+import alphainterplanetary.thinker.util.normalizeWhitespace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,11 +29,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,28 +55,63 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
  * A no-frills manual chat with the selected LLM. History lives in memory for the
  * app process lifetime and interactions are recorded in the Activity Log; nothing
  * is persisted to disk outside the log.
+ *
+ * A scope picker switches between a general chat and project-specific chats. When
+ * a project is selected, its (possibly compacted/summarized) context is included
+ * so the model can answer questions about that project.
  */
 @Composable
 fun ManualChatScreen(
   chrome: AppChromeState,
+  initialProjectId: String? = null,
 ) {
   val status by chrome.engineStatus.collectAsState()
-  val messages by chrome.chat.messages.collectAsState()
-  val sending by chrome.chat.sending.collectAsState()
+  var projects by remember { mutableStateOf<List<alphainterplanetary.thinker.model.Project>>(emptyList()) }
+  LaunchedEffect(Unit) { projects = runCatching { chrome.projects.getAllProjects() }.getOrDefault(emptyList()) }
+  var selectedScope by remember(initialProjectId) {
+    mutableStateOf<ChatScope>(
+      initialProjectId?.let { ChatScope.Project(it) } ?: ChatScope.General,
+    )
+  }
+  val session by chrome.chat.stateOf(selectedScope).collectAsState()
   val llmSupported = status.kind.usesLlm
-  val initialCount = remember { messages.size }
   var showExitDialog by remember { mutableStateOf(false) }
-  var input by remember { mutableStateOf("") }
+  var input by remember(selectedScope) { mutableStateOf(session.draft) }
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
+  var projectUpdatedAt by remember { mutableStateOf<kotlin.time.Instant?>(null) }
+  LaunchedEffect(selectedScope, session.messages.size) {
+    val projectId = (selectedScope as? ChatScope.Project)?.projectId
+    projectUpdatedAt = if (projectId == null) {
+      null
+    } else {
+      runCatching { chrome.projects.getProject(projectId)?.updatedAt }.getOrNull()
+    }
+  }
+  val lastMessageAt = session.messages.lastOrNull()?.createdAt
+  val updatedAt = projectUpdatedAt
+  val projectChanged = updatedAt != null && lastMessageAt != null && updatedAt > lastMessageAt
 
-  val hasNewInteractions = messages.size > initialCount
+  // Pick up a draft pushed by "Explain this question" (set before navigation).
+  LaunchedEffect(session.draft, selectedScope) {
+    if (session.draft.isNotBlank() && input.isBlank()) {
+      input = session.draft
+      chrome.chat.consumeDraft(selectedScope)
+    }
+  }
+
+  LaunchedEffect(selectedScope) {
+    chrome.chat.prepareContext(selectedScope)
+  }
+
+  val hasNewInteractions = session.messages.isNotEmpty()
   val requestExit: () -> Unit = {
     if (hasNewInteractions) showExitDialog = true else chrome.goBack()
   }
@@ -79,13 +121,13 @@ fun ManualChatScreen(
   }
 
   AppScaffold(
-    title = { Text("Manual chat") },
+    title = { Text("Project chat") },
     chrome = chrome,
     onBack = requestExit,
     actions = {
       IconButton(
-        onClick = { chrome.chat.clear() },
-        enabled = messages.isNotEmpty() || sending,
+        onClick = { chrome.chat.clear(selectedScope) },
+        enabled = session.messages.isNotEmpty() || session.sending || session.preparingContext,
       ) {
         Icon(Icons.Default.DeleteOutline, contentDescription = "Clear chat")
       }
@@ -97,16 +139,38 @@ fun ManualChatScreen(
         .padding(paddingValues)
         .imePadding(),
     ) {
-      ModelInfoHeader(
-        modelName = status.model.ifBlank { status.label },
-        engineLabel = status.label,
-        estimatedTokens = chrome.chat.estimatedContextTokens(),
-        contextWindowTokens = chrome.chat.contextWindowTokens(),
+      ScopeContextCard(
+        selectedScope = selectedScope,
+        projects = projects.map { it.id to it.title.ifBlank { "Untitled project" }.normalizeWhitespace() },
+        onScopeSelected = { selectedScope = it },
+        contextTokens = chrome.chat.contextTokens(selectedScope),
+        preparingContext = session.preparingContext,
         modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
       )
 
+      Spacer(modifier = Modifier.height(Dimens.ContentGap))
+
+      ModelInfoHeader(
+        modelName = status.model.ifBlank { status.label },
+        engineLabel = status.label,
+        estimatedTokens = chrome.chat.estimatedContextTokens(selectedScope),
+        contextWindowTokens = chrome.chat.contextWindowTokens(),
+        preparingContext = session.preparingContext,
+        modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
+      )
+
+      if (projectChanged) {
+        TextButton(
+          onClick = { chrome.chat.clear(selectedScope) },
+          modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
+        ) {
+          Text("Project changed · Clear to reset")
+        }
+      }
+
       MessageList(
-        messages = messages,
+        messages = session.messages,
+        selectedScope = selectedScope,
         modifier = Modifier
           .weight(1f)
           .fillMaxWidth()
@@ -119,16 +183,26 @@ fun ManualChatScreen(
         onSend = {
           val prompt = input
           input = ""
-          chrome.chat.send(prompt)
+          chrome.chat.send(selectedScope, prompt)
         },
-        enabled = llmSupported && !sending,
-        sending = sending,
+        enabled = llmSupported && !session.sending && !session.preparingContext,
+        sending = session.sending || session.preparingContext,
         llmSupported = llmSupported,
+        preparingContext = session.preparingContext,
         modifier = Modifier
           .fillMaxWidth()
           .padding(Dimens.ScreenPadding),
       )
     }
+  }
+
+  val contextPrompt = session.contextPrompt
+  if (contextPrompt != null) {
+    ContextCompactionDialog(
+      check = contextPrompt,
+      onChoose = { chrome.chat.resolveContextPrompt(selectedScope, it) },
+      onDismiss = { chrome.chat.dismissContextPrompt(selectedScope) },
+    )
   }
 
   if (showExitDialog) {
@@ -139,7 +213,7 @@ fun ManualChatScreen(
       confirmButton = {
         TextButton(
           onClick = {
-            val text = formatChat(messages)
+            val text = formatChat(session.messages)
             scope.launch {
               clipboard.setClipEntry(text.toClipEntry())
               showExitDialog = false
@@ -170,11 +244,75 @@ fun ManualChatScreen(
 }
 
 @Composable
+private fun ScopeContextCard(
+  selectedScope: ChatScope,
+  projects: List<Pair<String, String>>,
+  onScopeSelected: (ChatScope) -> Unit,
+  contextTokens: Int,
+  preparingContext: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  var expanded by remember { mutableStateOf(false) }
+  val label = when (selectedScope) {
+    ChatScope.General -> "General"
+    is ChatScope.Project -> projects.firstOrNull { it.first == selectedScope.projectId }?.second
+      ?: "Project"
+  }
+  Card(modifier = modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(Dimens.CardPadding),
+      verticalArrangement = Arrangement.spacedBy(Dimens.TightGap),
+    ) {
+      Box {
+        TextButton(
+          onClick = { expanded = true },
+          contentPadding = PaddingValues(0.dp),
+        ) {
+          Text("Context: $label")
+          Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+          DropdownMenuItem(
+            text = { Text("General") },
+            onClick = {
+              onScopeSelected(ChatScope.General)
+              expanded = false
+            },
+          )
+          projects.forEach { (id, title) ->
+            DropdownMenuItem(
+              text = { Text(title, maxLines = 1) },
+              onClick = {
+                onScopeSelected(ChatScope.Project(id))
+                expanded = false
+              },
+            )
+          }
+        }
+      }
+      if (selectedScope is ChatScope.Project) {
+        val contextText = when {
+          preparingContext && contextTokens == 0 -> "Project context: preparing..."
+          contextTokens > 0 -> "Project context (approx. $contextTokens tokens)"
+          else -> "Project context: not loaded"
+        }
+        Text(
+          text = contextText,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+  }
+}
+
+@Composable
 private fun ModelInfoHeader(
   modelName: String,
   engineLabel: String,
   estimatedTokens: Int,
   contextWindowTokens: Int?,
+  preparingContext: Boolean,
   modifier: Modifier = Modifier,
 ) {
   Card(modifier = modifier.fillMaxWidth()) {
@@ -201,8 +339,9 @@ private fun ModelInfoHeader(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+          val prepNote = if (preparingContext) " Preparing project context..." else ""
           Text(
-            text = "Approx. context used: $estimatedTokens tokens",
+            text = "Approx. chat tokens: $estimatedTokens.$prepNote",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -247,6 +386,7 @@ private fun ContextUsageIndicator(
 @Composable
 private fun MessageList(
   messages: List<ChatMessage>,
+  selectedScope: ChatScope,
   modifier: Modifier = Modifier,
 ) {
   val listState = rememberLazyListState()
@@ -263,7 +403,10 @@ private fun MessageList(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Text(
-        text = "Send a prompt to test the selected LLM.",
+        text = when (selectedScope) {
+          ChatScope.General -> "Send a prompt to test the selected LLM."
+          is ChatScope.Project -> "Ask a question about this project."
+        },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -345,12 +488,20 @@ private fun ChatInput(
   enabled: Boolean,
   sending: Boolean,
   llmSupported: Boolean,
+  preparingContext: Boolean,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
     if (!llmSupported) {
       Text(
         text = "The selected engine does not support chat. Switch to an LLM engine to continue.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    if (preparingContext) {
+      Text(
+        text = "Preparing project context...",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

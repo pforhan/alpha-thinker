@@ -188,6 +188,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
   val chat = remember(appComponent) {
     ManualChatStore(
       engineSelector = appComponent.engineSelector,
+      projectRepository = appComponent.projectRepository,
       scope = appComponent.appScope,
     )
   }

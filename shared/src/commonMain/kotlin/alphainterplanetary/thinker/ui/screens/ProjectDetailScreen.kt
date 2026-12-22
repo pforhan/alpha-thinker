@@ -178,6 +178,12 @@ fun ProjectDetailScreen(
   var showAddQuestionDialog by remember { mutableStateOf(false) }
   var selectedQuestion by remember { mutableStateOf<Question?>(null) }
   val notesHintDismissed by chrome.settings.projectNotesHintDismissed.collectAsState()
+
+  LaunchedEffect(uiState) {
+    val project = (uiState as? ProjectDetailUiState.Success)?.project ?: return@LaunchedEffect
+    val qid = chrome.chat.consumeExplainReturn(projectId) ?: return@LaunchedEffect
+    selectedQuestion = project.questions.firstOrNull { it.id == qid }
+  }
   val scope = rememberCoroutineScope()
   val exports by appComponent.exportRepository.observeExports(projectId).collectAsState(emptyList())
   val saveExport = rememberExportSaveAction(appComponent.exportRepository) { message ->
@@ -271,6 +277,7 @@ fun ProjectDetailScreen(
           onEditNotes = { showNotesDialog = true },
           onEditProject = { showEditDialog = true },
           onExport = { showExportDialog = true },
+          onChat = { chrome.navigate(alphainterplanetary.thinker.ui.navigation.AppRoute.ManualChat(projectId)) },
           onAddQuestion = { showAddQuestionDialog = true },
           modifier = Modifier
             .fillMaxSize()
@@ -450,6 +457,12 @@ fun ProjectDetailScreen(
         phase = project.phaseForQuestion(questionToShow),
         onDismiss = { selectedQuestion = null },
         onResearch = { query -> viewModel.logResearchHandoff(projectId, query) },
+        onExplain = { prompt ->
+          chrome.chat.setDraft(alphainterplanetary.thinker.ui.tools.ChatScope.Project(projectId), prompt)
+          chrome.chat.setExplainReturn(projectId, questionToShow.id)
+          selectedQuestion = null
+          chrome.navigate(alphainterplanetary.thinker.ui.navigation.AppRoute.ManualChat(projectId))
+        },
         onAutoSave = { text, completed, questionText ->
           viewModel.saveAnswer(
             projectId,
@@ -525,6 +538,7 @@ private fun ProjectDetailContent(
   onEditNotes: () -> Unit,
   onEditProject: () -> Unit,
   onExport: () -> Unit,
+  onChat: () -> Unit,
   onAddQuestion: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -548,6 +562,7 @@ private fun ProjectDetailContent(
           onEditNotes = onEditNotes,
           onEditProject = onEditProject,
           onExport = onExport,
+          onChat = onChat,
           landscape = true,
           modifier = Modifier
             .weight(0.38f)
@@ -589,6 +604,7 @@ private fun ProjectDetailContent(
           onEditNotes = onEditNotes,
           onEditProject = onEditProject,
           onExport = onExport,
+          onChat = onChat,
           landscape = false,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -629,6 +645,7 @@ private fun ProjectInfoPane(
   onEditNotes: () -> Unit,
   onEditProject: () -> Unit,
   onExport: () -> Unit,
+  onChat: () -> Unit,
   landscape: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -645,6 +662,7 @@ private fun ProjectInfoPane(
     ProjectActionButtons(
       onEditProject = onEditProject,
       onExport = onExport,
+      onChat = onChat,
     )
 
     val notes = project.notes
@@ -681,6 +699,7 @@ private fun ProjectInfoPane(
 private fun ProjectActionButtons(
   onEditProject: () -> Unit,
   onExport: () -> Unit,
+  onChat: () -> Unit,
 ) {
   Row(
     modifier = Modifier
@@ -699,6 +718,11 @@ private fun ProjectActionButtons(
       modifier = Modifier.weight(1f),
     ) {
       Text("Export")
+    }
+    OutlinedButton(
+      onClick = onChat,
+    ) {
+      Text("Chat")
     }
   }
 }

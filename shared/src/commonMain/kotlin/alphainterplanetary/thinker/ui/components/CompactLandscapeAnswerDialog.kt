@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +51,7 @@ internal fun CompactLandscapeAnswerDialog(
   onQuestionTextChange: (String) -> Unit,
   isEditingQuestion: Boolean,
   onStartEditingQuestion: () -> Unit,
+  onExplain: (() -> Unit)? = null,
   hasAnswer: Boolean,
   focusRequester: FocusRequester,
   maxDialogHeight: Dp,
@@ -126,11 +128,21 @@ internal fun CompactLandscapeAnswerDialog(
             }
             Spacer(modifier = Modifier.weight(1f))
             if (!isEditingQuestion) {
-              IconButton(onClick = onStartEditingQuestion) {
-                Icon(
-                  imageVector = Icons.Default.Edit,
-                  contentDescription = "Edit question",
-                )
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(onClick = onStartEditingQuestion) {
+                  Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit question",
+                  )
+                }
+                if (onExplain != null) {
+                  IconButton(onClick = onExplain) {
+                    Icon(
+                      imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                      contentDescription = "Explain question",
+                    )
+                  }
+                }
               }
             }
           }

@@ -89,7 +89,7 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
 
     ManualChatLauncherItem(
       llmSupported = engineStatus.kind.usesLlm,
-      onOpen = { chrome.navigate(AppRoute.ManualChat) },
+      onOpen = { chrome.navigate(AppRoute.ManualChat()) },
     )
 
     HorizontalDivider()

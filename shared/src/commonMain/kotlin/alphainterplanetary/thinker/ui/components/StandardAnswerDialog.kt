@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +49,7 @@ internal fun StandardAnswerDialog(
   onQuestionTextChange: (String) -> Unit,
   isEditingQuestion: Boolean,
   onStartEditingQuestion: () -> Unit,
+  onExplain: (() -> Unit)? = null,
   hasAnswer: Boolean,
   focusRequester: FocusRequester,
   onDismiss: () -> Unit,
@@ -111,11 +113,21 @@ internal fun StandardAnswerDialog(
               style = MaterialTheme.typography.titleMedium,
               modifier = Modifier.weight(1f, fill = false),
             )
-            IconButton(onClick = onStartEditingQuestion) {
-              Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = "Edit question",
-              )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+              IconButton(onClick = onStartEditingQuestion) {
+                Icon(
+                  imageVector = Icons.Default.Edit,
+                  contentDescription = "Edit question",
+                )
+              }
+              if (onExplain != null) {
+                IconButton(onClick = onExplain) {
+                  Icon(
+                    imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                    contentDescription = "Explain question",
+                  )
+                }
+              }
             }
           }
         }

@@ -110,8 +110,11 @@ internal fun NavApp(appComponent: AppComponent) {
           SimulatorScreen(chrome = chrome)
         }
 
-        AppRoute.ManualChat -> {
-          ManualChatScreen(chrome = chrome)
+        is AppRoute.ManualChat -> {
+          ManualChatScreen(
+            chrome = chrome,
+            initialProjectId = route.projectId,
+          )
         }
 
         AppRoute.ActivityLog -> {
@@ -136,7 +139,7 @@ internal fun NavApp(appComponent: AppComponent) {
     // dismiss or work around.
     if (route != AppRoute.TaskManager &&
       route != AppRoute.Simulator &&
-      route != AppRoute.ManualChat &&
+      route !is AppRoute.ManualChat &&
       !chrome.isSheetOpen
     ) {
       GenerationTaskBar(

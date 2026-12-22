@@ -2,6 +2,9 @@ package alphainterplanetary.thinker.ui.tools
 
 import alphainterplanetary.thinker.engine.core.ChatMessage as LlmChatMessage
 import alphainterplanetary.thinker.engine.core.PlanningEngineSelector
+import alphainterplanetary.thinker.repository.ContextCheck
+import alphainterplanetary.thinker.repository.ContextCompaction
+import alphainterplanetary.thinker.repository.ProjectRepository
 import alphainterplanetary.thinker.util.randomUUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -13,7 +16,7 @@ import kotlinx.coroutines.launch
 
 enum class ChatRole {
   User,
-  Assistant
+  Assistant,
 }
 
 data class ChatMessage(
@@ -21,37 +24,232 @@ data class ChatMessage(
   val text: String,
   val isError: Boolean = false,
   val isPending: Boolean = false,
+  val createdAt: kotlin.time.Instant = kotlin.time.Clock.System.now(),
+)
+
+sealed interface ChatScope {
+  data object General : ChatScope
+  data class Project(val projectId: String) : ChatScope
+}
+
+data class ChatSessionState(
+  val scope: ChatScope = ChatScope.General,
+  val messages: List<ChatMessage> = emptyList(),
+  val sending: Boolean = false,
+  val preparingContext: Boolean = false,
+  val contextPrompt: ContextCheck? = null,
+  val pendingPrompt: String? = null,
+  val draft: String = "",
+  val contextBlock: String? = null,
+  val contextCompaction: ContextCompaction? = null,
 )
 
 /**
  * In-memory manual LLM chat state. Kept for the app process lifetime so the user
- * can leave and return to the conversation, but never persisted to disk outside
- * the Activity Log rows written by the engine.
+ * can leave and return to conversations, but never persisted to disk outside the
+ * Activity Log rows written by the engine.
+ *
+ * Sessions are keyed by [ChatScope]: one general chat plus one per project, so
+ * project chats can keep their own context and history in RAM at the same time.
  */
 class ManualChatStore(
   private val engineSelector: PlanningEngineSelector,
+  private val projectRepository: ProjectRepository,
   private val scope: CoroutineScope,
 ) {
-  private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
-  val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
+  private val sessions = mutableMapOf<ChatScope, MutableStateFlow<ChatSessionState>>()
+  private val sendJobs = mutableMapOf<ChatScope, Job>()
+  private val activityIds = mutableMapOf<ChatScope, String>()
+  private val _explainReturn = MutableStateFlow<Pair<String, String>?>(null)
+  val explainReturn: StateFlow<Pair<String, String>?> = _explainReturn.asStateFlow()
 
-  private val _sending = MutableStateFlow(false)
-  val sending: StateFlow<Boolean> = _sending.asStateFlow()
+  fun setExplainReturn(projectId: String, questionId: String) {
+    _explainReturn.value = projectId to questionId
+  }
 
-  private var sendJob: Job? = null
-  private var activityId: String = randomUUID()
+  fun consumeExplainReturn(projectId: String): String? {
+    val current = _explainReturn.value ?: return null
+    if (current.first != projectId) return null
+    _explainReturn.value = null
+    return current.second
+  }
 
-  /** Approximate tokens used by the conversation text (rough chars/4 estimate). */
-  fun estimatedContextTokens(): Int =
-    _messages.value.sumOf { it.text.length }.let { (it + 3) / 4 }
+  fun stateOf(chatScope: ChatScope): StateFlow<ChatSessionState> = mutableStateOf(chatScope).asStateFlow()
+
+  private fun mutableStateOf(chatScope: ChatScope): MutableStateFlow<ChatSessionState> =
+    sessions.getOrPut(chatScope) { MutableStateFlow(ChatSessionState(scope = chatScope)) }
+
+  private fun activityId(chatScope: ChatScope): String =
+    activityIds.getOrPut(chatScope) { randomUUID() }
+
+  /** Approximate tokens used by the conversation and project context (rough chars/4 estimate). */
+  fun estimatedContextTokens(chatScope: ChatScope): Int {
+    val state = stateOf(chatScope).value
+    val messageChars = state.messages.sumOf { it.text.length }
+    val contextChars = state.contextBlock?.length ?: 0
+    return ((messageChars + contextChars) + 3) / 4
+  }
+
+  /** Approximate tokens used by the prepared project context (rough chars/4 estimate). */
+  fun contextTokens(chatScope: ChatScope): Int {
+    val chars = stateOf(chatScope).value.contextBlock?.length ?: 0
+    return if (chars == 0) 0 else (chars + 3) / 4
+  }
 
   /** The selected engine's context window, if it reports one. */
   fun contextWindowTokens(): Int? = engineSelector.selectedEngine().contextWindowTokens
 
-  fun send(prompt: String) {
+  fun setDraft(chatScope: ChatScope, text: String) {
+    mutableStateOf(chatScope).update { it.copy(draft = text) }
+  }
+
+  fun consumeDraft(chatScope: ChatScope) {
+    mutableStateOf(chatScope).update { it.copy(draft = "") }
+  }
+
+  /**
+   * Prepares project context for [chatScope] so token counts and the synthetic
+   * context row are available before the first message is sent.
+   */
+  fun prepareContext(chatScope: ChatScope) {
+    val projectScope = chatScope as? ChatScope.Project ?: return
+    val state = mutableStateOf(chatScope)
+    val s = state.value
+    if (s.contextBlock != null || s.preparingContext || s.sending || s.contextPrompt != null) return
+    sendJobs[chatScope] = scope.launch {
+      state.update { it.copy(preparingContext = true) }
+      try {
+        val check = projectRepository.checkContext(projectScope.projectId)
+        if (check != null && check.nearLimit && s.contextCompaction == null) {
+          state.update { it.copy(preparingContext = false, contextPrompt = check) }
+          return@launch
+        }
+        val compaction = s.contextCompaction ?: ContextCompaction.DropEarlierAnswers
+        val context = projectRepository.buildProjectChatContext(
+          projectId = projectScope.projectId,
+          compaction = compaction,
+          activityId = activityId(chatScope),
+        )
+        state.update {
+          it.copy(contextBlock = context, contextCompaction = compaction, preparingContext = false)
+        }
+      } catch (_: Exception) {
+        state.update { it.copy(preparingContext = false) }
+      }
+    }
+  }
+
+  fun send(chatScope: ChatScope, prompt: String) {
     val text = prompt.trim()
-    if (text.isEmpty() || _sending.value) return
-    val history = _messages.value
+    if (text.isEmpty()) return
+    val state = mutableStateOf(chatScope)
+    if (state.value.sending || state.value.preparingContext) return
+    val projectScope = chatScope as? ChatScope.Project
+    if (projectScope == null) {
+      launchSend(chatScope, text, contextBlock = null)
+      return
+    }
+    // Project chat: ensure context is ready (may require compaction choice).
+    val existingContext = state.value.contextBlock
+    val existingCompaction = state.value.contextCompaction
+    if (existingContext != null) {
+      launchSend(chatScope, text, contextBlock = existingContext)
+      return
+    }
+    sendJobs[chatScope] = scope.launch {
+      state.update { it.copy(preparingContext = true, pendingPrompt = text) }
+      try {
+        val check = projectRepository.checkContext(projectScope.projectId)
+        if (check != null && check.nearLimit && existingCompaction == null) {
+          state.update {
+            it.copy(
+              preparingContext = false,
+              contextPrompt = check,
+              pendingPrompt = text,
+            )
+          }
+          return@launch
+        }
+        val compaction = existingCompaction ?: ContextCompaction.DropEarlierAnswers
+        val context = projectRepository.buildProjectChatContext(
+          projectId = projectScope.projectId,
+          compaction = compaction,
+          activityId = activityId(chatScope),
+        )
+        state.update {
+          it.copy(
+            contextBlock = context,
+            contextCompaction = compaction,
+            preparingContext = false,
+            pendingPrompt = null,
+          )
+        }
+        launchSend(chatScope, text, contextBlock = context)
+      } catch (e: Exception) {
+        state.update {
+          it.copy(
+            preparingContext = false,
+            pendingPrompt = null,
+            messages = it.messages + ChatMessage(
+              role = ChatRole.Assistant,
+              text = e.message ?: "Couldn't prepare project context.",
+              isError = true,
+            ),
+          )
+        }
+      }
+    }
+  }
+
+  fun resolveContextPrompt(chatScope: ChatScope, compaction: ContextCompaction) {
+    val state = mutableStateOf(chatScope)
+    val pending = state.value.pendingPrompt
+    val projectScope = chatScope as? ChatScope.Project ?: return
+    state.update { it.copy(contextPrompt = null, contextCompaction = compaction) }
+    sendJobs[chatScope] = scope.launch {
+      state.update { it.copy(preparingContext = true) }
+      try {
+        val context = projectRepository.buildProjectChatContext(
+          projectId = projectScope.projectId,
+          compaction = compaction,
+          activityId = activityId(chatScope),
+        )
+        state.update {
+          it.copy(
+            contextBlock = context,
+            contextCompaction = compaction,
+            preparingContext = false,
+            pendingPrompt = null,
+          )
+        }
+        if (pending != null) {
+          launchSend(chatScope, pending, contextBlock = context)
+        }
+      } catch (e: Exception) {
+        state.update {
+          it.copy(
+            preparingContext = false,
+            pendingPrompt = null,
+            messages = it.messages + ChatMessage(
+              role = ChatRole.Assistant,
+              text = e.message ?: "Couldn't prepare project context.",
+              isError = true,
+            ),
+          )
+        }
+      }
+    }
+  }
+
+  fun dismissContextPrompt(chatScope: ChatScope) {
+    mutableStateOf(chatScope).update {
+      it.copy(contextPrompt = null, pendingPrompt = null, preparingContext = false)
+    }
+  }
+
+  private fun launchSend(chatScope: ChatScope, text: String, contextBlock: String?) {
+    val state = mutableStateOf(chatScope)
+    val history = state.value.messages
       .filterNot { it.isPending || it.isError }
       .map { message ->
         LlmChatMessage(
@@ -62,45 +260,64 @@ class ManualChatStore(
           text = message.text,
         )
       }
-    _messages.update {
-      it + ChatMessage(ChatRole.User, text) +
-        ChatMessage(ChatRole.Assistant, "Waiting for response...", isPending = true)
+    val contextHistory = if (contextBlock.isNullOrBlank()) {
+      emptyList()
+    } else {
+      listOf(
+        LlmChatMessage(role = LlmChatMessage.Role.User, text = "Project context:\n$contextBlock"),
+        LlmChatMessage(
+          role = LlmChatMessage.Role.Assistant,
+          text = "Understood. I'll use this project context when answering.",
+        ),
+      )
     }
-    _sending.value = true
-    sendJob = scope.launch {
+    val modelHistory = contextHistory + history
+    state.update {
+      it.copy(
+        messages = it.messages + ChatMessage(ChatRole.User, text) +
+          ChatMessage(ChatRole.Assistant, "Waiting for response...", isPending = true),
+        sending = true,
+        draft = "",
+      )
+    }
+    sendJobs[chatScope] = scope.launch {
       try {
         val engine = engineSelector.selectedEngine()
-        val response = engine.chat(text, history, activityId)
-        _messages.update { messages ->
-          messages.map { message ->
-            if (message.isPending) ChatMessage(ChatRole.Assistant, response) else message
-          }
+        val response = engine.chat(text, modelHistory, activityId(chatScope))
+        state.update { current ->
+          current.copy(
+            messages = current.messages.map { message ->
+              if (message.isPending) ChatMessage(ChatRole.Assistant, response) else message
+            },
+            sending = false,
+          )
         }
       } catch (e: Exception) {
-        _messages.update { messages ->
-          messages.map { message ->
-            if (message.isPending) {
-              ChatMessage(
-                role = ChatRole.Assistant,
-                text = e.message ?: "Chat failed.",
-                isError = true,
-              )
-            } else {
-              message
-            }
-          }
+        state.update { current ->
+          current.copy(
+            messages = current.messages.map { message ->
+              if (message.isPending) {
+                ChatMessage(
+                  role = ChatRole.Assistant,
+                  text = e.message ?: "Chat failed.",
+                  isError = true,
+                )
+              } else {
+                message
+              }
+            },
+            sending = false,
+          )
         }
-      } finally {
-        _sending.value = false
       }
     }
   }
 
-  fun clear() {
-    sendJob?.cancel()
-    sendJob = null
-    _sending.value = false
-    _messages.value = emptyList()
-    activityId = randomUUID()
+  fun clear(chatScope: ChatScope) {
+    sendJobs[chatScope]?.cancel()
+    sendJobs.remove(chatScope)
+    mutableStateOf(chatScope).value = ChatSessionState(scope = chatScope)
+    activityIds[chatScope] = randomUUID()
+    prepareContext(chatScope)
   }
 }

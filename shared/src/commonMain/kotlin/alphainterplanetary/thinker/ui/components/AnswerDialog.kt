@@ -64,6 +64,7 @@ fun AnswerDialog(
   phase: Phase,
   onDismiss: () -> Unit,
   onResearch: (String) -> Unit,
+  onExplain: ((String) -> Unit)? = null,
   onAutoSave: (answerText: String, completed: Boolean, questionText: String?) -> Unit = { _, _, _ -> },
   onResult: (AnswerDialogResult, String, String?) -> Unit,
 ) {
@@ -184,56 +185,62 @@ fun AnswerDialog(
     BoxWithConstraints {
       val compactLandscape = maxWidth > maxHeight && maxHeight < 500.dp
 
+      val explainPrompt = {
+        val q = questionText.trim().ifBlank { question.text }
+        "Explain the following question, and describe the kind of answer it's seeking: \"$q\""
+      }
       if (compactLandscape) {
         CompactLandscapeAnswerDialog(
-        question = question,
-        phase = phase,
-        answerText = answerText,
-        onAnswerTextChange = { answerText = it },
-        questionText = questionText,
-        onQuestionTextChange = { questionText = it },
-        isEditingQuestion = editingQuestion,
-        onStartEditingQuestion = { editingQuestion = true },
-        hasAnswer = hasAnswer,
-        focusRequester = focusRequester,
-        maxDialogHeight = maxHeight,
-        onDismiss = onDismiss,
-        onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
-        onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
-        onResearch = { showResearchTerms = true },
-        historyExpanded = historyExpanded,
-        onHistoryExpandedChange = { historyExpanded = it },
-        currentEditorText = answerText,
-        onUseRevision = { answerText = it },
-        onSaveDraft = { save(completed = false) },
-        onSaveAnswer = { save(completed = true) },
-        onEnterFocusMode = { focusMode = true },
-      )
-    } else {
-      StandardAnswerDialog(
-        question = question,
-        phase = phase,
-        answerText = answerText,
-        onAnswerTextChange = { answerText = it },
-        questionText = questionText,
-        onQuestionTextChange = { questionText = it },
-        isEditingQuestion = editingQuestion,
-        onStartEditingQuestion = { editingQuestion = true },
-        hasAnswer = hasAnswer,
-        focusRequester = focusRequester,
-        onDismiss = onDismiss,
-        onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
-        onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
-        onResearch = { showResearchTerms = true },
-        historyExpanded = historyExpanded,
-        onHistoryExpandedChange = { historyExpanded = it },
-        currentEditorText = answerText,
-        onUseRevision = { answerText = it },
-        onSaveDraft = { save(completed = false) },
-        onSaveAnswer = { save(completed = true) },
-        onEnterFocusMode = { focusMode = true },
-      )
-    }
+          question = question,
+          phase = phase,
+          answerText = answerText,
+          onAnswerTextChange = { answerText = it },
+          questionText = questionText,
+          onQuestionTextChange = { questionText = it },
+          isEditingQuestion = editingQuestion,
+          onStartEditingQuestion = { editingQuestion = true },
+          onExplain = onExplain?.let { cb -> { cb(explainPrompt()) } },
+          hasAnswer = hasAnswer,
+          focusRequester = focusRequester,
+          maxDialogHeight = maxHeight,
+          onDismiss = onDismiss,
+          onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
+          onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
+          onResearch = { showResearchTerms = true },
+          historyExpanded = historyExpanded,
+          onHistoryExpandedChange = { historyExpanded = it },
+          currentEditorText = answerText,
+          onUseRevision = { answerText = it },
+          onSaveDraft = { save(completed = false) },
+          onSaveAnswer = { save(completed = true) },
+          onEnterFocusMode = { focusMode = true },
+        )
+      } else {
+        StandardAnswerDialog(
+          question = question,
+          phase = phase,
+          answerText = answerText,
+          onAnswerTextChange = { answerText = it },
+          questionText = questionText,
+          onQuestionTextChange = { questionText = it },
+          isEditingQuestion = editingQuestion,
+          onStartEditingQuestion = { editingQuestion = true },
+          onExplain = onExplain?.let { cb -> { cb(explainPrompt()) } },
+          hasAnswer = hasAnswer,
+          focusRequester = focusRequester,
+          onDismiss = onDismiss,
+          onUnignore = { onResult(AnswerDialogResult.Unignored, "", editedQuestionText()) },
+          onDelete = { onResult(AnswerDialogResult.DeletedAnswer, "", editedQuestionText()) },
+          onResearch = { showResearchTerms = true },
+          historyExpanded = historyExpanded,
+          onHistoryExpandedChange = { historyExpanded = it },
+          currentEditorText = answerText,
+          onUseRevision = { answerText = it },
+          onSaveDraft = { save(completed = false) },
+          onSaveAnswer = { save(completed = true) },
+          onEnterFocusMode = { focusMode = true },
+        )
+      }
   }
   }
 

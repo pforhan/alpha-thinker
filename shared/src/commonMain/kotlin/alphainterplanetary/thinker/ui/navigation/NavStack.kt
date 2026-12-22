@@ -38,7 +38,7 @@ internal sealed interface AppRoute {
   data object Simulator : AppRoute
 
   /** Manual LLM chat for testing the selected engine. */
-  data object ManualChat : AppRoute
+  data class ManualChat(val projectId: String? = null) : AppRoute
 }
 
 /**
@@ -202,7 +202,11 @@ internal fun NavEntry.toKey(): String = when (this) {
     AppRoute.ActivityLog -> "route:activity_log"
     AppRoute.TaskManager -> "route:task_manager"
     AppRoute.Simulator -> "route:simulator"
-    AppRoute.ManualChat -> "route:manual_chat"
+    is AppRoute.ManualChat -> if (route.projectId == null) {
+      "route:manual_chat"
+    } else {
+      "route:manual_chat:${route.projectId}"
+    }
   }
 
   is NavEntry.Sheet -> "sheet:${target.name}"
@@ -218,7 +222,11 @@ internal fun navEntryFromKey(key: String): NavEntry? = when {
   key == "route:activity_log" -> NavEntry.Screen(AppRoute.ActivityLog)
   key == "route:task_manager" -> NavEntry.Screen(AppRoute.TaskManager)
   key == "route:simulator" -> NavEntry.Screen(AppRoute.Simulator)
-  key == "route:manual_chat" -> NavEntry.Screen(AppRoute.ManualChat)
+  key == "route:manual_chat" -> NavEntry.Screen(AppRoute.ManualChat())
+  key.startsWith("route:manual_chat:") -> key
+    .removePrefix("route:manual_chat:")
+    .takeIf { it.isNotEmpty() }
+    ?.let { NavEntry.Screen(AppRoute.ManualChat(it)) }
   key.startsWith("route:project_detail:") -> key
     .removePrefix("route:project_detail:")
     .takeIf { it.isNotEmpty() }

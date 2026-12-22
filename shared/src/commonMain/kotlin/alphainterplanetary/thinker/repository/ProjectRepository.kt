@@ -576,6 +576,35 @@ class ProjectRepository @Inject constructor(
   }
 
   /**
+   * The project rendered as a chat-context block: title, synopsis, current
+   * phase, and the (possibly compacted/summarized) Q&A transcript. Reuses the
+   * same compaction and phase-summary cache as question generation.
+   */
+  suspend fun buildProjectChatContext(
+    projectId: String,
+    compaction: ContextCompaction,
+    activityId: String,
+  ): String? {
+    val project = storage.getProject(projectId) ?: return null
+    val engine = engineSelector.selectedEngine()
+    val trim = buildContext(project, engine, compaction, budgetTokens(engine), activityId)
+    val transcript = PlanningContext.render(trim.questions, trim.summaries)
+    val title = project.title.ifBlank { "Untitled project" }
+    return buildString {
+      appendLine("Project: $title")
+      appendLine("Current phase: ${project.currentPhase.label}")
+      appendLine()
+      appendLine("Synopsis:")
+      appendLine(project.synopsis)
+      if (transcript.isNotBlank()) {
+        appendLine()
+        appendLine("Project Q&A so far:")
+        append(transcript)
+      }
+    }.trim()
+  }
+
+  /**
    * How much planning context a project would send with its next round, and
    * whether that is worth putting to the user first.
    *
