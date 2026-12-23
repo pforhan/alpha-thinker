@@ -12,6 +12,7 @@ import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.navigation.NavStack
 import alphainterplanetary.thinker.ui.navigation.Navigation
 import alphainterplanetary.thinker.ui.tools.ManualChatStore
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.ui.tools.ToolsViewModel
 import alphainterplanetary.thinker.ui.viewmodel.EngineViewModel
 import alphainterplanetary.thinker.ui.viewmodel.SettingsViewModel
@@ -110,6 +111,8 @@ class AppChromeState internal constructor(
    * owns all three of those call sites — is the single collector.
    */
   val engineStatus: StateFlow<EngineStatus>,
+  /** Durable generation timing actuals (for averages/expectations). */
+  val generationMetrics: GenerationMetrics,
   /**
    * The app's back stack, delegated onto the chrome as its [Navigation] surface
    * and otherwise private — the one owner of where the user is and how they got
@@ -183,6 +186,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       sampleProjectGenerator = appComponent.sampleProjectGenerator,
       projectSimulator = appComponent.projectSimulator,
       scope = appComponent.appScope,
+      generationMetrics = appComponent.generationMetrics,
     )
   }
   val chat = remember(appComponent) {
@@ -215,6 +219,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       )
   }
   val stack = rememberSaveable(saver = NavStack.Saver) { NavStack() }
+  val generationMetrics = remember(appComponent) { appComponent.generationMetrics }
   return remember(
     appComponent,
     settings,
@@ -224,6 +229,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
     latestActivity,
     status,
     stack,
+    generationMetrics,
   ) {
     AppChromeState(
       settings = settings,
@@ -234,6 +240,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       exports = appComponent.exportRepository,
       latestActivity = latestActivity,
       engineStatus = status,
+      generationMetrics = generationMetrics,
       stack = stack,
     )
   }

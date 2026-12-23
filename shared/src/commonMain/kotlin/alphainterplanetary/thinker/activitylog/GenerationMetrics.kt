@@ -26,4 +26,7 @@ data class GenerationMetric(
 /** Append-only store for durable generation timing actuals. */
 interface GenerationMetrics {
   suspend fun record(metric: GenerationMetric)
+
+  /** Average successful duration for [taskKind], or [defaultMs] when unknown. */
+  suspend fun averageDurationMs(taskKind: TaskKind, defaultMs: Long = 30_000L): Long
 }

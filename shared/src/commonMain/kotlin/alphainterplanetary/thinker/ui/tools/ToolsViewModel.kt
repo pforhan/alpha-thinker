@@ -1,8 +1,10 @@
 package alphainterplanetary.thinker.ui.tools
 
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.engine.runtime.dev.EngineDelayConfig
 import alphainterplanetary.thinker.engine.runtime.dev.EngineInteraction
 import alphainterplanetary.thinker.repository.SettingsRepository
+import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.tools.ProjectSimulator
 import alphainterplanetary.thinker.tools.SampleProjectGenerator
 import alphainterplanetary.thinker.tools.SimulationConfig
@@ -37,7 +39,19 @@ class ToolsViewModel(
   private val sampleProjectGenerator: SampleProjectGenerator,
   private val projectSimulator: ProjectSimulator,
   private val scope: CoroutineScope,
+  private val generationMetrics: GenerationMetrics? = null,
 ) {
+  private val _timingAverages = MutableStateFlow<Map<TaskKind, Long>>(emptyMap())
+  val timingAverages: StateFlow<Map<TaskKind, Long>> = _timingAverages.asStateFlow()
+
+  fun loadTimingAverages() {
+    val metrics = generationMetrics ?: return
+    scope.launch {
+      val kinds = TaskKind.entries
+      _timingAverages.value = kinds.associateWith { metrics.averageDurationMs(it) }
+    }
+  }
+
   /** Whether PlanningEngine interactions carry the artificial testing delay. */
   val engineDelay: StateFlow<EngineDelayConfig> = settingsRepository.engineDelay
 

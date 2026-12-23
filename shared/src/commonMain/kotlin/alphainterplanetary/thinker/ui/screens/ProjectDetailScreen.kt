@@ -93,6 +93,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1073,7 +1074,7 @@ private fun QuestionEmptyState(
       if (onGenerateMore != null) {
         Spacer(modifier = Modifier.height(Dimens.EmptyStateActionGap))
         if (generatingLabel != null) {
-          SpinnerLabel(text = generatingLabel)
+          SpinnerLabel(text = generatingLabel, expectedMs = 30_000L)
         } else if (canGenerateMore) {
           Button(onClick = onGenerateMore) {
             Text("Get more questions")
@@ -1260,7 +1261,7 @@ private fun ShuffleRow(
       horizontalArrangement = Arrangement.Center,
     ) {
       if (generatingLabel != null) {
-        SpinnerLabel(text = generatingLabel)
+        SpinnerLabel(text = generatingLabel, expectedMs = 30_000L)
       } else {
         Icon(
           Icons.Default.Shuffle,

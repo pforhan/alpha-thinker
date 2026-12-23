@@ -60,6 +60,7 @@ fun GenerationTaskBar(
         textColor = MaterialTheme.colorScheme.onSecondaryContainer,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        expectedMs = 30_000L,
       )
       Spacer(modifier = Modifier.width(Dimens.IconLabelGap))
       Icon(

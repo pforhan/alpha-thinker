@@ -25,4 +25,9 @@ class RoomGenerationMetrics(database: ActivityDatabase) : GenerationMetrics {
       )
     }
   }
+
+  override suspend fun averageDurationMs(taskKind: TaskKind, defaultMs: Long): Long {
+    val avg = runCatching { dao.averageSuccessDurationMs(taskKind.name) }.getOrNull()
+    return avg?.takeIf { it > 0 } ?: defaultMs
+  }
 }

@@ -612,6 +612,7 @@ private fun ActiveTaskChip(tasks: List<GenerationTask>) {
     text = activeTaskSummary(tasks).orEmpty(),
     textStyle = MaterialTheme.typography.labelSmall,
     textColor = MaterialTheme.colorScheme.primary,
+    expectedMs = 30_000L,
   )
 }
 

@@ -3,8 +3,11 @@ package alphainterplanetary.thinker.ui.chrome
 import alphainterplanetary.thinker.tools.SimulationState
 import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.theme.Dimens
+import alphainterplanetary.thinker.tasks.TaskKind
+import kotlin.math.roundToInt
 import alphainterplanetary.thinker.ui.tools.ToolsUiState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 /**
@@ -48,6 +52,7 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
   val engineDelay by chrome.tools.engineDelay.collectAsState()
   val simulation by chrome.tools.simulation.collectAsState()
   val uiState by chrome.tools.uiState.collectAsState()
+  LaunchedEffect(Unit) { chrome.tools.loadTimingAverages() }
   val engineStatus by chrome.engineStatus.collectAsState()
   val scrollState = rememberScrollState()
   var expandedHeight by remember { mutableIntStateOf(0) }
@@ -97,6 +102,13 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
     SampleProjectsItem(
       generating = uiState is ToolsUiState.Generating,
       onGenerate = { confirmingSampleProjects = true },
+    )
+
+    HorizontalDivider()
+
+    TimingAveragesItem(
+      averages = chrome.tools.timingAverages.collectAsState().value,
+      onRefresh = chrome.tools::loadTimingAverages,
     )
   }
 
@@ -238,4 +250,53 @@ private fun ManualChatLauncherItem(
       }
     }
   }
+}
+
+
+@Composable
+private fun TimingAveragesItem(
+  averages: Map<TaskKind, Long>,
+  onRefresh: () -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(text = "Generation timing averages", style = MaterialTheme.typography.titleSmall)
+        Text(
+          text = "Average successful duration by task type (seeded at 30s until data is captured).",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      TextButton(onClick = onRefresh) { Text("Refresh") }
+    }
+    val kinds = listOf(
+      TaskKind.QuestionGeneration,
+      TaskKind.TitleRecommendation,
+      TaskKind.Chat,
+      TaskKind.Export,
+      TaskKind.SynopsisRewrite,
+      TaskKind.AutoArchive,
+      TaskKind.OllamaModelPull,
+    )
+    kinds.forEach { kind ->
+      val ms = averages[kind] ?: 30_000L
+      val seconds = (ms / 1000.0).roundToInt()
+      Text(
+        text = "${kindLabel(kind)}: ${seconds}s",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+private fun kindLabel(kind: TaskKind): String = when (kind) {
+  TaskKind.QuestionGeneration -> "Question generation"
+  TaskKind.TitleRecommendation -> "Title recommendation"
+  TaskKind.SynopsisRewrite -> "Synopsis rewrite"
+  TaskKind.AutoArchive -> "Auto-archive"
+  TaskKind.Export -> "Export"
+  TaskKind.OllamaModelPull -> "Model pull"
+  TaskKind.Chat -> "Chat"
 }
