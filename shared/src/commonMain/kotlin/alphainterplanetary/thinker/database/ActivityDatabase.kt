@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.database
 
 import alphainterplanetary.thinker.database.migration.ActivityMigrations
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -20,13 +21,17 @@ import kotlinx.coroutines.Dispatchers
  * wipes when a migration is straightforward.
  */
 @Database(
-  entities = [LogEntryEntity::class],
-  version = 5,
+  entities = [LogEntryEntity::class, GenerationMetricEntity::class],
+  version = 6,
   exportSchema = true,
+  autoMigrations = [
+    AutoMigration(from = 5, to = 6),
+  ],
 )
 @ConstructedBy(ActivityDatabaseConstructor::class)
 abstract class ActivityDatabase : RoomDatabase() {
   abstract fun logDao(): LogDao
+  abstract fun generationMetricDao(): GenerationMetricDao
 }
 
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")

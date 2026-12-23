@@ -9,6 +9,7 @@ val TaskKind.title: String
     TaskKind.AutoArchive -> "Auto-archive"
     TaskKind.Export -> "Export"
     TaskKind.OllamaModelPull -> "Ollama model pull"
+    TaskKind.Chat -> "Chat"
   }
 
 /** Short label describing what a running task is doing, e.g. a list chip. */
@@ -20,4 +21,5 @@ val TaskKind.progressLabel: String
     TaskKind.AutoArchive -> "Reviewing answers"
     TaskKind.Export -> "Generating export"
     TaskKind.OllamaModelPull -> "Pulling model"
+    TaskKind.Chat -> "Chatting"
   }

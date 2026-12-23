@@ -1,10 +1,16 @@
 package alphainterplanetary.thinker.ui.tools
 
+import alphainterplanetary.thinker.activitylog.GenerationMetric
+import alphainterplanetary.thinker.activitylog.GenerationMetricOutcome
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.engine.core.ChatMessage as LlmChatMessage
 import alphainterplanetary.thinker.engine.core.PlanningEngineSelector
 import alphainterplanetary.thinker.repository.ContextCheck
 import alphainterplanetary.thinker.repository.ContextCompaction
+import alphainterplanetary.thinker.repository.EngineRepository
 import alphainterplanetary.thinker.repository.ProjectRepository
+import alphainterplanetary.thinker.tasks.TaskKind
+import alphainterplanetary.thinker.util.now
 import alphainterplanetary.thinker.util.randomUUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,6 +62,8 @@ class ManualChatStore(
   private val engineSelector: PlanningEngineSelector,
   private val projectRepository: ProjectRepository,
   private val scope: CoroutineScope,
+  private val generationMetrics: GenerationMetrics? = null,
+  private val engineRepository: EngineRepository? = null,
 ) {
   private val sessions = mutableMapOf<ChatScope, MutableStateFlow<ChatSessionState>>()
   private val sendJobs = mutableMapOf<ChatScope, Job>()
@@ -272,6 +280,9 @@ class ManualChatStore(
       )
     }
     val modelHistory = contextHistory + history
+    val startedAt = now()
+    val promptChars = text.length
+    val contextChars = (contextBlock?.length ?: 0) + history.sumOf { it.text.length }
     state.update {
       it.copy(
         messages = it.messages + ChatMessage(ChatRole.User, text) +
@@ -292,6 +303,13 @@ class ManualChatStore(
             sending = false,
           )
         }
+        recordChatMetric(
+          startedAt = startedAt,
+          outcome = GenerationMetricOutcome.Succeeded,
+          promptChars = promptChars,
+          contextChars = contextChars,
+          responseChars = response.length,
+        )
       } catch (e: Exception) {
         state.update { current ->
           current.copy(
@@ -309,8 +327,41 @@ class ManualChatStore(
             sending = false,
           )
         }
+        recordChatMetric(
+          startedAt = startedAt,
+          outcome = if (e is kotlinx.coroutines.CancellationException) {
+            GenerationMetricOutcome.Cancelled
+          } else {
+            GenerationMetricOutcome.Failed
+          },
+          promptChars = promptChars,
+          contextChars = contextChars,
+          responseChars = null,
+        )
+        if (e is kotlinx.coroutines.CancellationException) throw e
       }
     }
+  }
+
+  private suspend fun recordChatMetric(
+    startedAt: kotlin.time.Instant,
+    outcome: GenerationMetricOutcome,
+    promptChars: Int,
+    contextChars: Int,
+    responseChars: Int?,
+  ) {
+    generationMetrics?.record(
+      GenerationMetric(
+        taskKind = TaskKind.Chat,
+        engineId = engineRepository?.selected?.value?.storageKey,
+        outcome = outcome,
+        durationMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0),
+        promptChars = promptChars,
+        contextChars = contextChars,
+        responseChars = responseChars,
+        timestamp = now(),
+      )
+    )
   }
 
   fun clear(chatScope: ChatScope) {

@@ -1,0 +1,28 @@
+package alphainterplanetary.thinker.activitylog
+
+import alphainterplanetary.thinker.database.ActivityDatabase
+import alphainterplanetary.thinker.database.GenerationMetricEntity
+import alphainterplanetary.thinker.tasks.TaskKind
+
+class RoomGenerationMetrics(database: ActivityDatabase) : GenerationMetrics {
+  private val dao = database.generationMetricDao()
+
+  override suspend fun record(metric: GenerationMetric) {
+    runCatching {
+      dao.insert(
+        GenerationMetricEntity(
+          taskKind = metric.taskKind.name,
+          engineId = metric.engineId,
+          modelId = metric.modelId,
+          outcome = metric.outcome.name,
+          durationMs = metric.durationMs,
+          promptChars = metric.promptChars,
+          contextChars = metric.contextChars,
+          responseChars = metric.responseChars,
+          contextQuestionCount = metric.contextQuestionCount,
+          timestampMillis = metric.timestamp.toEpochMilliseconds(),
+        )
+      )
+    }
+  }
+}

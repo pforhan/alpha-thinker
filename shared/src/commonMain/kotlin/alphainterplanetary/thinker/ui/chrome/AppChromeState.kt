@@ -190,6 +190,8 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       engineSelector = appComponent.engineSelector,
       projectRepository = appComponent.projectRepository,
       scope = appComponent.appScope,
+      generationMetrics = appComponent.generationMetrics,
+      engineRepository = appComponent.engineRepository,
     )
   }
   val latestActivity = remember(appComponent) {

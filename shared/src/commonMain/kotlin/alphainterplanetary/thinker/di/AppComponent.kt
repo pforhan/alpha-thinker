@@ -1,7 +1,9 @@
 package alphainterplanetary.thinker.di
 
 import alphainterplanetary.thinker.activitylog.ActivityLogger
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.activitylog.RoomActivityLogger
+import alphainterplanetary.thinker.activitylog.RoomGenerationMetrics
 import alphainterplanetary.thinker.database.ActivityDatabase
 import alphainterplanetary.thinker.database.Storage
 import alphainterplanetary.thinker.database.getActivityDatabase
@@ -64,6 +66,8 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
 
   abstract val taskRunner: TaskRunner
 
+  abstract val generationMetrics: GenerationMetrics
+
   abstract val activityLogger: ActivityLogger
 
   abstract val ollamaPullClient: OllamaPullClient
@@ -114,11 +118,17 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
 
   @AppScope
   @Provides
+  fun providesGenerationMetrics(database: ActivityDatabase): GenerationMetrics =
+    RoomGenerationMetrics(database)
+
+  @AppScope
+  @Provides
   fun providesTaskRunner(
     scope: CoroutineScope,
     activityLogger: ActivityLogger,
     backgroundTaskGuard: BackgroundTaskGuard,
-  ): TaskRunner = TaskRunner(scope, activityLogger, backgroundTaskGuard)
+    generationMetrics: GenerationMetrics,
+  ): TaskRunner = TaskRunner(scope, activityLogger, backgroundTaskGuard, generationMetrics)
 
   @AppScope
   @Provides

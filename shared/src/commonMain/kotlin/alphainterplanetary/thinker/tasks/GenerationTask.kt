@@ -30,7 +30,10 @@ enum class TaskKind {
   Export,
 
   /** Server-side model pull streamed from an Ollama instance. */
-  OllamaModelPull;
+  OllamaModelPull,
+
+  /** Interactive chat prompt (general or project-contextual). */
+  Chat;
 
   /**
    * The resource group this kind lands in by default ([TaskRunner] schedules
@@ -47,6 +50,7 @@ enum class TaskKind {
       SynopsisRewrite,
       AutoArchive,
       Export,
+      Chat,
         -> ConcurrencyGroup.Engine
 
       OllamaModelPull -> ConcurrencyGroup.Download
@@ -88,6 +92,16 @@ data class GenerationTask(
   val bytesDone: Long? = null,
   val throughputBps: Long? = null,
   val downloadId: String? = null,
+  /** Engine id used for this task, when known (for timing actuals). */
+  val engineId: String? = null,
+  /** Prompt size hint (chars), when known. */
+  val promptChars: Int? = null,
+  /** Context size hint (chars), when known. */
+  val contextChars: Int? = null,
+  /** Response size hint (chars), when known. */
+  val responseChars: Int? = null,
+  /** Number of prior context questions, when known. */
+  val contextQuestionCount: Int? = null,
 ) {
   val isFinished: Boolean
     get() = status == TaskStatus.Succeeded || status == TaskStatus.Failed

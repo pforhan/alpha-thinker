@@ -1,0 +1,29 @@
+package alphainterplanetary.thinker.activitylog
+
+import alphainterplanetary.thinker.tasks.TaskKind
+import kotlin.time.Instant
+
+enum class GenerationMetricOutcome {
+  Succeeded,
+  Failed,
+  Cancelled,
+}
+
+/** Durable timing/outcome actual for one completed generation task. */
+data class GenerationMetric(
+  val taskKind: TaskKind,
+  val engineId: String? = null,
+  val modelId: String? = null,
+  val outcome: GenerationMetricOutcome,
+  val durationMs: Long,
+  val promptChars: Int? = null,
+  val contextChars: Int? = null,
+  val responseChars: Int? = null,
+  val contextQuestionCount: Int? = null,
+  val timestamp: Instant,
+)
+
+/** Append-only store for durable generation timing actuals. */
+interface GenerationMetrics {
+  suspend fun record(metric: GenerationMetric)
+}

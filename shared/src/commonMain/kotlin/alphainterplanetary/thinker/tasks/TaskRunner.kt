@@ -1,6 +1,9 @@
 package alphainterplanetary.thinker.tasks
 
 import alphainterplanetary.thinker.activitylog.ActivityLogger
+import alphainterplanetary.thinker.activitylog.GenerationMetric
+import alphainterplanetary.thinker.activitylog.GenerationMetricOutcome
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.util.now
@@ -67,6 +70,7 @@ class TaskRunner(
   private val scope: CoroutineScope,
   private val activityLogger: ActivityLogger? = null,
   private val backgroundTaskGuard: BackgroundTaskGuard = NoOpBackgroundTaskGuard,
+  private val generationMetrics: GenerationMetrics? = null,
 ) {
   private val _tasks = MutableStateFlow<List<GenerationTask>>(emptyList())
 
@@ -153,13 +157,63 @@ class TaskRunner(
     projectId: String,
     kind: TaskKind,
     group: ConcurrencyGroup = kind.group,
+    engineId: String? = null,
+    modelId: String? = null,
+    promptChars: Int? = null,
+    contextChars: Int? = null,
+    contextQuestionCount: Int? = null,
     body: suspend (taskId: String) -> Unit,
   ): GenerationTask {
-    val task = newTask(projectId, kind, group)
+    val task = newTask(
+      projectId = projectId,
+      kind = kind,
+      group = group,
+      engineId = engineId,
+      modelId = modelId,
+      promptChars = promptChars,
+      contextChars = contextChars,
+      contextQuestionCount = contextQuestionCount,
+    )
     return launchTask(task) { body(it) }
   }
 
-  private fun newTask(projectId: String, kind: TaskKind, group: ConcurrencyGroup): GenerationTask =
+  fun reportResponseSize(taskId: String, responseChars: Int?) {
+    _tasks.update { list ->
+      list.map { if (it.id == taskId) it.copy(responseChars = responseChars) else it }
+    }
+  }
+
+  fun reportMetricHint(
+    taskId: String,
+    promptChars: Int? = null,
+    contextChars: Int? = null,
+    contextQuestionCount: Int? = null,
+  ) {
+    _tasks.update { list ->
+      list.map {
+        if (it.id == taskId) {
+          it.copy(
+            promptChars = promptChars ?: it.promptChars,
+            contextChars = contextChars ?: it.contextChars,
+            contextQuestionCount = contextQuestionCount ?: it.contextQuestionCount,
+          )
+        } else {
+          it
+        }
+      }
+    }
+  }
+
+  private fun newTask(
+    projectId: String,
+    kind: TaskKind,
+    group: ConcurrencyGroup,
+    engineId: String? = null,
+    modelId: String? = null,
+    promptChars: Int? = null,
+    contextChars: Int? = null,
+    contextQuestionCount: Int? = null,
+  ): GenerationTask =
     GenerationTask(
       id = randomUUID(),
       projectId = projectId,
@@ -167,6 +221,11 @@ class TaskRunner(
       group = group,
       status = TaskStatus.Queued,
       createdAt = now(),
+      engineId = engineId,
+      modelId = modelId,
+      promptChars = promptChars,
+      contextChars = contextChars,
+      contextQuestionCount = contextQuestionCount,
     )
 
   private suspend fun projectGuard(projectId: String): Mutex {
@@ -256,6 +315,25 @@ class TaskRunner(
                   failure != null -> logContext?.closeFailed(failure)
                   else -> logContext?.closeSucceeded()
                 }
+                val completedTask = _tasks.value.firstOrNull { it.id == task.id } ?: currentTask
+                generationMetrics?.record(
+                  GenerationMetric(
+                    taskKind = completedTask.kind,
+                    engineId = completedTask.engineId,
+                    modelId = completedTask.modelId,
+                    outcome = when {
+                      cancelled -> GenerationMetricOutcome.Cancelled
+                      failure != null -> GenerationMetricOutcome.Failed
+                      else -> GenerationMetricOutcome.Succeeded
+                    },
+                    durationMs = (finishedAt - startedAt).inWholeMilliseconds.coerceAtLeast(0),
+                    promptChars = completedTask.promptChars,
+                    contextChars = completedTask.contextChars,
+                    responseChars = completedTask.responseChars,
+                    contextQuestionCount = completedTask.contextQuestionCount,
+                    timestamp = finishedAt,
+                  )
+                )
                 // Fold any progress/error published via [setProgress] into the terminal
                 // state instead of clobbering it with a stale local read.
                 _tasks.update { list -> list.replace(terminal(list.first { it.id == task.id })) }

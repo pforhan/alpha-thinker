@@ -160,7 +160,8 @@ class ProjectRepository @Inject constructor(
    */
   private fun enqueueTitleRecommendation(projectId: String, force: Boolean = false) {
     val engine = engineSelector.selectedEngine()
-    taskRunner.enqueue(projectId, TaskKind.TitleRecommendation) { taskId ->
+    val engineId = engineRepository.selected.value.storageKey
+    taskRunner.enqueue(projectId, TaskKind.TitleRecommendation, engineId = engineId) { taskId ->
       val reloaded = storage.getProject(projectId) ?: return@enqueue
       // Re-checked here, not just at the call site: the project may have been
       // titled (by the user, or by a recommendation that did land) between the
@@ -174,6 +175,8 @@ class ProjectRepository @Inject constructor(
         // Automatic one-time retry on title generation failure.
         engine.recommendTitle(reloaded.synopsis, activityId = taskId)
       }
+      taskRunner.reportResponseSize(taskId, recommended.length)
+      taskRunner.reportMetricHint(taskId, promptChars = reloaded.synopsis.length)
       if (recommended.isNotBlank()) {
         val newTitle = recommended.take(TITLE_LIMIT)
         projectWrites.announce {
@@ -227,7 +230,8 @@ class ProjectRepository @Inject constructor(
     compaction: ContextCompaction,
   ): GenerationTask {
     val engine = engineSelector.selectedEngine()
-    return taskRunner.enqueue(projectId, TaskKind.QuestionGeneration) { taskId ->
+    val engineId = engineRepository.selected.value.storageKey
+    return taskRunner.enqueue(projectId, TaskKind.QuestionGeneration, engineId = engineId) { taskId ->
       val reloaded = storage.getProject(projectId) ?: return@enqueue
       val round = reloaded.rounds.find { it.id == roundId } ?: return@enqueue
       val logContext = activityLogger.taskContext(
@@ -242,6 +246,14 @@ class ProjectRepository @Inject constructor(
       // below — a compacted answer never costs a question its place in the
       // "already asked" set.
       val context = buildContext(reloaded, engine, compaction, budgetTokens(engine), taskId)
+      val contextChars = context.questions.sumOf { q ->
+        q.text.length + (q.currentAnswer?.text?.length ?: 0) + (q.draftText?.length ?: 0)
+      } + context.summaries.sumOf { it.summary.length + it.phase.label.length }
+      taskRunner.reportMetricHint(
+        taskId = taskId,
+        contextChars = contextChars,
+        contextQuestionCount = context.questions.size,
+      )
       if (context.droppedAnswers > 0) {
         logContext.contextCompacted(context.droppedAnswers)
       }
@@ -283,6 +295,7 @@ class ProjectRepository @Inject constructor(
         }
         throw e
       }
+      taskRunner.reportResponseSize(taskId, generated.questions.sumOf { it.text.length })
       val fresh = generated.questions
         .filterNot { newQuestion -> reloaded.questions.any { it.text == newQuestion.text } }
         .shuffled()
