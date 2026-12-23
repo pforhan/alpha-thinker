@@ -1182,10 +1182,9 @@ class ProjectRepository @Inject constructor(
 
     /**
      * Recorded when generation was interrupted (user cancel, app close, process
-     * death, or a background/network interruption). The round stays retryable;
-     * any work already saved remains.
+     * death, or a background/network interruption). The round stays retryable.
      */
     const val InterruptedGenerationMessage =
-      "Question generation was interrupted before it finished. Your saved work is still here - retry when you're ready."
+      "Question generation was interrupted before it finished. Try again when you're ready."
   }
 }
