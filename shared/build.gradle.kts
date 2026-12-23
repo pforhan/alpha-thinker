@@ -15,7 +15,7 @@ plugins {
 kotlin {
   android {
     namespace = "alphainterplanetary.thinker.shared"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     minSdk = 26
 
     compilerOptions {
@@ -106,13 +106,11 @@ kotlin {
     wasmJsMain.dependencies {
       implementation(libs.sqlite.web)
       implementation(libs.kotlinx.browser)
-      implementation(
-        npm(
-          "sqlite-wasm-worker",
-          layout.projectDirectory.dir("webWorker/worker").asFile
-        )
+      npm(
+        "sqlite-wasm-worker",
+        layout.projectDirectory.dir("webWorker/worker").asFile
       )
-      implementation(npm("@sqlite.org/sqlite-wasm", "3.55.0-build1"))
+      npm("@sqlite.org/sqlite-wasm", "3.55.0-build1")
     }
 
     val desktopMain by getting {

@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-compileSdk = "37"
+compileSdk = "37.1"
 kotlin = "2.5.0"
 composeMultiplatform = "1.13.0"
 composeMaterial3 = "1.13.0"

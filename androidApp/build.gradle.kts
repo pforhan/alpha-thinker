@@ -22,12 +22,12 @@ kotlin {
 
 android {
   namespace = "alphainterplanetary.thinker"
-  compileSdk = libs.versions.compileSdk.get().toInt()
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "alphainterplanetary.thinker"
     minSdk = 26
-    targetSdk = libs.versions.compileSdk.get().toInt()
+    targetSdk = 37
     versionCode = 1
     versionName = "1.0"
   }
