@@ -22,11 +22,10 @@ import kotlinx.coroutines.Dispatchers
  */
 @Database(
   entities = [LogEntryEntity::class, GenerationMetricEntity::class],
-  version = 7,
+  version = 6,
   exportSchema = true,
   autoMigrations = [
     AutoMigration(from = 5, to = 6),
-    AutoMigration(from = 6, to = 7),
   ],
 )
 @ConstructedBy(ActivityDatabaseConstructor::class)

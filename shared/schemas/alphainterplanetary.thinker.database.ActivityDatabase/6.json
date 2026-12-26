@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 6,
-    "identityHash": "4baaa709b053960740e05598819de98d",
+    "version": 7,
+    "identityHash": "4bd34be659216ea69bbc3a4c6b499b3a",
     "entities": [
       {
         "tableName": "log_events",
@@ -88,7 +88,7 @@
       },
       {
         "tableName": "generation_metrics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `taskKind` TEXT NOT NULL, `engineId` TEXT, `modelId` TEXT, `outcome` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `promptChars` INTEGER, `contextChars` INTEGER, `responseChars` INTEGER, `contextQuestionCount` INTEGER, `timestampMillis` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `taskKind` TEXT NOT NULL, `engineId` TEXT, `modelId` TEXT, `outcome` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `firstChunkMs` INTEGER, `promptChars` INTEGER, `contextChars` INTEGER, `responseChars` INTEGER, `contextQuestionCount` INTEGER, `timestampMillis` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -123,6 +123,11 @@
             "columnName": "durationMs",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "firstChunkMs",
+            "columnName": "firstChunkMs",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "promptChars",
@@ -181,7 +186,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4baaa709b053960740e05598819de98d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4bd34be659216ea69bbc3a4c6b499b3a')"
     ]
   }
 }
