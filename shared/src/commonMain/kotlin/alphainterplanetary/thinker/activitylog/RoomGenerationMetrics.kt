@@ -31,4 +31,9 @@ class RoomGenerationMetrics(database: ActivityDatabase) : GenerationMetrics {
     val avg = runCatching { dao.averageSuccessDurationMs(taskKind.name) }.getOrNull()
     return avg?.takeIf { it > 0 } ?: defaultMs
   }
+
+  override suspend fun averageFirstChunkMs(taskKind: TaskKind, defaultMs: Long): Long {
+    val avg = runCatching { dao.averageSuccessFirstChunkMs(taskKind.name) }.getOrNull()
+    return avg?.takeIf { it > 0 } ?: defaultMs
+  }
 }

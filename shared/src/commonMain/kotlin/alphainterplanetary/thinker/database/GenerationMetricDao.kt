@@ -18,4 +18,9 @@ interface GenerationMetricDao {
     "SELECT AVG(durationMs) FROM generation_metrics WHERE taskKind = :taskKind AND outcome = 'Succeeded'"
   )
   suspend fun averageSuccessDurationMs(taskKind: String): Long?
+
+  @Query(
+    "SELECT AVG(firstChunkMs) FROM generation_metrics WHERE taskKind = :taskKind AND outcome = 'Succeeded' AND firstChunkMs IS NOT NULL"
+  )
+  suspend fun averageSuccessFirstChunkMs(taskKind: String): Long?
 }

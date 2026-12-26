@@ -108,6 +108,7 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
 
     TimingAveragesItem(
       averages = chrome.tools.timingAverages.collectAsState().value,
+      firstReplyAverages = chrome.tools.firstReplyAverages.collectAsState().value,
       onRefresh = chrome.tools::loadTimingAverages,
     )
   }
@@ -256,6 +257,7 @@ private fun ManualChatLauncherItem(
 @Composable
 private fun TimingAveragesItem(
   averages: Map<TaskKind, Long>,
+  firstReplyAverages: Map<TaskKind, Long>,
   onRefresh: () -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
@@ -263,7 +265,7 @@ private fun TimingAveragesItem(
       Column(modifier = Modifier.weight(1f)) {
         Text(text = "Generation timing averages", style = MaterialTheme.typography.titleSmall)
         Text(
-          text = "Average successful duration by task type (seeded at 30s until data is captured).",
+          text = "Average successful timing by task type (seeded at 30s until data is captured).",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -282,8 +284,15 @@ private fun TimingAveragesItem(
     kinds.forEach { kind ->
       val ms = averages[kind] ?: 30_000L
       val seconds = (ms / 1000.0).roundToInt()
+      val label = if (kind == TaskKind.Chat) {
+        val firstMs = firstReplyAverages[kind] ?: 30_000L
+        val firstSeconds = (firstMs / 1000.0).roundToInt()
+        "${kindLabel(kind)}: first reply ${firstSeconds}s · done ${seconds}s"
+      } else {
+        "${kindLabel(kind)}: ${seconds}s"
+      }
       Text(
-        text = "${kindLabel(kind)}: ${seconds}s",
+        text = label,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

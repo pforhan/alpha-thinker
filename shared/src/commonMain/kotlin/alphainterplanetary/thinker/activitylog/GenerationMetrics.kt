@@ -31,4 +31,7 @@ interface GenerationMetrics {
 
   /** Average successful duration for [taskKind], or [defaultMs] when unknown. */
   suspend fun averageDurationMs(taskKind: TaskKind, defaultMs: Long = 30_000L): Long
+
+  /** Average successful first-chunk time for [taskKind], or [defaultMs] when unknown. */
+  suspend fun averageFirstChunkMs(taskKind: TaskKind, defaultMs: Long = 30_000L): Long
 }

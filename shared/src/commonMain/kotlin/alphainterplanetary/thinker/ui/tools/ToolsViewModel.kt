@@ -43,12 +43,15 @@ class ToolsViewModel(
 ) {
   private val _timingAverages = MutableStateFlow<Map<TaskKind, Long>>(emptyMap())
   val timingAverages: StateFlow<Map<TaskKind, Long>> = _timingAverages.asStateFlow()
+  private val _firstReplyAverages = MutableStateFlow<Map<TaskKind, Long>>(emptyMap())
+  val firstReplyAverages: StateFlow<Map<TaskKind, Long>> = _firstReplyAverages.asStateFlow()
 
   fun loadTimingAverages() {
     val metrics = generationMetrics ?: return
     scope.launch {
       val kinds = TaskKind.entries
       _timingAverages.value = kinds.associateWith { metrics.averageDurationMs(it) }
+      _firstReplyAverages.value = kinds.associateWith { metrics.averageFirstChunkMs(it) }
     }
   }
 
