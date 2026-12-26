@@ -644,11 +644,6 @@ private fun formatTimingLabel(firstChunkMs: Long?, durationMs: Long): String {
 }
 
 private fun formatResponseTime(durationMs: Long): String {
-  val seconds = durationMs / 1000.0
-  return if (seconds < 10) {
-    val tenths = (seconds * 10).toInt() / 10.0
-    "${tenths}s"
-  } else {
-    "${seconds.toInt()}s"
-  }
+  val seconds = ((durationMs + 500) / 1000).coerceAtLeast(0)
+  return "${seconds}s"
 }
