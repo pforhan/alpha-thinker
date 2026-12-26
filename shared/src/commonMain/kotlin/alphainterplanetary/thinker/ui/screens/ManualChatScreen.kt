@@ -155,6 +155,7 @@ fun ManualChatScreen(
           projects = projects.map { it.id to it.title.ifBlank { "Untitled project" }.normalizeWhitespace() },
           onScopeSelected = { selectedScope = it },
           contextTokens = chrome.chat.contextTokens(selectedScope),
+          estimatedTokens = chrome.chat.estimatedContextTokens(selectedScope),
           preparingContext = session.preparingContext,
           modifier = Modifier.weight(1f).fillMaxHeight(),
         )
@@ -163,7 +164,6 @@ fun ManualChatScreen(
           engineLabel = status.label,
           estimatedTokens = chrome.chat.estimatedContextTokens(selectedScope),
           contextWindowTokens = chrome.chat.contextWindowTokens(),
-          preparingContext = session.preparingContext,
           modifier = Modifier.weight(1f).fillMaxHeight(),
         )
       }
@@ -176,6 +176,8 @@ fun ManualChatScreen(
           Text("Project changed · Clear to reset")
         }
       }
+
+      Spacer(modifier = Modifier.height(Dimens.ContentGap))
 
       MessageList(
         messages = session.messages,
@@ -258,6 +260,7 @@ private fun ScopeContextCard(
   projects: List<Pair<String, String>>,
   onScopeSelected: (ChatScope) -> Unit,
   contextTokens: Int,
+  estimatedTokens: Int,
   preparingContext: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -290,18 +293,18 @@ private fun ScopeContextCard(
           )
           Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
-        if (selectedScope is ChatScope.Project) {
-          val contextText = when {
-            preparingContext && contextTokens == 0 -> "Project context: preparing..."
-            contextTokens > 0 -> "Project context (approx. $contextTokens tokens)"
-            else -> "Project context: not loaded"
-          }
-          Text(
-            text = contextText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+        val tokenText = when {
+          preparingContext && contextTokens == 0 && selectedScope is ChatScope.Project ->
+            "Approx. chat tokens: $estimatedTokens (preparing project...)"
+          selectedScope is ChatScope.Project && contextTokens > 0 ->
+            "Approx. chat tokens: $estimatedTokens ($contextTokens from project)"
+          else -> "Approx. chat tokens: $estimatedTokens"
         }
+        Text(
+          text = tokenText,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -331,7 +334,6 @@ private fun ModelInfoHeader(
   engineLabel: String,
   estimatedTokens: Int,
   contextWindowTokens: Int?,
-  preparingContext: Boolean,
   modifier: Modifier = Modifier,
 ) {
   Card(modifier = modifier.fillMaxWidth().fillMaxHeight()) {
@@ -358,12 +360,6 @@ private fun ModelInfoHeader(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
-          val prepNote = if (preparingContext) " Preparing project context..." else ""
-          Text(
-            text = "Approx. chat tokens: $estimatedTokens.$prepNote",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
         }
         ContextUsageIndicator(
           estimatedTokens = estimatedTokens,
@@ -437,7 +433,6 @@ private fun MessageList(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
       ) {
-        item { Spacer(modifier = Modifier.height(Dimens.ContentGap)) }
         itemsIndexed(messages) { _, message ->
           MessageCard(message = message)
         }
@@ -476,6 +471,13 @@ private fun MessageCard(message: ChatMessage) {
         style = MaterialTheme.typography.labelMedium,
       )
       if (message.isPending) {
+        val elapsedMs = rememberPendingElapsedMs(message.createdAt)
+        if (message.text.isNotBlank()) {
+          Text(
+            text = message.text,
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        }
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
@@ -485,8 +487,9 @@ private fun MessageCard(message: ChatMessage) {
             strokeWidth = Dimens.ProgressStroke,
           )
           Text(
-            text = message.text,
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Response time: ${formatResponseTime(elapsedMs)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       } else {
@@ -504,6 +507,20 @@ private fun MessageCard(message: ChatMessage) {
       }
     }
   }
+}
+
+@Composable
+private fun rememberPendingElapsedMs(createdAt: kotlin.time.Instant): Long {
+  var elapsedMs by remember(createdAt) {
+    mutableStateOf((kotlin.time.Clock.System.now() - createdAt).inWholeMilliseconds.coerceAtLeast(0))
+  }
+  LaunchedEffect(createdAt) {
+    while (true) {
+      elapsedMs = (kotlin.time.Clock.System.now() - createdAt).inWholeMilliseconds.coerceAtLeast(0)
+      kotlinx.coroutines.delay(100)
+    }
+  }
+  return elapsedMs
 }
 
 @Composable
