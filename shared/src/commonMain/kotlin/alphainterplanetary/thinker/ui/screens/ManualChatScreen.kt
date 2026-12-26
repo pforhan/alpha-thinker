@@ -486,8 +486,14 @@ private fun MessageCard(message: ChatMessage) {
             modifier = Modifier.size(Dimens.ProgressIndicatorSize),
             strokeWidth = Dimens.ProgressStroke,
           )
+          val timingText = when {
+            message.text.isBlank() -> "Waiting for reply… ${formatResponseTime(elapsedMs)}"
+            message.firstChunkMs != null ->
+              "First reply in ${formatResponseTime(message.firstChunkMs)} · replying… ${formatResponseTime(elapsedMs)}"
+            else -> "Replying… ${formatResponseTime(elapsedMs)}"
+          }
           Text(
-            text = "Response time: ${formatResponseTime(elapsedMs)}",
+            text = timingText,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -498,8 +504,9 @@ private fun MessageCard(message: ChatMessage) {
           style = MaterialTheme.typography.bodyMedium,
         )
         if (!isUser && message.durationMs != null) {
+          val timing = formatTimingLabel(message.firstChunkMs, message.durationMs)
           Text(
-            text = "Response time: ${formatResponseTime(message.durationMs)}",
+            text = timing,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -624,6 +631,17 @@ private fun formatChat(messages: List<ChatMessage>): String =
     "$label:\n${message.text}"
   }
 
+
+private fun formatTimingLabel(firstChunkMs: Long?, durationMs: Long): String {
+  val total = formatResponseTime(durationMs)
+  val first = firstChunkMs ?: return "Done in $total"
+  val meaningfullyEarlier = first + 500 < durationMs && first < (durationMs * 0.9).toLong()
+  return if (meaningfullyEarlier) {
+    "First reply in ${formatResponseTime(first)} · done in $total"
+  } else {
+    "Done in $total"
+  }
+}
 
 private fun formatResponseTime(durationMs: Long): String {
   val seconds = durationMs / 1000.0

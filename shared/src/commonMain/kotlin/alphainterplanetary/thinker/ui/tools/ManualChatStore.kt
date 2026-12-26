@@ -31,6 +31,7 @@ data class ChatMessage(
   val isError: Boolean = false,
   val isPending: Boolean = false,
   val durationMs: Long? = null,
+  val firstChunkMs: Long? = null,
   val createdAt: kotlin.time.Instant = kotlin.time.Clock.System.now(),
 )
 
@@ -301,12 +302,13 @@ class ManualChatStore(
           if (firstChunkMs == null) {
             firstChunkMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0)
           }
+          val first = firstChunkMs
           responseBuilder.append(chunk)
           val partial = responseBuilder.toString()
           state.update { current ->
             current.copy(
               messages = current.messages.map { message ->
-                if (message.isPending) message.copy(text = partial) else message
+                if (message.isPending) message.copy(text = partial, firstChunkMs = first) else message
               },
             )
           }
@@ -316,7 +318,12 @@ class ManualChatStore(
           current.copy(
             messages = current.messages.map { message ->
               if (message.isPending) {
-                ChatMessage(ChatRole.Assistant, response, durationMs = totalMs)
+                ChatMessage(
+                  ChatRole.Assistant,
+                  response,
+                  durationMs = totalMs,
+                  firstChunkMs = firstChunkMs,
+                )
               } else {
                 message
               }
