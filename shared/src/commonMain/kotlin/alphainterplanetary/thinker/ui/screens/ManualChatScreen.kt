@@ -139,25 +139,29 @@ fun ManualChatScreen(
         .padding(paddingValues)
         .imePadding(),
     ) {
-      ScopeContextCard(
-        selectedScope = selectedScope,
-        projects = projects.map { it.id to it.title.ifBlank { "Untitled project" }.normalizeWhitespace() },
-        onScopeSelected = { selectedScope = it },
-        contextTokens = chrome.chat.contextTokens(selectedScope),
-        preparingContext = session.preparingContext,
-        modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
-      )
-
-      Spacer(modifier = Modifier.height(Dimens.ContentGap))
-
-      ModelInfoHeader(
-        modelName = status.model.ifBlank { status.label },
-        engineLabel = status.label,
-        estimatedTokens = chrome.chat.estimatedContextTokens(selectedScope),
-        contextWindowTokens = chrome.chat.contextWindowTokens(),
-        preparingContext = session.preparingContext,
-        modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
-      )
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = Dimens.ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+      ) {
+        ScopeContextCard(
+          selectedScope = selectedScope,
+          projects = projects.map { it.id to it.title.ifBlank { "Untitled project" }.normalizeWhitespace() },
+          onScopeSelected = { selectedScope = it },
+          contextTokens = chrome.chat.contextTokens(selectedScope),
+          preparingContext = session.preparingContext,
+          modifier = Modifier.weight(1f),
+        )
+        ModelInfoHeader(
+          modelName = status.model.ifBlank { status.label },
+          engineLabel = status.label,
+          estimatedTokens = chrome.chat.estimatedContextTokens(selectedScope),
+          contextWindowTokens = chrome.chat.contextWindowTokens(),
+          preparingContext = session.preparingContext,
+          modifier = Modifier.weight(1f),
+        )
+      }
 
       if (projectChanged) {
         TextButton(
@@ -475,6 +479,13 @@ private fun MessageCard(message: ChatMessage) {
           text = message.text,
           style = MaterialTheme.typography.bodyMedium,
         )
+        if (!isUser && message.durationMs != null) {
+          Text(
+            text = "Response time: ${formatResponseTime(message.durationMs)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
     }
   }
@@ -580,3 +591,14 @@ private fun formatChat(messages: List<ChatMessage>): String =
     }
     "$label:\n${message.text}"
   }
+
+
+private fun formatResponseTime(durationMs: Long): String {
+  val seconds = durationMs / 1000.0
+  return if (seconds < 10) {
+    val tenths = (seconds * 10).toInt() / 10.0
+    "${tenths}s"
+  } else {
+    "${seconds.toInt()}s"
+  }
+}

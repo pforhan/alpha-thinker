@@ -30,6 +30,7 @@ data class ChatMessage(
   val text: String,
   val isError: Boolean = false,
   val isPending: Boolean = false,
+  val durationMs: Long? = null,
   val createdAt: kotlin.time.Instant = kotlin.time.Clock.System.now(),
 )
 
@@ -310,10 +311,15 @@ class ManualChatStore(
             )
           }
         }
+        val totalMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0)
         state.update { current ->
           current.copy(
             messages = current.messages.map { message ->
-              if (message.isPending) ChatMessage(ChatRole.Assistant, response) else message
+              if (message.isPending) {
+                ChatMessage(ChatRole.Assistant, response, durationMs = totalMs)
+              } else {
+                message
+              }
             },
             sending = false,
           )
@@ -328,6 +334,7 @@ class ManualChatStore(
         )
       } catch (e: Exception) {
         val cancelled = e is kotlinx.coroutines.CancellationException
+        val totalMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0)
         state.update { current ->
           current.copy(
             messages = current.messages.map { message ->
@@ -336,6 +343,7 @@ class ManualChatStore(
                   role = ChatRole.Assistant,
                   text = e.message ?: "Chat failed.",
                   isError = true,
+                  durationMs = totalMs,
                 )
               } else {
                 message
