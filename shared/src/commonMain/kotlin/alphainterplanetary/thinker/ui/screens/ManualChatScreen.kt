@@ -33,8 +33,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,10 +86,10 @@ fun ManualChatScreen(
   }
   val session by chrome.chat.stateOf(selectedScope).collectAsState()
   val llmSupported = status.kind.usesLlm
-  var showExitDialog by remember { mutableStateOf(false) }
   var input by remember(selectedScope) { mutableStateOf(session.draft) }
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
+  val copyHintDismissed by chrome.chat.copyHintDismissed.collectAsState()
   var projectUpdatedAt by remember { mutableStateOf<kotlin.time.Instant?>(null) }
   LaunchedEffect(selectedScope, session.messages.size) {
     val projectId = (selectedScope as? ChatScope.Project)?.projectId
@@ -115,20 +115,23 @@ fun ManualChatScreen(
     chrome.chat.prepareContext(selectedScope)
   }
 
-  val hasNewInteractions = session.messages.isNotEmpty()
-  val requestExit: () -> Unit = {
-    if (hasNewInteractions) showExitDialog = true else chrome.goBack()
-  }
-
   PlatformBackHandler(enabled = chrome.canGoBack) {
-    requestExit()
+    chrome.goBack()
   }
 
   AppScaffold(
     title = { Text("Project chat") },
     chrome = chrome,
-    onBack = requestExit,
     actions = {
+      TextButton(
+        onClick = {
+          val text = formatChat(session.messages)
+          scope.launch { clipboard.setClipEntry(text.toClipEntry()) }
+        },
+        enabled = session.messages.isNotEmpty(),
+      ) {
+        Text("Copy")
+      }
       IconButton(
         onClick = { chrome.chat.clear(selectedScope) },
         enabled = session.messages.isNotEmpty() || session.sending || session.preparingContext,
@@ -177,6 +180,14 @@ fun ManualChatScreen(
         }
       }
 
+      if (session.messages.isNotEmpty() && !copyHintDismissed) {
+        Spacer(modifier = Modifier.height(Dimens.ContentGap))
+        CopyChatHintCard(
+          onDismiss = { chrome.chat.dismissCopyHint() },
+          modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
+        )
+      }
+
       Spacer(modifier = Modifier.height(Dimens.ContentGap))
 
       MessageList(
@@ -213,43 +224,6 @@ fun ManualChatScreen(
       check = contextPrompt,
       onChoose = { chrome.chat.resolveContextPrompt(selectedScope, it) },
       onDismiss = { chrome.chat.dismissContextPrompt(selectedScope) },
-    )
-  }
-
-  if (showExitDialog) {
-    AlertDialog(
-      onDismissRequest = { showExitDialog = false },
-      title = { Text("Copy chat before leaving?") },
-      text = { Text("This chat stays in memory until the app restarts, but you can copy it now.") },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            val text = formatChat(session.messages)
-            scope.launch {
-              clipboard.setClipEntry(text.toClipEntry())
-              showExitDialog = false
-              chrome.goBack()
-            }
-          },
-        ) {
-          Text("Copy and close")
-        }
-      },
-      dismissButton = {
-        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap)) {
-          TextButton(
-            onClick = {
-              showExitDialog = false
-              chrome.goBack()
-            },
-          ) {
-            Text("Close")
-          }
-          TextButton(onClick = { showExitDialog = false }) {
-            Text("Cancel")
-          }
-        }
-      },
     )
   }
 }
@@ -394,6 +368,30 @@ private fun ContextUsageIndicator(
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
+    }
+  }
+}
+
+@Composable
+private fun CopyChatHintCard(
+  onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Card(modifier = modifier.fillMaxWidth()) {
+    Row(
+      modifier = Modifier.padding(Dimens.CardPadding),
+      horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = "This chat is kept in memory until the app restarts. Copy it if you want to keep a record.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.weight(1f),
+      )
+      IconButton(onClick = onDismiss) {
+        Icon(Icons.Default.Close, contentDescription = "Dismiss")
+      }
     }
   }
 }

@@ -72,6 +72,12 @@ class ManualChatStore(
   private val activityIds = mutableMapOf<ChatScope, String>()
   private val _explainReturn = MutableStateFlow<Pair<String, String>?>(null)
   val explainReturn: StateFlow<Pair<String, String>?> = _explainReturn.asStateFlow()
+  private val _copyHintDismissed = MutableStateFlow(false)
+  val copyHintDismissed: StateFlow<Boolean> = _copyHintDismissed.asStateFlow()
+
+  fun dismissCopyHint() {
+    _copyHintDismissed.value = true
+  }
 
   fun setExplainReturn(projectId: String, questionId: String) {
     _explainReturn.value = projectId to questionId
