@@ -27,6 +27,8 @@ data class GenerationMetricEntity(
   val outcome: String,
   /** Wall-clock duration of the task body in milliseconds. */
   val durationMs: Long,
+  /** Time until first streamed chunk (or first response for fallback). */
+  val firstChunkMs: Long? = null,
   /** Prompt size hint (chars) when known. */
   val promptChars: Int? = null,
   /** Project/context size hint (chars) when known. */

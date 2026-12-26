@@ -101,12 +101,13 @@ class LoggingPlanningEngine(
     prompt: String,
     history: List<ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String =
     logged(
       activityId = activityId, topic = LogTopic.Chat,
       summary = { response -> response },
     ) {
-      delegate.chat(prompt, history, activityId)
+      delegate.chat(prompt, history, activityId, onChunk)
     }
 
   /**

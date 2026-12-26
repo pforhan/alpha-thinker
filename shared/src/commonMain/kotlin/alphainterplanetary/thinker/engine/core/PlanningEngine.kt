@@ -130,9 +130,18 @@ interface PlanningEngine {
    * interaction records into the ambient log like any other engine interaction.
    * An engine that cannot chat (the Offline fallback has no model) throws
    * [AnalysisFailure].
+   *
+   * [onChunk], when provided, receives streamed text deltas as they arrive; the
+   * method still returns the full final response. Implementations that cannot
+   * stream should emit one chunk with the full response before returning.
    */
   @Throws(AnalysisFailure::class, CancellationException::class)
-  suspend fun chat(prompt: String, history: List<ChatMessage>, activityId: String): String
+  suspend fun chat(
+    prompt: String,
+    history: List<ChatMessage>,
+    activityId: String,
+    onChunk: (suspend (String) -> Unit)? = null,
+  ): String
 
   /**
    * [transcript] — one past phase's rendered Q&A (see [PhaseTranscript]) —

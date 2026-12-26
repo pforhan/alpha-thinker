@@ -64,9 +64,10 @@ class SlowDownPlanningEngine(
     prompt: String,
     history: List<ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String {
     maybeDelay(EngineInteraction.Chat)
-    return delegate.chat(prompt, history, activityId)
+    return delegate.chat(prompt, history, activityId, onChunk)
   }
 
   private suspend fun maybeDelay(interaction: EngineInteraction) {

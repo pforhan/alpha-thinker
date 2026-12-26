@@ -487,6 +487,7 @@ private class ScriptedPlanningEngine(
     prompt: String,
     history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String = delegate.chat(prompt, history, activityId)
 
   override suspend fun summarize(
@@ -542,6 +543,7 @@ private class FailFirstPlanningEngine(
     prompt: String,
     history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String = delegate.chat(prompt, history, activityId)
 
   override suspend fun summarize(

@@ -16,6 +16,8 @@ data class GenerationMetric(
   val modelId: String? = null,
   val outcome: GenerationMetricOutcome,
   val durationMs: Long,
+  /** Time until first streamed chunk (or first response for fallback). */
+  val firstChunkMs: Long? = null,
   val promptChars: Int? = null,
   val contextChars: Int? = null,
   val responseChars: Int? = null,

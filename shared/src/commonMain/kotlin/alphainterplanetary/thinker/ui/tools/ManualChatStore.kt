@@ -292,9 +292,24 @@ class ManualChatStore(
       )
     }
     sendJobs[chatScope] = scope.launch {
+      var firstChunkMs: Long? = null
+      val responseBuilder = StringBuilder()
       try {
         val engine = engineSelector.selectedEngine()
-        val response = engine.chat(text, modelHistory, activityId(chatScope))
+        val response = engine.chat(text, modelHistory, activityId(chatScope)) { chunk ->
+          if (firstChunkMs == null) {
+            firstChunkMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0)
+          }
+          responseBuilder.append(chunk)
+          val partial = responseBuilder.toString()
+          state.update { current ->
+            current.copy(
+              messages = current.messages.map { message ->
+                if (message.isPending) message.copy(text = partial) else message
+              },
+            )
+          }
+        }
         state.update { current ->
           current.copy(
             messages = current.messages.map { message ->
@@ -309,8 +324,10 @@ class ManualChatStore(
           promptChars = promptChars,
           contextChars = contextChars,
           responseChars = response.length,
+          firstChunkMs = firstChunkMs,
         )
       } catch (e: Exception) {
+        val cancelled = e is kotlinx.coroutines.CancellationException
         state.update { current ->
           current.copy(
             messages = current.messages.map { message ->
@@ -329,16 +346,13 @@ class ManualChatStore(
         }
         recordChatMetric(
           startedAt = startedAt,
-          outcome = if (e is kotlinx.coroutines.CancellationException) {
-            GenerationMetricOutcome.Cancelled
-          } else {
-            GenerationMetricOutcome.Failed
-          },
+          outcome = if (cancelled) GenerationMetricOutcome.Cancelled else GenerationMetricOutcome.Failed,
           promptChars = promptChars,
           contextChars = contextChars,
-          responseChars = null,
+          responseChars = responseBuilder.length.takeIf { it > 0 },
+          firstChunkMs = firstChunkMs,
         )
-        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (cancelled) throw e
       }
     }
   }
@@ -349,6 +363,7 @@ class ManualChatStore(
     promptChars: Int,
     contextChars: Int,
     responseChars: Int?,
+    firstChunkMs: Long?,
   ) {
     generationMetrics?.record(
       GenerationMetric(
@@ -356,6 +371,7 @@ class ManualChatStore(
         engineId = engineRepository?.selected?.value?.storageKey,
         outcome = outcome,
         durationMs = (now() - startedAt).inWholeMilliseconds.coerceAtLeast(0),
+        firstChunkMs = firstChunkMs,
         promptChars = promptChars,
         contextChars = contextChars,
         responseChars = responseChars,

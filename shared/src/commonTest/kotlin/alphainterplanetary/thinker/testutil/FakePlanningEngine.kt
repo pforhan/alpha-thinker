@@ -102,6 +102,7 @@ open class FakePlanningEngine(
     prompt: String,
     history: List<ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String {
     chatCalls += ChatCall(prompt, history, activityId)
     chatFailure?.let { throw it }

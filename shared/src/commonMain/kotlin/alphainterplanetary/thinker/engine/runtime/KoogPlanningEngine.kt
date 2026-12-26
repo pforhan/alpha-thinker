@@ -4,6 +4,8 @@ import ai.koog.prompt.Prompt
 import ai.koog.prompt.dsl.prompt
 import ai.koog.prompt.executor.model.PromptExecutor
 import ai.koog.prompt.message.Message
+import ai.koog.prompt.streaming.StreamFrame
+import kotlinx.coroutines.flow.collect
 import alphainterplanetary.thinker.activitylog.LogRequest
 import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.logRequest
@@ -114,6 +116,7 @@ class KoogPlanningEngine(
     prompt: String,
     history: List<ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String {
     val built = prompt(PromptChat) {
       system(ChatSystemPrompt)
@@ -126,7 +129,11 @@ class KoogPlanningEngine(
       user(prompt)
     }
     val request = logRequest("USER\n$prompt")
-    val text = send(built, request)
+    val text = if (onChunk == null) {
+      send(built, request)
+    } else {
+      streamChat(built, request, onChunk)
+    }
     if (text.isEmpty()) {
       val message = "The model returned an empty chat response"
       request?.failed(message, text)
@@ -134,6 +141,39 @@ class KoogPlanningEngine(
     }
     request?.responded(text, text)
     return text
+  }
+
+  private suspend fun streamChat(
+    built: Prompt,
+    request: LogRequest?,
+    onChunk: suspend (String) -> Unit,
+  ): String {
+    return try {
+      val sb = StringBuilder()
+      backend.executor.executeStreaming(built, backend.model).collect { frame ->
+        if (frame is StreamFrame.TextDelta) {
+          sb.append(frame.text)
+          onChunk(frame.text)
+        }
+      }
+      val text = sb.toString().trim()
+      if (text.isEmpty()) {
+        // Some providers may not emit TextDelta frames; fall back to non-streaming.
+        val full = send(built, request)
+        if (full.isNotEmpty()) onChunk(full)
+        full
+      } else {
+        text
+      }
+    } catch (e: CancellationException) {
+      request?.cancelled()
+      throw e
+    } catch (_: Exception) {
+      // Streaming unsupported or failed before useful output; fall back.
+      val full = send(built, request)
+      if (full.isNotEmpty()) onChunk(full)
+      full
+    }
   }
 
   override suspend fun generateQuestions(

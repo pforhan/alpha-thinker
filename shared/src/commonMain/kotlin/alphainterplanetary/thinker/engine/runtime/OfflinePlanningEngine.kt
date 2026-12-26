@@ -74,6 +74,7 @@ class OfflinePlanningEngine @Inject constructor(
     prompt: String,
     history: List<alphainterplanetary.thinker.engine.core.ChatMessage>,
     activityId: String,
+    onChunk: (suspend (String) -> Unit)?,
   ): String = throw PlanningEngine.AnalysisFailure("Chat is not supported by the Offline engine")
 
   /**

@@ -16,6 +16,7 @@ class RoomGenerationMetrics(database: ActivityDatabase) : GenerationMetrics {
           modelId = metric.modelId,
           outcome = metric.outcome.name,
           durationMs = metric.durationMs,
+          firstChunkMs = metric.firstChunkMs,
           promptChars = metric.promptChars,
           contextChars = metric.contextChars,
           responseChars = metric.responseChars,
