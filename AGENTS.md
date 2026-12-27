@@ -39,6 +39,10 @@ The Kotlin codebase follows these formatting conventions:
 - **Newlines:** End files with a trailing newline.
 - **Function style:** Prefer expression functions when the function is short
   and its result is clear.
+- **Deprecations:** Don't suppress deprecation warnings casually. Migrate to the
+  recommended replacement when one is readily available. Use a narrow
+  `@Suppress("DEPRECATION")` only when there is no practical alternative (for
+  example, an old-API branch required for a supported `minSdk`).
 - **Reuse types:** Avoid introducing a new class when an existing class is an
   obvious close match; reuse or extend the existing type when appropriate.
 - **One type per file:** Don't pack unrelated declarations into a file named

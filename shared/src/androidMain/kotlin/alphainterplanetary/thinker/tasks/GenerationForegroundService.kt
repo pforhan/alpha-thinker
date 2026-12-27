@@ -1,5 +1,6 @@
 package alphainterplanetary.thinker.tasks
 
+import alphainterplanetary.thinker.util.runBestEffort
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -89,7 +90,7 @@ class GenerationForegroundService : Service() {
     }
 
     fun stop(context: Context) {
-      runCatching {
+      runBestEffort {
         context.stopService(Intent(context, GenerationForegroundService::class.java))
       }
     }

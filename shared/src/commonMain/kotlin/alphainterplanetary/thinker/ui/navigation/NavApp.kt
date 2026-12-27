@@ -13,6 +13,7 @@ import alphainterplanetary.thinker.ui.screens.TaskManagerScreen
 import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.tools.OpenSimulatedProject
 import alphainterplanetary.thinker.ui.viewmodel.ActivityLogViewModel
+import alphainterplanetary.thinker.util.runBestEffort
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -65,7 +66,7 @@ internal fun NavApp(appComponent: AppComponent) {
   // let recovery discover them by name/metadata (no DB rows), so a destructive
   // schema rebuild doesn't erase the only copy.
   LaunchedEffect(Unit) {
-    runCatching { appComponent.exportRepository.maybeCreateAutomaticBackup() }
+    runBestEffort { appComponent.exportRepository.maybeCreateAutomaticBackup() }
   }
 
   // Hardware/gesture back pops the same stack the app bar's arrow does, so a

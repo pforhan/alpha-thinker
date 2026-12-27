@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -33,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -77,6 +81,31 @@ fun FocusModeTextDialog(
   keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
   scrollState: ScrollState = rememberScrollState(),
 ) {
+  val textFieldState = rememberTextFieldState(value.text, value.selection)
+  val currentValue by rememberUpdatedState(value)
+  val currentOnValueChange by rememberUpdatedState(onValueChange)
+
+  LaunchedEffect(value.text, value.selection) {
+    val current = textFieldState.text.toString()
+    if (current != value.text || textFieldState.selection != value.selection) {
+      textFieldState.edit {
+        replace(0, length, value.text)
+        selection = value.selection
+      }
+    }
+  }
+
+  LaunchedEffect(textFieldState) {
+    snapshotFlow {
+      TextFieldValue(textFieldState.text.toString(), selection = textFieldState.selection)
+    }.collect { current ->
+      val latest = currentValue
+      if (current.text != latest.text || current.selection != latest.selection) {
+        currentOnValueChange(current)
+      }
+    }
+  }
+
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(
@@ -128,8 +157,7 @@ fun FocusModeTextDialog(
           color = MaterialTheme.colorScheme.onSurface,
         )
         BasicTextField(
-          value = value,
-          onValueChange = onValueChange,
+          state = textFieldState,
           modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
@@ -144,9 +172,10 @@ fun FocusModeTextDialog(
           textStyle = textStyle,
           cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
           keyboardOptions = keyboardOptions,
-          decorationBox = { innerTextField ->
+          scrollState = scrollState,
+          decorator = { innerTextField ->
             Box {
-              if (value.text.isEmpty() && placeholder.isNotEmpty()) {
+              if (textFieldState.text.isEmpty() && placeholder.isNotEmpty()) {
                 AnimatedContent(
                   targetState = placeholder,
                   transitionSpec = {

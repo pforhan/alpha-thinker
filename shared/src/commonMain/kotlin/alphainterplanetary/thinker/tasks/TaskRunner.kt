@@ -8,6 +8,7 @@ import alphainterplanetary.thinker.activitylog.LogSource
 import alphainterplanetary.thinker.activitylog.LogTopic
 import alphainterplanetary.thinker.util.now
 import alphainterplanetary.thinker.util.randomUUID
+import alphainterplanetary.thinker.util.runBestEffort
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -249,7 +250,7 @@ class TaskRunner(
       if (activeGuardCount == 0) {
         val token = guardToken
         guardToken = null
-        runCatching { backgroundTaskGuard.onTaskFinished(token) }
+        runBestEffort { backgroundTaskGuard.onTaskFinished(token) }
       }
     }
   }

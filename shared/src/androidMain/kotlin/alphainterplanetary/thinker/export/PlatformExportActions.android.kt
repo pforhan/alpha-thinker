@@ -2,6 +2,7 @@ package alphainterplanetary.thinker.export
 
 import alphainterplanetary.thinker.di.AndroidPlatformContext
 import alphainterplanetary.thinker.di.PlatformContext
+import alphainterplanetary.thinker.util.runBestEffort
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -83,7 +84,7 @@ private class AndroidPlatformExportActions(
     val safeName = filename.substringAfterLast('/').substringAfterLast('\\').ifBlank { "export" }
     val dir = File(context.filesDir, "exports/share").apply { mkdirs() }
     // Best-effort cleanup of previous share temp files.
-    dir.listFiles()?.forEach { runCatching { it.delete() } }
+    dir.listFiles()?.forEach { runBestEffort { it.delete() } }
     val out = File(dir, safeName)
     return runCatching {
       val source = File(internalPath)

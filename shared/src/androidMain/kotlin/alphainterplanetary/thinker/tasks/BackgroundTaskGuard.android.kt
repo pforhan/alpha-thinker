@@ -2,8 +2,10 @@ package alphainterplanetary.thinker.tasks
 
 import alphainterplanetary.thinker.di.AndroidPlatformContext
 import alphainterplanetary.thinker.di.PlatformContext
+import alphainterplanetary.thinker.util.runBestEffort
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.PowerManager
 
 actual fun provideBackgroundTaskGuard(platformContext: PlatformContext): BackgroundTaskGuard {
@@ -25,27 +27,33 @@ private class AndroidBackgroundTaskGuard(
   private val appContext: Context,
 ) : BackgroundTaskGuard {
   override fun onTaskStarted(label: String): Any? {
-    runCatching { GenerationForegroundService.start(appContext, label) }
+    runBestEffort { GenerationForegroundService.start(appContext, label) }
     val power = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val wakeLock = power?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlphaThinker:Generation")
       ?.apply {
         setReferenceCounted(false)
-        runCatching { acquire(10 * 60 * 1000L) } // 10 min safety cap
+        runBestEffort { acquire(10 * 60 * 1000L) } // 10 min safety cap
       }
+    val wifiMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+    } else {
+      @Suppress("DEPRECATION")
+      WifiManager.WIFI_MODE_FULL_HIGH_PERF
+    }
     val wifi = (appContext.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
-      ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "AlphaThinker:Generation")
+      ?.createWifiLock(wifiMode, "AlphaThinker:Generation")
       ?.apply {
         setReferenceCounted(false)
-        runCatching { acquire() }
+        runBestEffort { acquire() }
       }
     return Token(wakeLock, wifi)
   }
 
   override fun onTaskFinished(token: Any?) {
     val t = token as? Token
-    t?.wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
-    t?.wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
-    runCatching { GenerationForegroundService.stop(appContext) }
+    t?.wifiLock?.let { if (it.isHeld) runBestEffort { it.release() } }
+    t?.wakeLock?.let { if (it.isHeld) runBestEffort { it.release() } }
+    runBestEffort { GenerationForegroundService.stop(appContext) }
   }
 
   private data class Token(

@@ -24,6 +24,7 @@ import alphainterplanetary.thinker.tasks.TaskKind
 import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.util.now
 import alphainterplanetary.thinker.util.randomUUID
+import alphainterplanetary.thinker.util.runBestEffort
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import me.tatarka.inject.annotations.Inject
@@ -415,7 +416,7 @@ class ExportRepository @Inject constructor(
   suspend fun pruneAutoBackups(keep: Int = AUTO_BACKUP_KEEP_COUNT) {
     val backups = listAutoBackups()
     backups.drop(keep).forEach { old ->
-      runCatching { exportFileStore.delete(old.ref) }
+      runBestEffort { exportFileStore.delete(old.ref) }
     }
   }
 

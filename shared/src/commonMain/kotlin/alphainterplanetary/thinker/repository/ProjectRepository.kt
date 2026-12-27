@@ -39,6 +39,7 @@ import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.util.TokenEstimator
 import alphainterplanetary.thinker.util.now
 import alphainterplanetary.thinker.util.randomUUID
+import alphainterplanetary.thinker.util.runBestEffort
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import me.tatarka.inject.annotations.Inject
@@ -271,7 +272,7 @@ class ProjectRepository @Inject constructor(
         // Cancellation covers user cancel, app close/background interruption, and
         // process-scope teardown. Persist a retryable round outcome so the UI never
         // falls back to a stuck pending/empty state after the in-memory task is gone.
-        runCatching {
+        runBestEffort {
           projectWrites.announce {
             storage.saveProject(
               reloaded.withRoundOutcome(round.id) { it.withFailed(InterruptedGenerationMessage) }
@@ -286,7 +287,7 @@ class ProjectRepository @Inject constructor(
         // the engine's own failure is the one that has to reach the task, so a
         // failed write here must not replace it with a storage error.
         val detail = e.message?.takeIf { it.isNotBlank() } ?: e.toString()
-        runCatching {
+        runBestEffort {
           projectWrites.announce {
             storage.saveProject(
               reloaded.withRoundOutcome(round.id) { it.withFailed(detail) }.copy(updatedAt = now())
@@ -1044,7 +1045,7 @@ class ProjectRepository @Inject constructor(
 
   private suspend fun deleteExportFilesForProject(projectId: String) {
     storage.getExportArtifacts(projectId).forEach { artifact ->
-      artifact.storageRef?.let { ref -> runCatching { exportFileStore.delete(ref) } }
+      artifact.storageRef?.let { ref -> runBestEffort { exportFileStore.delete(ref) } }
     }
   }
 

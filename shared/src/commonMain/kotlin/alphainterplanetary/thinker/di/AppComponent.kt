@@ -33,6 +33,7 @@ import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.tasks.provideBackgroundTaskGuard
 import alphainterplanetary.thinker.tools.ProjectSimulator
 import alphainterplanetary.thinker.tools.SampleProjectGenerator
+import alphainterplanetary.thinker.util.runBestEffort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -108,7 +109,7 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
   ): ActivityLogger = RoomActivityLogger(database, storage).also { logger ->
     // The startup sweep is the composition root's call, not the constructor's:
     // anything constructing a logger directly (tests) gets an inert one.
-    scope.launch { runCatching { logger.runStartupSweep() } }
+    scope.launch { runBestEffort { logger.runStartupSweep() } }
   }
 
   @AppScope

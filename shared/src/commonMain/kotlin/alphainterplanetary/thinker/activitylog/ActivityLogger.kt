@@ -8,6 +8,7 @@ import alphainterplanetary.thinker.database.toEntity
 import alphainterplanetary.thinker.database.toModel
 import alphainterplanetary.thinker.util.now
 import alphainterplanetary.thinker.util.randomUUID
+import alphainterplanetary.thinker.util.runBestEffort
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -104,7 +105,7 @@ class RoomActivityLogger(
   }
 
   override suspend fun append(entry: LogEntry) {
-    runCatching { dao.append(entry.toEntity()) }
+    runBestEffort { dao.append(entry.toEntity()) }
   }
 
   override fun entries(): Flow<List<LogEntry>> =

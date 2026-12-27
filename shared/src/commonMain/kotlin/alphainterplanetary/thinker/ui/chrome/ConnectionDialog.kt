@@ -35,9 +35,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,12 +48,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.DialogProperties
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -215,13 +217,27 @@ internal fun RemoteConnectionFields(
   val showsApiKey = provider == RemoteProvider.OpenAiCompatible || provider.requiresApiKey
   if (showsApiKey) {
     Spacer(modifier = Modifier.height(Dimens.ContentGap))
-    OutlinedTextField(
-      value = apiKey,
-      onValueChange = onApiKeyChange,
+    val apiKeyState = rememberTextFieldState(apiKey)
+    val currentApiKey by rememberUpdatedState(apiKey)
+    val currentOnApiKeyChange by rememberUpdatedState(onApiKeyChange)
+    LaunchedEffect(apiKey) {
+      if (apiKeyState.text.toString() != apiKey) {
+        apiKeyState.edit {
+          replace(0, length, apiKey)
+        }
+      }
+    }
+    LaunchedEffect(apiKeyState) {
+      snapshotFlow { apiKeyState.text.toString() }.collect { current ->
+        if (current != currentApiKey) {
+          currentOnApiKeyChange(current)
+        }
+      }
+    }
+    OutlinedSecureTextField(
+      state = apiKeyState,
       label = { Text("API key") },
       modifier = Modifier.fillMaxWidth(),
-      singleLine = true,
-      visualTransformation = PasswordVisualTransformation(),
       keyboardOptions = KeyboardOptions(
         capitalization = KeyboardCapitalization.None,
         keyboardType = KeyboardType.Password,

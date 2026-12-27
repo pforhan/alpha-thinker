@@ -2,6 +2,7 @@ package alphainterplanetary.thinker
 
 import alphainterplanetary.thinker.di.AppGraph
 import alphainterplanetary.thinker.di.PlatformContext
+import alphainterplanetary.thinker.util.runBestEffort
 import alphainterplanetary.thinker.ui.navigation.NavApp
 import alphainterplanetary.thinker.ui.theme.AlphaThinkerTheme
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +19,7 @@ fun App(platformContext: PlatformContext) {
   val phaseTheme by appComponent.settingsRepository.phaseTheme.collectAsState()
 
   LaunchedEffect(appComponent) {
-    runCatching { appComponent.projectRepository.reconcileInterruptedGenerations() }
+    runBestEffort { appComponent.projectRepository.reconcileInterruptedGenerations() }
   }
 
   AlphaThinkerTheme(phaseTheme = phaseTheme) {

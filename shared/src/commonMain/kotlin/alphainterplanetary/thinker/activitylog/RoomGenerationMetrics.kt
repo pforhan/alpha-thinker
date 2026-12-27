@@ -3,12 +3,13 @@ package alphainterplanetary.thinker.activitylog
 import alphainterplanetary.thinker.database.ActivityDatabase
 import alphainterplanetary.thinker.database.GenerationMetricEntity
 import alphainterplanetary.thinker.tasks.TaskKind
+import alphainterplanetary.thinker.util.runBestEffort
 
 class RoomGenerationMetrics(database: ActivityDatabase) : GenerationMetrics {
   private val dao = database.generationMetricDao()
 
   override suspend fun record(metric: GenerationMetric) {
-    runCatching {
+    runBestEffort {
       dao.insert(
         GenerationMetricEntity(
           taskKind = metric.taskKind.name,
