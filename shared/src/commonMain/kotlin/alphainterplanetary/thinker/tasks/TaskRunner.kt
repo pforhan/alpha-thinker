@@ -72,6 +72,8 @@ class TaskRunner(
   private val activityLogger: ActivityLogger? = null,
   private val backgroundTaskGuard: BackgroundTaskGuard = NoOpBackgroundTaskGuard,
   private val generationMetrics: GenerationMetrics? = null,
+  private val taskCompletionNotifier: TaskCompletionNotifier = NoOpTaskCompletionNotifier,
+  private val backgroundNotificationsEnabled: () -> Boolean = { true },
 ) {
   private val _tasks = MutableStateFlow<List<GenerationTask>>(emptyList())
 
@@ -338,6 +340,13 @@ class TaskRunner(
                 // Fold any progress/error published via [setProgress] into the terminal
                 // state instead of clobbering it with a stale local read.
                 _tasks.update { list -> list.replace(terminal(list.first { it.id == task.id })) }
+                if (!cancelled && backgroundNotificationsEnabled()) {
+                  taskCompletionNotifier.notifyTaskCompleted(
+                    kind = completedTask.kind,
+                    succeeded = failure == null,
+                    detail = failure,
+                  )
+                }
               }
             } finally {
               withContext(NonCancellable) { endBackgroundGuard() }

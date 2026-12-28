@@ -29,8 +29,10 @@ import alphainterplanetary.thinker.repository.ProjectRepository
 import alphainterplanetary.thinker.repository.ProjectWrites
 import alphainterplanetary.thinker.repository.SettingsRepository
 import alphainterplanetary.thinker.tasks.BackgroundTaskGuard
+import alphainterplanetary.thinker.tasks.TaskCompletionNotifier
 import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.tasks.provideBackgroundTaskGuard
+import alphainterplanetary.thinker.tasks.provideTaskCompletionNotifier
 import alphainterplanetary.thinker.tools.ProjectSimulator
 import alphainterplanetary.thinker.tools.SampleProjectGenerator
 import alphainterplanetary.thinker.util.runBestEffort
@@ -119,6 +121,11 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
 
   @AppScope
   @Provides
+  fun providesTaskCompletionNotifier(): TaskCompletionNotifier =
+    provideTaskCompletionNotifier(platformContext)
+
+  @AppScope
+  @Provides
   fun providesGenerationMetrics(database: ActivityDatabase): GenerationMetrics =
     RoomGenerationMetrics(database)
 
@@ -129,7 +136,16 @@ abstract class AppComponent(@get:Provides val platformContext: PlatformContext) 
     activityLogger: ActivityLogger,
     backgroundTaskGuard: BackgroundTaskGuard,
     generationMetrics: GenerationMetrics,
-  ): TaskRunner = TaskRunner(scope, activityLogger, backgroundTaskGuard, generationMetrics)
+    taskCompletionNotifier: TaskCompletionNotifier,
+    settingsRepository: SettingsRepository,
+  ): TaskRunner = TaskRunner(
+    scope = scope,
+    activityLogger = activityLogger,
+    backgroundTaskGuard = backgroundTaskGuard,
+    generationMetrics = generationMetrics,
+    taskCompletionNotifier = taskCompletionNotifier,
+    backgroundNotificationsEnabled = { settingsRepository.backgroundNotificationsEnabled.value },
+  )
 
   @AppScope
   @Provides

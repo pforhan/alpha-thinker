@@ -55,6 +55,10 @@ class SettingsRepository @Inject constructor(
   private val _manualChatHintDismissed = MutableStateFlow(false)
   val manualChatHintDismissed: StateFlow<Boolean> = _manualChatHintDismissed.asStateFlow()
 
+  /** Whether to post system notifications when long-running tasks finish in the background. */
+  private val _backgroundNotificationsEnabled = MutableStateFlow(true)
+  val backgroundNotificationsEnabled: StateFlow<Boolean> = _backgroundNotificationsEnabled.asStateFlow()
+
   init {
     scope.launch {
       val loaded = storage.getSetting(SettingsKey.PhaseTheme, PhaseTheme.Default.key)
@@ -107,6 +111,10 @@ class SettingsRepository @Inject constructor(
     scope.launch {
       val dismissed = storage.getSetting(SettingsKey.ManualChatHintDismissed, "false").toBoolean()
       if (dismissed) _manualChatHintDismissed.value = true
+    }
+    scope.launch {
+      val enabled = storage.getSetting(SettingsKey.BackgroundNotificationsEnabled, "true").toBoolean()
+      if (!enabled) _backgroundNotificationsEnabled.value = false
     }
   }
 
@@ -187,6 +195,14 @@ class SettingsRepository @Inject constructor(
     _manualChatHintDismissed.value = true
     scope.launch {
       storage.saveSetting(SettingsKey.ManualChatHintDismissed, "true")
+    }
+  }
+
+  fun setBackgroundNotificationsEnabled(enabled: Boolean) {
+    if (enabled == _backgroundNotificationsEnabled.value) return
+    _backgroundNotificationsEnabled.value = enabled
+    scope.launch {
+      storage.saveSetting(SettingsKey.BackgroundNotificationsEnabled, enabled.toString())
     }
   }
 

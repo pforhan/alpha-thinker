@@ -35,6 +35,31 @@ enum class TaskKind {
   /** Interactive chat prompt (general or project-contextual). */
   Chat;
 
+  /** User-visible label for notifications and task UI. */
+  val displayLabel: String
+    get() = when (this) {
+      QuestionGeneration -> "Question generation"
+      TitleRecommendation -> "Title suggestion"
+      SynopsisRewrite -> "Synopsis rewrite"
+      AutoArchive -> "Question review"
+      Export -> "Export"
+      OllamaModelPull -> "Model download"
+      Chat -> "Chat response"
+    }
+
+  /** Whether completion deserves a background system notification. */
+  val isUserFacingNotification: Boolean
+    get() = when (this) {
+      QuestionGeneration,
+      TitleRecommendation,
+      SynopsisRewrite,
+      AutoArchive,
+      Export,
+      OllamaModelPull,
+      Chat,
+        -> true
+    }
+
   /**
    * The resource group this kind lands in by default ([TaskRunner] schedules
    * against [ConcurrencyGroup]). Every current kind drives the planning engine
