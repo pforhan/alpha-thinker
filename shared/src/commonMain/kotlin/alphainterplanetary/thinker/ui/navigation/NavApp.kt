@@ -3,25 +3,21 @@ package alphainterplanetary.thinker.ui.navigation
 import alphainterplanetary.thinker.di.AppComponent
 import alphainterplanetary.thinker.ui.chrome.OpenPickerOnFirstRun
 import alphainterplanetary.thinker.ui.chrome.rememberAppChromeState
-import alphainterplanetary.thinker.ui.components.GenerationTaskBar
 import alphainterplanetary.thinker.ui.screens.ActivityLogScreen
 import alphainterplanetary.thinker.ui.screens.ManualChatScreen
 import alphainterplanetary.thinker.ui.screens.ProjectDetailScreen
 import alphainterplanetary.thinker.ui.screens.ProjectListScreen
 import alphainterplanetary.thinker.ui.screens.SimulatorScreen
 import alphainterplanetary.thinker.ui.screens.TaskManagerScreen
-import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.ui.tools.OpenSimulatedProject
 import alphainterplanetary.thinker.ui.viewmodel.ActivityLogViewModel
 import alphainterplanetary.thinker.util.runBestEffort
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 /**
@@ -134,25 +130,5 @@ internal fun NavApp(appComponent: AppComponent) {
       }
     }
 
-    // The floating task bar would sit on top of a settings sheet's content, so
-    // it yields while one is open. The simulator and manual chat yield it too:
-    // they have their own bottom UI, and a bar over it is one more thing to
-    // dismiss or work around.
-    if (route != AppRoute.TaskManager &&
-      route != AppRoute.Simulator &&
-      route !is AppRoute.ManualChat &&
-      !chrome.isSheetOpen
-    ) {
-      GenerationTaskBar(
-        taskRunner = appComponent.taskRunner,
-        onTaskManagerClick = { chrome.navigate(AppRoute.TaskManager) },
-        modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .padding(
-            horizontal = Dimens.ScreenPadding,
-            vertical = Dimens.ScreenPadding,
-          ),
-      )
-    }
   }
 }

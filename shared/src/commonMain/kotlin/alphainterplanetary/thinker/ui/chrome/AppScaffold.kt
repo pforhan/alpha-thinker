@@ -1,10 +1,14 @@
 package alphainterplanetary.thinker.ui.chrome
 
+import alphainterplanetary.thinker.ui.components.GenerationTaskBar
+import alphainterplanetary.thinker.ui.navigation.AppRoute
+import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -37,7 +41,6 @@ import androidx.compose.ui.Modifier
  * screen's, so an app has exactly one snackbar and a message outlives the screen
  * that raised it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppScaffold(
   title: @Composable () -> Unit,
@@ -85,6 +88,30 @@ fun AppScaffold(
           )
         },
       )
+    },
+    bottomBar = {
+      // Owned by the Scaffold (not an overlay) so Scaffold can lift the FAB and
+      // snackbar above it. Hidden on screens that have their own bottom UI and
+      // while a settings sheet is open (the sheet's scrim covers the screen).
+      val route = chrome.route
+      val showTaskBar = route != AppRoute.TaskManager &&
+        route != AppRoute.Simulator &&
+        route !is AppRoute.ManualChat &&
+        !chrome.isSheetOpen
+      if (showTaskBar) {
+        GenerationTaskBar(
+          taskRunner = chrome.taskRunner,
+          onTaskManagerClick = { chrome.navigate(AppRoute.TaskManager) },
+          modifier = Modifier
+            .navigationBarsPadding()
+            .padding(
+              top = Dimens.ContentGap,
+              start = Dimens.ScreenPadding,
+              end = Dimens.ScreenPadding,
+              bottom = Dimens.ScreenPadding,
+            ),
+        )
+      }
     },
     snackbarHost = { SnackbarHost(chrome.snackbarHostState) },
     floatingActionButton = floatingActionButton,

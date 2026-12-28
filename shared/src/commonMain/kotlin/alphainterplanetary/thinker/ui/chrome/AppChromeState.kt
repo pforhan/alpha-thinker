@@ -1,6 +1,7 @@
 package alphainterplanetary.thinker.ui.chrome
 
 import alphainterplanetary.thinker.activitylog.ActivityRecord
+import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.di.AppComponent
 import alphainterplanetary.thinker.engine.config.EngineAvailability.Unavailable
 import alphainterplanetary.thinker.engine.config.EngineCatalog
@@ -8,11 +9,11 @@ import alphainterplanetary.thinker.engine.config.EngineRef
 import alphainterplanetary.thinker.repository.EngineRepository
 import alphainterplanetary.thinker.repository.ExportRepository
 import alphainterplanetary.thinker.repository.ProjectRepository
+import alphainterplanetary.thinker.tasks.TaskRunner
 import alphainterplanetary.thinker.ui.navigation.AppRoute
 import alphainterplanetary.thinker.ui.navigation.NavStack
 import alphainterplanetary.thinker.ui.navigation.Navigation
 import alphainterplanetary.thinker.ui.tools.ManualChatStore
-import alphainterplanetary.thinker.activitylog.GenerationMetrics
 import alphainterplanetary.thinker.ui.tools.ToolsViewModel
 import alphainterplanetary.thinker.ui.viewmodel.EngineViewModel
 import alphainterplanetary.thinker.ui.viewmodel.SettingsViewModel
@@ -96,6 +97,8 @@ class AppChromeState internal constructor(
   val projects: ProjectRepository,
   /** Export generation and file actions for chrome-level flows. */
   val exports: ExportRepository,
+  /** Active generation tasks, so the chrome can show the global task bar. */
+  val taskRunner: TaskRunner,
   /** The newest logged activity, or null on an empty log. */
   val latestActivity: StateFlow<ActivityRecord?>,
   /**
@@ -238,6 +241,7 @@ fun rememberAppChromeState(appComponent: AppComponent): AppChromeState {
       chat = chat,
       projects = appComponent.projectRepository,
       exports = appComponent.exportRepository,
+      taskRunner = appComponent.taskRunner,
       latestActivity = latestActivity,
       engineStatus = status,
       generationMetrics = generationMetrics,
