@@ -113,13 +113,13 @@ kotlin {
       npm("@sqlite.org/sqlite-wasm", "3.55.0-build1")
     }
 
-    val desktopMain by getting {
+    val desktopMain = getByName("desktopMain") {
       dependencies {
         implementation(libs.sqlite.bundled)
       }
     }
 
-    val iosMain by creating {
+    val iosMain = create("iosMain") {
       dependencies {
         implementation(libs.sqlite.bundled)
       }
