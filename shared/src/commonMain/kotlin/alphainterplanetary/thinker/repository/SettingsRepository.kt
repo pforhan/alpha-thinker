@@ -54,7 +54,7 @@ class SettingsRepository @Inject constructor(
   /** The first-LLM-engine manual chat hint; false means it can still be shown. */
 
   /** Whether to post system notifications when long-running tasks finish in the background. */
-  private val _backgroundNotificationsEnabled = MutableStateFlow(true)
+  private val _backgroundNotificationsEnabled = MutableStateFlow(false)
   val backgroundNotificationsEnabled: StateFlow<Boolean> = _backgroundNotificationsEnabled.asStateFlow()
 
   init {
@@ -109,8 +109,8 @@ class SettingsRepository @Inject constructor(
     scope.launch {
     }
     scope.launch {
-      val enabled = storage.getSetting(SettingsKey.BackgroundNotificationsEnabled, "true").toBoolean()
-      if (!enabled) _backgroundNotificationsEnabled.value = false
+      val enabled = storage.getSetting(SettingsKey.BackgroundNotificationsEnabled, "false").toBoolean()
+      if (enabled) _backgroundNotificationsEnabled.value = true
     }
   }
 
