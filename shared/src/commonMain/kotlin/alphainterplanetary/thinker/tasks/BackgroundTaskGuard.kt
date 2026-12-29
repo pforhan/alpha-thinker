@@ -11,7 +11,7 @@ import alphainterplanetary.thinker.di.PlatformContext
  * while durable round outcomes/reconciliation handle interruption.
  */
 interface BackgroundTaskGuard {
-  fun onTaskStarted(label: String): Any? = null
+  fun onTaskStarted(label: String, projectId: String? = null): Any? = null
   fun onTaskFinished(token: Any?) {}
 }
 

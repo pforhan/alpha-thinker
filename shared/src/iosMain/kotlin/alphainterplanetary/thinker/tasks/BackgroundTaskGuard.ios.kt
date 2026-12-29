@@ -17,7 +17,7 @@ actual fun provideBackgroundTaskGuard(platformContext: PlatformContext): Backgro
  * expiry is still handled durably by round failure/reconciliation.
  */
 private class IosBackgroundTaskGuard : BackgroundTaskGuard {
-  override fun onTaskStarted(label: String): Any? {
+  override fun onTaskStarted(label: String, projectId: String?): Any? {
     var taskId: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
     taskId = UIApplication.sharedApplication.beginBackgroundTaskWithName(taskName = label) {
       if (taskId != UIBackgroundTaskInvalid) {

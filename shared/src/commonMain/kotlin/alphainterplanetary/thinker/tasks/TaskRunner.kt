@@ -253,10 +253,10 @@ class TaskRunner(
     }
   }
 
-  private suspend fun beginBackgroundGuard(label: String) {
+  private suspend fun beginBackgroundGuard(label: String, projectId: String? = null) {
     activeGuardCountLock.withLock {
       if (activeGuardCount == 0) {
-        guardToken = runCatching { backgroundTaskGuard.onTaskStarted(label) }.getOrNull()
+        guardToken = runCatching { backgroundTaskGuard.onTaskStarted(label, projectId) }.getOrNull()
       }
       activeGuardCount++
     }
@@ -303,7 +303,7 @@ class TaskRunner(
             }
             val currentTask = _tasks.value.first { it.id == task.id }
             logContext?.started(taskStartLabel(currentTask.kind, currentTask.modelId))
-            beginBackgroundGuard(taskStartLabel(currentTask.kind, currentTask.modelId))
+            beginBackgroundGuard(taskStartLabel(currentTask.kind, currentTask.modelId), currentTask.projectId)
             try {
               var cancelled = false
               var failure: String? = null

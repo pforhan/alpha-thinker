@@ -24,6 +24,9 @@ private class IosTaskCompletionNotifier : TaskCompletionNotifier {
         val notification = task.toNotificationContent()
         title = notification.title
         body = notification.body
+        if (task.projectId.isNotBlank()) {
+          userInfo = mapOf<Any?, *>("projectId" to task.projectId)
+        }
       }
       val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(1.0, repeats = false)
       val request = UNNotificationRequest.requestWithIdentifier(

@@ -42,12 +42,14 @@ private class AndroidTaskCompletionNotifier(
         @Suppress("DEPRECATION")
         Notification.Builder(appContext)
       }
+      val contentIntent = projectContentIntent(appContext, task.projectId)
       val notification = builder
         .setContentTitle(content.title)
         .setContentText(content.body)
         .setStyle(Notification.BigTextStyle().bigText(content.body))
         .setSmallIcon(android.R.drawable.stat_notify_sync)
         .setAutoCancel(true)
+        .apply { if (contentIntent != null) setContentIntent(contentIntent) }
         .build()
       manager.notify(notificationId(task), notification)
     }

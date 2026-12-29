@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -44,6 +45,13 @@ import androidx.compose.ui.Modifier
 internal fun NavApp(appComponent: AppComponent) {
   val chrome = rememberAppChromeState(appComponent)
   val route = chrome.route
+  val pendingProjectId = NotificationNavigation.pendingProjectId.collectAsState().value
+
+  LaunchedEffect(pendingProjectId) {
+    val projectId = pendingProjectId ?: return@LaunchedEffect
+    chrome.openProjectFromList(projectId)
+    NotificationNavigation.consumeProject(projectId)
+  }
 
   // The first-run welcome is raised from here because it is a fact about the
   // store, not about the screen the user happens to launch into.

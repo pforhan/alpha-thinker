@@ -26,8 +26,8 @@ actual fun provideBackgroundTaskGuard(platformContext: PlatformContext): Backgro
 private class AndroidBackgroundTaskGuard(
   private val appContext: Context,
 ) : BackgroundTaskGuard {
-  override fun onTaskStarted(label: String): Any? {
-    runBestEffort { GenerationForegroundService.start(appContext, label) }
+  override fun onTaskStarted(label: String, projectId: String?): Any? {
+    runBestEffort { GenerationForegroundService.start(appContext, label, projectId) }
     val power = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val wakeLock = power?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlphaThinker:Generation")
       ?.apply {

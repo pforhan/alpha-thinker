@@ -4,6 +4,7 @@ import alphainterplanetary.thinker.util.runBestEffort
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -24,7 +25,8 @@ class GenerationForegroundService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     val label = intent?.getStringExtra(EXTRA_LABEL) ?: "Generating questions"
-    val notification = buildNotification(label)
+    val projectId = intent?.getStringExtra(EXTRA_PROJECT_ID)
+    val notification = buildNotification(label, projectId)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       startForeground(
         NOTIFICATION_ID,
@@ -48,7 +50,7 @@ class GenerationForegroundService : Service() {
     super.onDestroy()
   }
 
-  private fun buildNotification(label: String): Notification {
+  private fun buildNotification(label: String, projectId: String?): Notification {
     ensureChannel(this)
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       Notification.Builder(this, CHANNEL_ID)
@@ -56,11 +58,13 @@ class GenerationForegroundService : Service() {
       @Suppress("DEPRECATION")
       Notification.Builder(this)
     }
+    val contentIntent = projectContentIntent(this, projectId)
     return builder
       .setContentTitle("Alpha Thinker")
       .setContentText(label)
       .setSmallIcon(android.R.drawable.stat_notify_sync)
       .setOngoing(true)
+      .apply { if (contentIntent != null) setContentIntent(contentIntent) }
       .build()
   }
 
@@ -82,9 +86,10 @@ class GenerationForegroundService : Service() {
       manager.createNotificationChannel(channel)
     }
 
-    fun start(context: Context, label: String) {
+    fun start(context: Context, label: String, projectId: String? = null) {
       val intent = Intent(context, GenerationForegroundService::class.java)
         .putExtra(EXTRA_LABEL, label)
+        .putExtra(EXTRA_PROJECT_ID, projectId)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         context.startForegroundService(intent)
       } else {
@@ -98,4 +103,21 @@ class GenerationForegroundService : Service() {
       }
     }
   }
+}
+
+const val EXTRA_PROJECT_ID = "alphainterplanetary.thinker.extra.PROJECT_ID"
+
+internal fun projectContentIntent(context: Context, projectId: String?): PendingIntent? {
+  val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+  intent.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+  if (!projectId.isNullOrBlank()) {
+    intent.putExtra(EXTRA_PROJECT_ID, projectId)
+  }
+  val requestCode = if (projectId.isNullOrBlank()) 0 else projectId.hashCode()
+  return PendingIntent.getActivity(
+    context,
+    requestCode,
+    intent,
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+  )
 }
