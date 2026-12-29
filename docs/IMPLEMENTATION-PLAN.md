@@ -26,6 +26,8 @@ Phase 5 is split into themed sub-phases. Items marked `NEEDS-CLARIFICATION:` nee
 - [ ] **Notification icons** We don't really have a Thinker icon in general yet, but we should identify cases and design a set of icons.
 - [x] **Notification tap destination:** Make every task notification (including the Android foreground-service notification) open the relevant destination on tap (project/task detail or task manager), with platform-appropriate deep-link/intent handling. Android completion/foreground notifications carry a project PendingIntent and `MainActivity` routes it via `NotificationNavigation` to project detail (including failures); iOS notifications include `projectId` userInfo and a SwiftUI `UNUserNotificationCenterDelegate` routes taps (untested in this environment).
 - [ ] **Notification actions:** Add optional notification action buttons where useful (e.g. open project/task manager); register required iOS notification categories at startup. Android notification channels are already prepopulated.
+- [ ] **Chat background protection:** Protect manual chat requests with the same best-effort background infrastructure as generation tasks (Android foreground service/wake lock, iOS background grace period). Chats can be ~2-3x longer than generation; reuse `BackgroundTaskGuard`-style protection without requiring chats to become full `TaskRunner` tasks.
+- [ ] **Chat completion notifications:** Send background completion/failure notifications for manual chat requests using the existing notifier/message infrastructure, with tap destination to the relevant chat/project context when possible.
 
 ### 5D. Export Library UX
 - [ ] prepared exports list -- a cancelled export looks like it's still generating even after an app restart
