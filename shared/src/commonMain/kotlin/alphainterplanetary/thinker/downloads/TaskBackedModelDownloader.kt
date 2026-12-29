@@ -65,6 +65,7 @@ class TaskBackedModelDownloader(
       projectId = "",
       kind = TaskKind.OllamaModelPull,
       group = ConcurrencyGroup.Download,
+      modelId = modelId,
     ) { taskId ->
       // Milestone notes join the task's activity under a download/Ollama category so the
       // Activity Log can label the work meaningfully; TaskRunner owns the lifecycle rows.

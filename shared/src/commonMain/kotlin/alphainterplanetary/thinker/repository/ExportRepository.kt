@@ -131,7 +131,11 @@ class ExportRepository @Inject constructor(
     val artifact = pendingArtifact(project, config)
     storage.saveExportArtifact(artifact)
 
-    taskRunner.enqueue(projectId, TaskKind.Export) { taskId ->
+    taskRunner.enqueue(
+      projectId = projectId,
+      kind = TaskKind.Export,
+      projectName = project.title.ifBlank { null },
+    ) { taskId ->
       runExportTask(taskId, artifact.id, projectId, artifact.config)
     }
     return artifact
@@ -322,6 +326,10 @@ class ExportRepository @Inject constructor(
       writtenPath = null
       taskRunner.setProgress(taskId, 1f)
       log.append("Export saved: ${completed.filename}")
+      taskRunner.reportCompletionMessage(
+        taskId,
+        "Export ready for ${project.title.ifBlank { "your project" }} (${completed.filename}).",
+      )
     } catch (e: CancellationException) {
       writtenPath?.let { exportFileStore.delete(it) }
       markFailedUnlessCompleted(artifactId, "Cancelled")

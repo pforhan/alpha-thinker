@@ -21,7 +21,8 @@ actual fun provideTaskCompletionNotifier(platformContext: PlatformContext): Task
 private class AndroidTaskCompletionNotifier(
   private val appContext: Context,
 ) : TaskCompletionNotifier {
-  override fun notifyTaskCompleted(kind: TaskKind, succeeded: Boolean, detail: String?) {
+  override fun notifyTaskCompleted(task: GenerationTask) {
+    val kind = task.kind
     if (!kind.isUserFacingNotification) return
     if (isAppInForeground()) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -33,12 +34,7 @@ private class AndroidTaskCompletionNotifier(
     runBestEffort {
       val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       ensureChannel(manager)
-      val title = if (succeeded) "${kind.displayLabel} complete" else "${kind.displayLabel} failed"
-      val text = detail ?: if (succeeded) {
-        "Alpha Thinker finished while the app was in the background."
-      } else {
-        "Alpha Thinker couldn't finish this task."
-      }
+      val content = task.toNotificationContent()
       val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Notification.Builder(appContext, CHANNEL_ID)
       } else {
@@ -46,12 +42,13 @@ private class AndroidTaskCompletionNotifier(
         Notification.Builder(appContext)
       }
       val notification = builder
-        .setContentTitle(title)
-        .setContentText(text)
+        .setContentTitle(content.title)
+        .setContentText(content.body)
+        .setStyle(Notification.BigTextStyle().bigText(content.body))
         .setSmallIcon(android.R.drawable.stat_notify_sync)
         .setAutoCancel(true)
         .build()
-      manager.notify((kind.name.hashCode() xor (if (succeeded) 1 else 2)), notification)
+      manager.notify(notificationId(task), notification)
     }
   }
 
@@ -73,6 +70,9 @@ private class AndroidTaskCompletionNotifier(
       ?: return false
     return process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
   }
+
+  private fun notificationId(task: GenerationTask): Int =
+    (task.projectId.hashCode() * 31 + task.kind.name.hashCode()) xor task.status.name.hashCode()
 
   companion object {
     private const val CHANNEL_ID = "task_completion"

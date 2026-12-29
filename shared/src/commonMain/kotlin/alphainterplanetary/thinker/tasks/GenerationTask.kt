@@ -127,6 +127,10 @@ data class GenerationTask(
   val responseChars: Int? = null,
   /** Number of prior context questions, when known. */
   val contextQuestionCount: Int? = null,
+  /** Human-readable project name at enqueue time, for notifications/UI. */
+  val projectName: String? = null,
+  /** Human-readable completion summary, reported by the task body for notifications. */
+  val completionMessage: String? = null,
 ) {
   val isFinished: Boolean
     get() = status == TaskStatus.Succeeded || status == TaskStatus.Failed

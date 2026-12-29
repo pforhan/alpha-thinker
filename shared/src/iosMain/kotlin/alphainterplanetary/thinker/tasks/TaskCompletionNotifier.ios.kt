@@ -14,22 +14,20 @@ actual fun provideTaskCompletionNotifier(platformContext: PlatformContext): Task
   IosTaskCompletionNotifier()
 
 private class IosTaskCompletionNotifier : TaskCompletionNotifier {
-  override fun notifyTaskCompleted(kind: TaskKind, succeeded: Boolean, detail: String?) {
+  override fun notifyTaskCompleted(task: GenerationTask) {
+    val kind = task.kind
     if (!kind.isUserFacingNotification) return
     if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) return
     runBestEffort {
       val center = UNUserNotificationCenter.currentNotificationCenter()
       val content = UNMutableNotificationContent().apply {
-        title = if (succeeded) "${kind.displayLabel} complete" else "${kind.displayLabel} failed"
-        body = detail ?: if (succeeded) {
-          "Alpha Thinker finished while the app was in the background."
-        } else {
-          "Alpha Thinker couldn't finish this task."
-        }
+        val notification = task.toNotificationContent()
+        title = notification.title
+        body = notification.body
       }
       val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(1.0, repeats = false)
       val request = UNNotificationRequest.requestWithIdentifier(
-        identifier = "task-${kind.name}-${if (succeeded) "ok" else "fail"}",
+        identifier = "task-${task.id}",
         content = content,
         trigger = trigger,
       )

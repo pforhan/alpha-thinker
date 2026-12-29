@@ -165,6 +165,7 @@ class TaskRunner(
     promptChars: Int? = null,
     contextChars: Int? = null,
     contextQuestionCount: Int? = null,
+    projectName: String? = null,
     body: suspend (taskId: String) -> Unit,
   ): GenerationTask {
     val task = newTask(
@@ -176,6 +177,7 @@ class TaskRunner(
       promptChars = promptChars,
       contextChars = contextChars,
       contextQuestionCount = contextQuestionCount,
+      projectName = projectName,
     )
     return launchTask(task) { body(it) }
   }
@@ -183,6 +185,18 @@ class TaskRunner(
   fun reportResponseSize(taskId: String, responseChars: Int?) {
     _tasks.update { list ->
       list.map { if (it.id == taskId) it.copy(responseChars = responseChars) else it }
+    }
+  }
+
+  fun reportCompletionMessage(taskId: String, message: String?) {
+    _tasks.update { list ->
+      list.map { if (it.id == taskId) it.copy(completionMessage = message) else it }
+    }
+  }
+
+  fun reportProjectName(taskId: String, projectName: String?) {
+    _tasks.update { list ->
+      list.map { if (it.id == taskId) it.copy(projectName = projectName) else it }
     }
   }
 
@@ -216,6 +230,7 @@ class TaskRunner(
     promptChars: Int? = null,
     contextChars: Int? = null,
     contextQuestionCount: Int? = null,
+    projectName: String? = null,
   ): GenerationTask =
     GenerationTask(
       id = randomUUID(),
@@ -229,6 +244,7 @@ class TaskRunner(
       promptChars = promptChars,
       contextChars = contextChars,
       contextQuestionCount = contextQuestionCount,
+      projectName = projectName,
     )
 
   private suspend fun projectGuard(projectId: String): Mutex {
@@ -340,12 +356,9 @@ class TaskRunner(
                 // Fold any progress/error published via [setProgress] into the terminal
                 // state instead of clobbering it with a stale local read.
                 _tasks.update { list -> list.replace(terminal(list.first { it.id == task.id })) }
+                val finishedTask = _tasks.value.firstOrNull { it.id == task.id } ?: completedTask
                 if (!cancelled && backgroundNotificationsEnabled()) {
-                  taskCompletionNotifier.notifyTaskCompleted(
-                    kind = completedTask.kind,
-                    succeeded = failure == null,
-                    detail = failure,
-                  )
+                  taskCompletionNotifier.notifyTaskCompleted(finishedTask)
                 }
               }
             } finally {

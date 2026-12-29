@@ -164,6 +164,7 @@ class ProjectRepository @Inject constructor(
     val engineId = engineRepository.selected.value.storageKey
     taskRunner.enqueue(projectId, TaskKind.TitleRecommendation, engineId = engineId) { taskId ->
       val reloaded = storage.getProject(projectId) ?: return@enqueue
+      taskRunner.reportProjectName(taskId, reloaded.title.ifBlank { null })
       // Re-checked here, not just at the call site: the project may have been
       // titled (by the user, or by a recommendation that did land) between the
       // enqueue and the run. Forced regeneration intentionally replaces it.
@@ -189,6 +190,8 @@ class ProjectRepository @Inject constructor(
             )
           )
         }
+        taskRunner.reportProjectName(taskId, newTitle)
+        taskRunner.reportCompletionMessage(taskId, "Your project is called \"$newTitle\".")
       }
     }
   }
@@ -234,6 +237,7 @@ class ProjectRepository @Inject constructor(
     val engineId = engineRepository.selected.value.storageKey
     return taskRunner.enqueue(projectId, TaskKind.QuestionGeneration, engineId = engineId) { taskId ->
       val reloaded = storage.getProject(projectId) ?: return@enqueue
+      taskRunner.reportProjectName(taskId, reloaded.title.ifBlank { null })
       val round = reloaded.rounds.find { it.id == roundId } ?: return@enqueue
       val logContext = activityLogger.taskContext(
         activityId = taskId,
@@ -336,6 +340,15 @@ class ProjectRepository @Inject constructor(
         throw PlanningEngine.AnalysisFailure(NoQuestionsGeneratedMessage)
       }
       if (noNewQuestions) throw PlanningEngine.AnalysisFailure(NoNewQuestionsMessage)
+      val projectName = reloaded.title.ifBlank { "your project" }
+      taskRunner.reportCompletionMessage(
+        taskId,
+        if (fresh.isEmpty()) {
+          "No more questions needed for $projectName."
+        } else {
+          "Generated ${fresh.size} ${if (fresh.size == 1) "question" else "questions"} for $projectName."
+        },
+      )
     }
   }
 
