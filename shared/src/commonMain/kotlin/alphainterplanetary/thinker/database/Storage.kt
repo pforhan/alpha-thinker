@@ -45,7 +45,6 @@ enum class SettingsKey(val storageKey: String) {
   EnginePickerHelpDismissed("engine-picker-help-dismissed"),
 
   /** Whether the first-LLM-engine manual chat hint has been dismissed. */
-  ManualChatHintDismissed("manual-chat-hint-dismissed"),
 
   /** Whether to post system notifications when long-running tasks finish in the background. */
   BackgroundNotificationsEnabled("background-notifications-enabled"),

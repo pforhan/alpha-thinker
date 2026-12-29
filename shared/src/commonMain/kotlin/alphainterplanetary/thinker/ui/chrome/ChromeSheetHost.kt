@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,8 +19,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,39 +51,38 @@ internal fun ChromeSheetHost(
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
   )
   val nested = chrome.hasSheetBelow
-  val enginePickerHelpDismissed by chrome.settings.enginePickerHelpDismissed.collectAsState()
 
   ModalBottomSheet(
     onDismissRequest = { chrome.goBack() },
     sheetState = sheetState,
     dragHandle = null,
   ) {
-    ChromeSheetFrame(
-      title = target.title,
-      isNested = nested,
-      onClose = { chrome.goBack() },
-      titleAction = if (target == ChromeSheet.Intelligence && enginePickerHelpDismissed) {
-        {
-          IconButton(onClick = chrome.settings::reopenEnginePickerHelp) {
-            Icon(Icons.Outlined.Info, contentDescription = "Show engine help")
-          }
+    if (target == ChromeSheet.Welcome) {
+      WelcomeWizardSheetContent(
+        chrome = chrome,
+        onDismiss = { chrome.goBack() },
+      )
+    } else {
+      ChromeSheetFrame(
+        title = target.title,
+        isNested = nested,
+        onClose = { chrome.goBack() },
+      ) {
+        when (target) {
+          ChromeSheet.PhaseColors -> PhaseColorsSheetContent(chrome = chrome)
+
+          ChromeSheet.Intelligence -> EnginePickerSheetContent(chrome = chrome)
+
+          ChromeSheet.Testing -> TestingSheetContent(chrome = chrome)
+
+          ChromeSheet.Tools -> ToolsSheetContent(chrome = chrome)
+
+          ChromeSheet.ExportProjects -> ExportProjectsSheetContent(chrome = chrome)
+
+          ChromeSheet.ImportProjects -> ImportProjectsSheetContent(chrome = chrome)
+
+          ChromeSheet.Welcome -> Unit
         }
-      } else {
-        null
-      },
-    ) {
-      when (target) {
-        ChromeSheet.PhaseColors -> PhaseColorsSheetContent(chrome = chrome)
-
-        ChromeSheet.Intelligence -> EnginePickerSheetContent(chrome = chrome)
-
-        ChromeSheet.Testing -> TestingSheetContent(chrome = chrome)
-
-        ChromeSheet.Tools -> ToolsSheetContent(chrome = chrome)
-
-        ChromeSheet.ExportProjects -> ExportProjectsSheetContent(chrome = chrome)
-
-        ChromeSheet.ImportProjects -> ImportProjectsSheetContent(chrome = chrome)
       }
     }
   }
@@ -148,4 +144,5 @@ internal val ChromeSheet.title: String
     ChromeSheet.Tools -> "Tools"
     ChromeSheet.ExportProjects -> "Export projects"
     ChromeSheet.ImportProjects -> "Import projects"
+    ChromeSheet.Welcome -> "Welcome to Alpha Thinker"
   }

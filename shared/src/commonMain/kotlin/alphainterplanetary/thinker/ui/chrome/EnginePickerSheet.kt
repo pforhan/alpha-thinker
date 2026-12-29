@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -29,13 +28,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -56,8 +53,8 @@ private val PreferredTiers = listOf(EnginePickerTier.Offline, EnginePickerTier.F
 
 /**
  * The planning-backend picker: the one place the engine can change, whether it
- * is opened from the header, from the Status sheet's "Change engine…", or over
- * the app's first frames (ENGINE-CONFIG-PLAN.md stages 3c/3d).
+ * is opened from the header, from the Status sheet's "Change engine…", or from
+ * the welcome wizard.
  *
  * It is a projection of [EngineCatalog.groupedByTier] over the user's
  * instances: a **Preferred** row of two large cards — Offline and Free — over
@@ -72,19 +69,7 @@ private val PreferredTiers = listOf(EnginePickerTier.Offline, EnginePickerTier.F
  */
 @Composable
 internal fun EnginePickerSheetContent(chrome: AppChromeState) {
-  val selectedRef by chrome.engines.selectedRef.collectAsState()
-  val instances by chrome.engines.instances.collectAsState()
-  val lastUsedAt by chrome.engines.lastUsedAt.collectAsState()
-  val draft by chrome.engines.draft.collectAsState()
-  val draftModels by chrome.engines.draftModels.collectAsState()
-  val pulls by chrome.engines.downloads.collectAsState()
-  val helpDismissed by chrome.settings.enginePickerHelpDismissed.collectAsState()
   val latestActivity by chrome.latestActivity.collectAsState()
-  val engines = chrome.engines
-
-  val groups = remember(instances, lastUsedAt) {
-    EngineCatalog.groupedByTier(instances, lastUsedAt)
-  }
 
   Column(
     modifier = Modifier
@@ -93,9 +78,6 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
       .padding(bottom = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
   ) {
-    if (!helpDismissed) {
-      EnginePickerHelp(onDismiss = chrome.settings::dismissEnginePickerHelp)
-    }
     latestActivity?.let { activity ->
       LastActivityRow(
         latestActivity = activity,
@@ -103,6 +85,29 @@ internal fun EnginePickerSheetContent(chrome: AppChromeState) {
       )
       HorizontalDivider()
     }
+    EngineSelectionContent(chrome = chrome)
+  }
+}
+
+/**
+ * The engine selection controls: preferred engine cards, custom connections, and the
+ * add/edit connection dialog. Reused by the engine sheet and the welcome wizard.
+ */
+@Composable
+internal fun EngineSelectionContent(chrome: AppChromeState) {
+  val selectedRef by chrome.engines.selectedRef.collectAsState()
+  val instances by chrome.engines.instances.collectAsState()
+  val lastUsedAt by chrome.engines.lastUsedAt.collectAsState()
+  val draft by chrome.engines.draft.collectAsState()
+  val draftModels by chrome.engines.draftModels.collectAsState()
+  val pulls by chrome.engines.downloads.collectAsState()
+  val engines = chrome.engines
+
+  val groups = remember(instances, lastUsedAt) {
+    EngineCatalog.groupedByTier(instances, lastUsedAt)
+  }
+
+  Column(verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)) {
     PreferredEngines(
       groups = groups,
       selectedRef = selectedRef,
@@ -310,15 +315,16 @@ private fun TierHeader(label: String) {
 }
 
 /**
- * The Engine sheet help: what the engine choice means for where project data
- * goes. Shown until dismissed, and reopenable from the Engine sheet title row.
+ * Explains what the engine choice means for where project data goes. Used by the welcome
+ * wizard; not dismissable there.
  */
 @Composable
-private fun EnginePickerHelp(onDismiss: () -> Unit) {
+internal fun EngineSelectionIntro(modifier: Modifier = Modifier) {
   Surface(
     color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     shape = MaterialTheme.shapes.medium,
+    modifier = modifier,
   ) {
     Column(
       modifier = Modifier
@@ -326,19 +332,10 @@ private fun EnginePickerHelp(onDismiss: () -> Unit) {
         .padding(Dimens.CardPadding),
       verticalArrangement = Arrangement.spacedBy(Dimens.TightGap),
     ) {
-      Row(verticalAlignment = Alignment.Top) {
-        Text(
-          text = "Choose how Alpha Thinker works",
-          style = MaterialTheme.typography.titleMedium,
-          modifier = Modifier.weight(1f),
-        )
-        IconButton(
-          onClick = onDismiss,
-          modifier = Modifier.offset(x = Dimens.ContentGap, y = -Dimens.TightGap),
-        ) {
-          Icon(Icons.Filled.Close, contentDescription = "Dismiss engine help")
-        }
-      }
+      Text(
+        text = "Choose how Alpha Thinker works",
+        style = MaterialTheme.typography.titleMedium,
+      )
       Text(
         text = "Pick the engine that plans your projects. Offline runs on this " +
           "device and keeps everything here. A remote connection sends prompts " +

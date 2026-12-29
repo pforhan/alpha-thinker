@@ -61,6 +61,9 @@ enum class ChromeSheet {
 
   /** Portable interchange import (pick, preview/validate, and apply). */
   ImportProjects,
+
+  /** First-run welcome: explains the app and asks for initial engine setup. */
+  Welcome,
 }
 
 /**
@@ -278,29 +281,27 @@ internal fun engineStatusFlow(engineRepository: EngineRepository): Flow<EngineSt
   }
 
 /**
- * Raises [ChromeSheet.Intelligence] over the app's first frames when no engine
- * has ever been chosen or run (ENGINE-CONFIG-PLAN.md 3d).
+ * Raises the welcome wizard over the app's first frames when no engine has ever been
+ * chosen or run.
  *
  * The trigger is [EngineRepository.firstRunPending] — a pure function of the
  * `engine_selection_state` rows, with no separate first-run flag — and it starts false,
- * so this waits for the store to load and can only fire on truth. The first
- * frame that sees it marks it seen, which writes the default selection's
- * `engine_selection_state` row: from then on the trigger is false, so closing the picker
- * without choosing is final.
+ * so this waits for the store to load and can only fire on truth. The first frame that
+ * sees it marks it seen, which writes the default selection's `engine_selection_state` row:
+ * from then on the trigger is false, so closing the wizard without choosing is final.
  *
- * This is not an onboarding gate. It raises the same picker every later
- * engine change uses (Decision 3), and it stands aside for any sheet already
- * up — a failure announced first keeps the top of the stack — leaving the
- * pending flag set for the next frame that can answer it.
+ * This is not an onboarding gate. It stands aside for any sheet already up — a failure
+ * announced first keeps the top of the stack — leaving the pending flag set for the next
+ * frame that can answer it.
  */
 @Composable
-internal fun AppChromeState.OpenPickerOnFirstRun() {
+internal fun AppChromeState.OpenWelcomeOnFirstRun() {
   val pending by engines.firstRunPending.collectAsState()
 
   LaunchedEffect(pending, sheet) {
     if (!pending || sheet != null) return@LaunchedEffect
     engines.markFirstRunSeen()
-    openSheet(ChromeSheet.Intelligence)
+    openSheet(ChromeSheet.Welcome)
   }
 }
 

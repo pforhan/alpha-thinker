@@ -71,24 +71,9 @@ class EngineViewModel(
    */
   val firstRunPending: StateFlow<Boolean> = engineRepository.firstRunPending
 
-  /**
-   * A one-shot hint shown after an LLM-backed engine is selected for the first
-   * time, advertising Manual chat in the Testing sheet. It is kept in memory
-   * for the current app run and its dismissal is persisted separately from the
-   * Engine sheet help.
-   */
-  private val _showManualChatHint = MutableStateFlow(false)
-  val showManualChatHint: StateFlow<Boolean> = _showManualChatHint.asStateFlow()
-
-  /** Marks the first-run picker shown; see [firstRunPending] and 3d. */
+  /** Marks the first-run welcome shown; see [firstRunPending]. */
   fun markFirstRunSeen() {
     engineRepository.markFirstRunSeen()
-  }
-
-  /** Dismisses the manual chat hint and persists it so it does not return. */
-  fun dismissManualChatHint() {
-    _showManualChatHint.value = false
-    settingsRepository.dismissManualChatHint()
   }
 
   /**
@@ -101,18 +86,6 @@ class EngineViewModel(
 
   fun selectEngine(ref: EngineRef) {
     engineRepository.select(ref)
-    if (isLlmEngine(ref)) {
-      if (!settingsRepository.manualChatHintDismissed.value) {
-        _showManualChatHint.value = true
-      }
-    } else {
-      _showManualChatHint.value = false
-    }
-  }
-
-  private fun isLlmEngine(ref: EngineRef): Boolean = when (ref) {
-    is EngineRef.Builtin -> ref.kind.usesLlm
-    is EngineRef.Instance -> engineRepository.getInstance(ref.id)?.kind?.usesLlm == true
   }
 
   /** The connection dialog's working copy; null while the dialog is closed. */

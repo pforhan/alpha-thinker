@@ -289,37 +289,4 @@ class SettingsRepositoryTest {
     assertEquals(true, repo.enginePickerHelpDismissed.value)
   }
 
-  @Test
-  fun `manual chat hint starts not dismissed`() = runTest {
-    val repo = repository()
-    testScheduler.advanceUntilIdle()
-
-    assertEquals(false, repo.manualChatHintDismissed.value)
-  }
-
-  @Test
-  fun `dismissing manual chat hint persists`() = runTest {
-    val storage = FakeStorage()
-    val repo = repository(storage)
-
-    repo.dismissManualChatHint()
-    testScheduler.advanceUntilIdle()
-
-    assertEquals(true, repo.manualChatHintDismissed.value)
-    assertEquals(
-      "true",
-      storage.settings[SettingsKey.ManualChatHintDismissed.storageKey],
-    )
-  }
-
-  @Test
-  fun `manual chat hint dismissed state loads at startup`() = runTest {
-    val storage = FakeStorage()
-    storage.saveSetting(SettingsKey.ManualChatHintDismissed, "true")
-
-    val repo = repository(storage)
-    testScheduler.advanceUntilIdle()
-
-    assertEquals(true, repo.manualChatHintDismissed.value)
-  }
 }

@@ -4,30 +4,21 @@ import alphainterplanetary.thinker.ui.theme.Dimens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 
 /**
  * The header's read-only engine status: one pill per capability in a fixed slot
@@ -79,62 +70,6 @@ fun StatusCluster(
   }
 }
 
-@Composable
-internal fun ManualChatHint(onDismiss: () -> Unit) {
-  Popup(
-    alignment = Alignment.TopEnd,
-    offset = IntOffset(x = 0, y = 56),
-    properties = PopupProperties(focusable = false),
-    onDismissRequest = onDismiss,
-  ) {
-    Column(horizontalAlignment = Alignment.End) {
-      // A small pointer aimed up toward the menu button in the app bar.
-      Box(
-        modifier = Modifier
-          .padding(end = 20.dp)
-          .size(width = 16.dp, height = 8.dp)
-          .clip(TriangleUpShape)
-          .background(MaterialTheme.colorScheme.inverseSurface),
-      )
-      Surface(
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
-        modifier = Modifier.widthIn(max = 280.dp),
-      ) {
-        Column(
-          modifier = Modifier.padding(Dimens.CardPadding),
-        ) {
-          Text(
-            text = "Try Manual chat",
-            style = MaterialTheme.typography.titleSmall,
-          )
-          Text(
-            text = "You selected an LLM engine. Open the Testing sheet to try " +
-              "Manual chat and send prompts directly to your model.",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = Dimens.TightGap),
-          )
-          TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.align(Alignment.End),
-          ) {
-            Text("Got it")
-          }
-        }
-      }
-    }
-  }
-}
-
-private val TriangleUpShape = GenericShape { size, _ ->
-  moveTo(size.width / 2f, 0f)
-  lineTo(size.width, size.height)
-  lineTo(0f, size.height)
-  close()
-}
 
 @Composable
 private fun CompactStatusButton(

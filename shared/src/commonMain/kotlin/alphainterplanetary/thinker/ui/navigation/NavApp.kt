@@ -1,7 +1,7 @@
 package alphainterplanetary.thinker.ui.navigation
 
 import alphainterplanetary.thinker.di.AppComponent
-import alphainterplanetary.thinker.ui.chrome.OpenPickerOnFirstRun
+import alphainterplanetary.thinker.ui.chrome.OpenWelcomeOnFirstRun
 import alphainterplanetary.thinker.ui.chrome.rememberAppChromeState
 import alphainterplanetary.thinker.ui.screens.ActivityLogScreen
 import alphainterplanetary.thinker.ui.screens.ManualChatScreen
@@ -45,9 +45,9 @@ internal fun NavApp(appComponent: AppComponent) {
   val chrome = rememberAppChromeState(appComponent)
   val route = chrome.route
 
-  // The first-run picker is raised from here because it is a fact about the
+  // The first-run welcome is raised from here because it is a fact about the
   // store, not about the screen the user happens to launch into.
-  chrome.OpenPickerOnFirstRun()
+  chrome.OpenWelcomeOnFirstRun()
 
   // Likewise the jump to a finished simulation's project: the run started in a
   // settings sheet and ends minutes later, usually on some other screen. The

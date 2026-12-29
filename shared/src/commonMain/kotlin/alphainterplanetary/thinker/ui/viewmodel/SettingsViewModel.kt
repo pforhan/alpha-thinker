@@ -51,10 +51,10 @@ class SettingsViewModel(
     settingsRepository.reopenEnginePickerHelp()
   }
 
-  /** Whether the first-LLM-engine manual chat hint has been dismissed. */
-  val manualChatHintDismissed: StateFlow<Boolean> = settingsRepository.manualChatHintDismissed
+  /** Whether background task completion notifications are enabled. */
+  val backgroundNotificationsEnabled: StateFlow<Boolean> = settingsRepository.backgroundNotificationsEnabled
 
-  fun dismissManualChatHint() {
-    settingsRepository.dismissManualChatHint()
+  fun setBackgroundNotificationsEnabled(enabled: Boolean) {
+    settingsRepository.setBackgroundNotificationsEnabled(enabled)
   }
 }

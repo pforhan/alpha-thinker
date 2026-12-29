@@ -46,8 +46,6 @@ internal fun SettingsFlyoutButton(
   chrome: AppChromeState,
   status: EngineStatus,
   modifier: Modifier = Modifier,
-  showManualChatHint: Boolean = false,
-  onDismissManualChatHint: () -> Unit = {},
 ) {
   var expanded by remember { mutableStateOf(false) }
   val phaseTheme by chrome.settings.phaseTheme.collectAsState()
@@ -117,9 +115,6 @@ internal fun SettingsFlyoutButton(
           chrome.openSheet(ChromeSheet.Tools)
         },
       )
-    }
-    if (showManualChatHint) {
-      ManualChatHint(onDismiss = onDismissManualChatHint)
     }
   }
 }

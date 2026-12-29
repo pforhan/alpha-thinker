@@ -52,8 +52,6 @@ class SettingsRepository @Inject constructor(
   val enginePickerHelpDismissed: StateFlow<Boolean> = _enginePickerHelpDismissed.asStateFlow()
 
   /** The first-LLM-engine manual chat hint; false means it can still be shown. */
-  private val _manualChatHintDismissed = MutableStateFlow(false)
-  val manualChatHintDismissed: StateFlow<Boolean> = _manualChatHintDismissed.asStateFlow()
 
   /** Whether to post system notifications when long-running tasks finish in the background. */
   private val _backgroundNotificationsEnabled = MutableStateFlow(true)
@@ -109,8 +107,6 @@ class SettingsRepository @Inject constructor(
       if (dismissed) _enginePickerHelpDismissed.value = true
     }
     scope.launch {
-      val dismissed = storage.getSetting(SettingsKey.ManualChatHintDismissed, "false").toBoolean()
-      if (dismissed) _manualChatHintDismissed.value = true
     }
     scope.launch {
       val enabled = storage.getSetting(SettingsKey.BackgroundNotificationsEnabled, "true").toBoolean()
@@ -190,14 +186,6 @@ class SettingsRepository @Inject constructor(
   }
 
   /** Dismisses the first-LLM-engine manual chat hint so it does not appear again. */
-  fun dismissManualChatHint() {
-    if (_manualChatHintDismissed.value) return
-    _manualChatHintDismissed.value = true
-    scope.launch {
-      storage.saveSetting(SettingsKey.ManualChatHintDismissed, "true")
-    }
-  }
-
   fun setBackgroundNotificationsEnabled(enabled: Boolean) {
     if (enabled == _backgroundNotificationsEnabled.value) return
     _backgroundNotificationsEnabled.value = enabled

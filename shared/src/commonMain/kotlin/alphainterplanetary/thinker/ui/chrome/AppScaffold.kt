@@ -53,9 +53,7 @@ fun AppScaffold(
   content: @Composable (PaddingValues) -> Unit,
 ) {
   val status by chrome.engineStatus.collectAsState()
-  val showManualChatHint by chrome.engines.showManualChatHint.collectAsState()
   val showBack = backEnabled && !chrome.isSheetOpen
-  val showHint = showManualChatHint && chrome.sheet != ChromeSheet.Intelligence
 
   Scaffold(
     modifier = modifier,
@@ -83,8 +81,6 @@ fun AppScaffold(
           SettingsFlyoutButton(
             chrome = chrome,
             status = status,
-            showManualChatHint = showHint,
-            onDismissManualChatHint = chrome.engines::dismissManualChatHint,
           )
         },
       )
