@@ -49,6 +49,9 @@ The Kotlin codebase follows these formatting conventions:
   after one of them — a file holding five DAOs is called `SettingsDao.kt`
   from the reader's point of view. Split them (see `database/ProjectDao.kt`,
   `QuestionDao.kt`, `AnswerDao.kt`, `RoundDao.kt`, `SettingsDao.kt`).
+- **Expect/actual files:** Name platform actual files with the source-set suffix
+  (e.g. `Foo.android.kt`, `Foo.ios.kt`, `Foo.desktop.kt`, `Foo.wasmJs.kt`) and
+  keep the common expect in `Foo.kt`, so the expect/actual mapping is explicit.
 
 When in doubt, match the surrounding code styles.
 

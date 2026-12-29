@@ -6,6 +6,9 @@ import alphainterplanetary.thinker.ui.theme.Dimens
 import alphainterplanetary.thinker.tasks.TaskKind
 import kotlin.math.roundToInt
 import alphainterplanetary.thinker.ui.tools.ToolsUiState
+import alphainterplanetary.thinker.ui.platform.rememberNotificationPermissionGranted
+import alphainterplanetary.thinker.ui.platform.rememberNotificationPermissionRequest
+import alphainterplanetary.thinker.ui.platform.rememberOpenNotificationSettings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +56,7 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
   val engineDelay by chrome.tools.engineDelay.collectAsState()
   val simulation by chrome.tools.simulation.collectAsState()
   val uiState by chrome.tools.uiState.collectAsState()
+  val backgroundNotificationsEnabled by chrome.settings.backgroundNotificationsEnabled.collectAsState()
   LaunchedEffect(Unit) { chrome.tools.loadTimingAverages() }
   val engineStatus by chrome.engineStatus.collectAsState()
   val scrollState = rememberScrollState()
@@ -81,6 +86,13 @@ internal fun TestingSheetContent(chrome: AppChromeState) {
       onEnabledChange = chrome.tools::setEngineDelayEnabled,
       onDelayChange = chrome.tools::setEngineDelay,
       onExpandedHeightChange = { expandedHeight = it },
+    )
+
+    HorizontalDivider()
+
+    BackgroundNotificationsItem(
+      enabled = backgroundNotificationsEnabled,
+      onEnabledChange = chrome.settings::setBackgroundNotificationsEnabled,
     )
 
     HorizontalDivider()
@@ -308,4 +320,82 @@ private fun kindLabel(kind: TaskKind): String = when (kind) {
   TaskKind.Export -> "Export"
   TaskKind.OllamaModelPull -> "Model pull"
   TaskKind.Chat -> "Chat"
+}
+
+
+@Composable
+private fun BackgroundNotificationsItem(
+  enabled: Boolean,
+  onEnabledChange: (Boolean) -> Unit,
+) {
+  val permissionGranted = rememberNotificationPermissionGranted()
+  val requestPermission = rememberNotificationPermissionRequest()
+  val openSettings = rememberOpenNotificationSettings()
+
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(Dimens.CardPadding),
+      verticalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.ContentGap),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "Background task notifications",
+            style = MaterialTheme.typography.titleMedium,
+          )
+          Text(
+            text = "Notify when long-running tasks finish while the app is in the background.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Switch(
+          checked = enabled,
+          onCheckedChange = { checked ->
+            onEnabledChange(checked)
+            if (checked) requestPermission?.invoke()
+          },
+        )
+      }
+
+      if (permissionGranted != null) {
+        val statusText = if (permissionGranted) {
+          "System permission: allowed"
+        } else {
+          "System permission: not allowed"
+        }
+        Text(
+          text = statusText,
+          style = MaterialTheme.typography.bodySmall,
+          color = if (permissionGranted) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          } else {
+            MaterialTheme.colorScheme.error
+          },
+        )
+      }
+
+      if (enabled && permissionGranted == false) {
+        Text(
+          text = "Notifications are enabled in Alpha Thinker, but system permission is denied. " +
+            "Open system settings to allow notifications.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (openSettings != null) {
+          TextButton(onClick = openSettings) {
+            Text("Open notification settings")
+          }
+        } else if (requestPermission != null) {
+          TextButton(onClick = requestPermission) {
+            Text("Request permission")
+          }
+        }
+      }
+    }
+  }
 }
