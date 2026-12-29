@@ -15,7 +15,8 @@ import android.os.Build
 actual fun provideTaskCompletionNotifier(platformContext: PlatformContext): TaskCompletionNotifier {
   val context = (platformContext as? AndroidPlatformContext)?.appContext
     ?: return NoOpTaskCompletionNotifier
-  return AndroidTaskCompletionNotifier(context)
+  GenerationForegroundService.ensureChannel(context)
+  return AndroidTaskCompletionNotifier(context).also { it.ensureChannel() }
 }
 
 private class AndroidTaskCompletionNotifier(
@@ -33,7 +34,7 @@ private class AndroidTaskCompletionNotifier(
     }
     runBestEffort {
       val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      ensureChannel(manager)
+      ensureChannel()
       val content = task.toNotificationContent()
       val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Notification.Builder(appContext, CHANNEL_ID)
@@ -52,8 +53,12 @@ private class AndroidTaskCompletionNotifier(
     }
   }
 
-  private fun ensureChannel(manager: NotificationManager) {
+  internal fun ensureChannel() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    // Remove previous channel IDs so the current default sound/vibration profile applies.
+    manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+    manager.deleteNotificationChannel(SILENT_CHANNEL_ID)
     val channel = NotificationChannel(
       CHANNEL_ID,
       "Task completion",
@@ -75,6 +80,8 @@ private class AndroidTaskCompletionNotifier(
     (task.projectId.hashCode() * 31 + task.kind.name.hashCode()) xor task.status.name.hashCode()
 
   companion object {
-    private const val CHANNEL_ID = "task_completion"
+    private const val CHANNEL_ID = "task_completion_default"
+    private const val LEGACY_CHANNEL_ID = "task_completion"
+    private const val SILENT_CHANNEL_ID = "task_completion_silent"
   }
 }

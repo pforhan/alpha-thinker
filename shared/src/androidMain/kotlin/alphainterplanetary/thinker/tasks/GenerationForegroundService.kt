@@ -49,17 +49,7 @@ class GenerationForegroundService : Service() {
   }
 
   private fun buildNotification(label: String): Notification {
-    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(
-        CHANNEL_ID,
-        "Background tasks",
-        NotificationManager.IMPORTANCE_LOW,
-      ).apply {
-        description = "Shows while Alpha Thinker finishes generation work"
-      }
-      manager.createNotificationChannel(channel)
-    }
+    ensureChannel(this)
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       Notification.Builder(this, CHANNEL_ID)
     } else {
@@ -78,6 +68,19 @@ class GenerationForegroundService : Service() {
     private const val CHANNEL_ID = "generation_tasks"
     private const val NOTIFICATION_ID = 41021
     private const val EXTRA_LABEL = "label"
+
+    fun ensureChannel(context: Context) {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      val channel = NotificationChannel(
+        CHANNEL_ID,
+        "Background tasks",
+        NotificationManager.IMPORTANCE_LOW,
+      ).apply {
+        description = "Shows while Alpha Thinker finishes generation work"
+      }
+      manager.createNotificationChannel(channel)
+    }
 
     fun start(context: Context, label: String) {
       val intent = Intent(context, GenerationForegroundService::class.java)
